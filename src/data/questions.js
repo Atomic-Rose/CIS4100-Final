@@ -23,7 +23,7 @@ const starterQuestions = [
     'The instruction register holds the fetched instruction. The program counter tracks where to fetch an instruction.', 'Slides 9, 19–21 · Assignment 7.3'),
   makeQuestion('C7-003', 'Memory addressing', 'A machine has a 12-bit address register and addresses one byte per location. How much memory can it address?', ['12 bytes', '1 KiB', '2 KiB', '4 KiB'], 3,
     'Twelve bits encode 2¹² = 4,096 addresses. At one byte per address, that is 4,096 bytes, or 4 KiB.', 'Slide 16 · Assignment 7.7'),
-  makeQuestion('C7-004', 'Fetch and execute', 'In the course’s fetch model, the address of the next instruction is copied from the program counter into the MAR.', null, true,
+  makeQuestion('C7-004', 'Fetch and execute', 'During instruction fetch, the program counter supplies the next instruction address to the memory address register (MAR).', null, true,
     'The MAR selects the memory location, the fetched word arrives in the MDR, and the instruction moves to the instruction register.', 'Slides 19–21 · Assignment 7.10'),
   makeQuestion('C7-005', 'Instruction behavior', 'A rotate operation discards bits that leave one end of the register.', null, false,
     'A rotate wraps the bits around to the other end. A shift discards outgoing bits and fills vacated positions according to the shift type.', 'Slide 27 · Assignment 7.16'),

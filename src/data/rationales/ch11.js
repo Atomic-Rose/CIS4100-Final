@@ -24,7 +24,7 @@ export const ch11Rationales = {
   'C11-007': { concept: 'pcie-link-width', whyNot: {
     0: 'The “x4” counts lanes; four lanes at the same rate add capacity, but no single lane becomes four times faster.' } },
   'C11-008': { concept: 'shared-system-roles', whyNot: {
-    1: 'Slide 3 asks what these very different systems have in common, and the answer is exactly components, controllers, and interconnections.' } },
+    1: 'Smartphones and mainframes both need processing, memory, device control, and paths for moving data, even though their physical implementations differ.' } },
   'C11-009': { concept: 'system-interface-components', whyNot: {
     1: 'These are all parts inside the CPU, so the list leaves out memory, peripherals, controllers, and the buses joining them.',
     2: 'This lists only connection hardware and software, leaving out the CPU and memory that those connections must serve.',
@@ -36,7 +36,7 @@ export const ch11Rationales = {
     2: 'SATA links the disk controller to drives; it is an I/O bus, not the path between processor and memory.',
     3: 'A printer’s device-side interface connects only that peripheral to its controller, far from the processor-memory path.' } },
   'C11-012': { concept: 'shared-system-roles', whyNot: {
-    0: 'Sharing the same component roles does not mean sharing a layout; slides 4–6 show each system arranged differently.' } },
+    0: 'Common processing, memory, and I/O roles can be implemented with different controllers, buses, and physical layouts to suit different workloads.' } },
   'C11-013': { concept: 'device-driver-vs-controller', whyNot: {
     1: 'A device controller is hardware attached to the device; the driver is the software that tells it what to do.',
     2: 'A bus interface circuit is physical hardware joining the device to the bus, not a program.',
@@ -62,21 +62,21 @@ export const ch11Rationales = {
     3: 'Turning CPU loads into memory data is the CPU and memory system’s job; a USB hub only connects peripherals.' },
     verify: [1, 2], note: 'Shared upstream bandwidth and host-side scheduling are general USB knowledge; slide 19 and Assignment Q28 only imply them.' },
   'C11-020': { concept: 'usb-device-limit', whyNot: {
-    0: '16 is a familiar PCIe slot width (x16), not the USB device limit given on slide 19.',
-    1: '32 is the number of PCIe lanes in slide 18’s bundle, not the USB device count.',
-    3: '512 is a familiar block or sector size from storage examples, not the USB device limit.' },
+    0: 'Sixteen values require only 4 bits; this bus provides 7 address bits before reserving address 0.',
+    1: 'Thirty-two values require only 5 bits; 7 bits provide 128 values, of which 127 are nonzero.',
+    3: 'Five hundred twelve values require 9 bits, while the stated address field has only 7 bits.' },
     verify: [0, 3], note: 'x16 and 512-byte blocks are not in the Ch 11 slides; these distractor origins are guessed associations.' },
   'C11-021': { concept: 'isochronous-transfer', whyNot: {
-    1: 'Slide 21 defines isochronous as delivery at regular time intervals, which is exactly what scheduled timing means.' } },
+    1: 'Isochronous service schedules delivery at regular intervals, which helps time-sensitive traffic such as audio or video arrive on a usable schedule.' } },
   'C11-022': { concept: 'usb4-thunderbolt-topology', whyNot: {
     1: 'USB4 is a multipoint bus that supports hubs, so it is not limited to one point-to-point device.',
     2: 'USB4 is a serial bus that uses a packet protocol, not parallel transfers.',
     3: 'USB4 lets devices be added and removed without powering down; shutdown is not required.' } },
   'C11-023': { concept: 'usb4-thunderbolt-topology', whyNot: {
-    1: 'Slide 20 does give six daisy-chained devices for its Thunderbolt example; the caution is only that it is historical.' } },
+    1: 'A daisy chain links devices in sequence toward one host connection, so each peripheral does not need its own host port; six devices fit the stated limit.' } },
   'C11-024': { concept: 'isochronous-transfer', whyNot: {
     1: 'Peak rate says how fast data can move, not when it arrives; even spacing needs isochronous scheduling.',
-    2: 'Serial buses carry streams fine; slide 20 calls serial Thunderbolt suitable for high-definition video.',
+    2: 'Serial links can carry continuous audio and video; the important requirements are sufficient capacity and timely delivery, not parallel transmission.',
     3: 'Bigger packets move more data per transfer but say nothing about arriving at regular times before playback needs it.' },
     verify: [3], note: 'Slides do not discuss packet size; this rationale relies on general reasoning about timing versus throughput.' },
   'C11-025': { concept: 'channel-offload', whyNot: {
@@ -100,7 +100,7 @@ export const ch11Rationales = {
     2: '80 GB/s multiplies by 8; going from bits to bytes means dividing by 8.',
     3: '0.125 GB/s is the conversion for 1 Gb/s; this question starts from 10 Gb/s.' } },
   'C11-031': { concept: 'channel-hierarchy', whyNot: {
-    1: 'Slide 22 states that subchannels connect to a control unit module through one or more channel paths.' } },
+    1: 'The channel subsystem uses subchannels and channel paths to reach device control units; one subchannel can have more than one path.' } },
   'C11-032': { concept: 'bus-hierarchy-purpose', whyNot: {
     1: 'Putting everything on the slowest shared path is the bottleneck a hierarchy is designed to avoid.',
     2: 'Connector count says how many devices fit, not whether a path has the speed and timing a device needs.',
@@ -112,7 +112,7 @@ export const ch11Rationales = {
     3: 'A USB host controller serves external peripherals and plays no part in the system agent’s memory path.' },
     verify: [1, 2, 3], note: 'The Haswell diagram (slide 14) is an image not in the text export; check placement against the diagram.' },
   'C11-034': { concept: 'haswell-integration', whyNot: {
-    1: 'The Haswell example does join cores, cache, GPU, and system agent around a ring; just don’t treat it as universal.' },
+    1: 'The ring interconnect links these on-chip components in this processor organization; the presence of different CPU designs does not make that ring organization invalid.' },
     verify: [1], note: 'Ring bus detail comes from the slide 14 diagram, which is not in the text export.' },
   'C11-035': { concept: 'interface-bus-names', whyNot: {
     1: 'A display connects through the graphics path, not SATA; SATA is the storage interface to the disk controller.',
@@ -120,7 +120,7 @@ export const ch11Rationales = {
     3: 'Cache and main memory are on the CPU-memory side of the system, not peripherals on a disk controller.' },
     verify: [1, 2], note: 'Assignment Q27 supports SATA for disk storage; the display and USB paths come from the slide 13 diagram, not in the text export.' },
   'C11-036': { concept: 'cpu-memory-io-pathway', whyNot: {
-    1: 'The pathway links the I/O module to memory as well as to the CPU, which is what lets DMA skip CPU registers.' },
+    1: 'DMA provides a controller-to-memory transfer path; CPU setup and completion handling do not require the CPU to copy each data byte.' },
     verify: [1], note: 'Slide 12’s pathway diagram is an image not in the text export; the direct I/O-memory link needs a diagram check.' },
   'C11-037': { concept: 'channel-hierarchy', whyNot: {
     1: 'The device is at the far end: the channel path leads to the control unit, which then serves the device.',

@@ -34,9 +34,9 @@ export const ch9Rationales = {
     2: 'DMA moves blocks of data; it does not explain a handler checking devices to find who raised the interrupt.',
     3: 'With a vector the device identifies itself, so the handler would not need to check devices one by one.' } },
   'C9-014': { concept: 'interrupt-cycle', whyNot: {
-    0: 'Bit transfers happen far below the instruction level; the course cycle checks for interrupts once per completed instruction.',
+    0: 'A bus bit transfer is only a small part of an instruction; this CPU checks at instruction boundaries rather than after each bit.',
     2: 'Waiting until the program ends would defeat interrupts, which exist so events can be handled mid-program.',
-    3: 'The check follows a whole instruction, not each register transfer, and the diagram skips it when interrupts are disabled.' } },
+    3: 'This CPU checks after a complete instruction rather than each register transfer, and a disabled interrupt cannot be serviced then.' } },
   'C9-015': { concept: 'interrupt-sources', whyNot: {
     1: 'Allocating CPU time is a listed use of interrupts: the timer’s periodic signal lets the OS regain control each quantum.' } },
   'C9-016': { concept: 'interrupt-priority', whyNot: {

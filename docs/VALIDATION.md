@@ -31,3 +31,11 @@
 - Physical phones (only emulation), Safari/Firefox, and screen-reader output.
 - Export/import file dialogs in a real browser (covered by controller tests only).
 - The 50 rationales listed in `docs/RATIONALES.md` still need a human source check.
+
+## Standalone wording audit — November 30, 2026
+
+Reworded prompts or feedback on 37 finals questions to remove dependence on textbook passages, slide numbers, absent diagrams, and unstated course conventions. CPU traces now state their execution assumptions, numeric interface exercises provide their input limits/rates, the LMC analogy supplies its roles, and architecture questions ask about components rather than positions in an unseen picture. Wrong-choice rationales teach the reason rather than directing the learner back to a slide.
+
+Source locators remain in the separate reference field. All 171 IDs, question types, canonical answer indexes, correct-choice texts, and stored choice mappings remain compatible. Archived content is unchanged.
+
+`npm test`: 55 tests passed, zero failures, including three new standalone-content regressions. Pretest rebuilt the offline app. `npm run coverage` and `npm run rationales` regenerated their reports. `git diff --check` passed. This was a data-only edit; no browser interaction or new visual verification was performed.

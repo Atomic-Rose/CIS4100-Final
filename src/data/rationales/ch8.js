@@ -76,7 +76,7 @@ export const ch8Rationales = {
     1: 'Fetching one cache line brings neighboring array elements along, so the next accesses in the scan are likely hits.' } },
   'C8-023': { concept: 'cache-performance-math', whyNot: {
     0: '8% is the miss ratio, 80 ÷ 1,000; the hit ratio counts the 920 hits.',
-    1: '90% echoes the “commonly 90% and above” figure; compute the actual ratio, 920 ÷ 1,000.',
+    1: '90% would mean 900 hits out of 1,000 requests; the stated 920 hits give 920 ÷ 1,000 = 92%.',
     3: '108.7% divides requests by hits, 1,000 ÷ 920; the ratio is hits over requests, which can’t exceed 100%.' } },
   'C8-024': { concept: 'cache-performance-math', whyNot: {
     0: '5 ns counts only the miss share, 0.10 × 50; the 2 ns lookup applies to every access, including misses.',

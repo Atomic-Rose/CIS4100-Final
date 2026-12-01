@@ -51,7 +51,7 @@ export const ch7Rationales = {
     2: 'The instruction is already in the IR; copying MDR again repeats fetch instead of selecting the operand.',
     3: 'Moving A into MDR is STORE’s execute step; LOAD brings data from memory into A, not out of it.' } },
   'C7-017': { concept: 'lmc-instruction-trace', whyNot: {
-    1: 'This freezes MAR and MDR at the fetch (address 20, code 160) and subtracts; execute reloads them with 60 and 30, then adds.',
+    1: 'This leaves MAR at the instruction address and uses instruction data instead of the operand; execution sets MAR=60, MDR=30, and adds rather than subtracts.',
     2: 'This swaps PC and MAR: PC simply increments to 21, while MAR ends holding the operand address 60.',
     3: 'This leaves PC and A unchanged, as if the instruction were only fetched; ADD updates A and PC still advances to 21.' },
     verify: [1], note: 'Assignment 7.13 p. 4 lists “A from A – MDR” for this ADD trace, which conflicts with slide 23; the A=120 option may echo that error.' },
