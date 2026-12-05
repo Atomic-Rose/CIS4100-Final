@@ -113,7 +113,7 @@ function applyTheme() { const html=document.documentElement; if(html?.dataset){ 
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
 const scoreOf = session => score(session, bank).correct;
 const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
-function render(focus='heading') {
+function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt()).due,theme:prefs.theme||'system'});
@@ -133,7 +133,7 @@ function render(focus='heading') {
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
     if(focus==='feedback' && item.pick!==q.answer) whyOpen=true;
-    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs});lastQuestionKey=questionKey;
+    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
@@ -221,7 +221,18 @@ function step(action) {
     if(item.checked) return;
     item.skipped=true;item.draft=null;s.draft=null;
   } else if(!s.mock&&!item.checked) {
-    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);answerFeedback(item);save();render('feedback'); }
+    if (confirmCurrent(s)) {
+      const correct = item.pick === bank.get(item.id).answer;
+      recordItem(progress,s,item,bank);
+      if (!correct) queueRepeat(s,item.id);
+      // Track actual check order, including when a learner goes back to a skipped question.
+      s.missStreak = correct ? 0 : (s.missStreak ?? 0) + 1;
+      const showMissPrompt = s.missStreak === 3 && !s.missPromptShown;
+      if (showMissPrompt) s.missPromptShown = true;
+      answerFeedback(item);
+      save();
+      render('feedback', { showMissPrompt });
+    }
     return;
   } else if(s.mock) confirmCurrent(s);
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}

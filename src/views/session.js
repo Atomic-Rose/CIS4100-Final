@@ -7,7 +7,7 @@ function segment(item, bank, { mock, current }) {
     item.checked ? item.pick === q.answer ? 'ok' : 'bad' : item.skipped ? 'skip' : '';
   return `<li class="seg ${state}${current ? ' current' : ''}${item.flag ? ' flagged' : ''}"></li>`;
 }
-export function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {} } = {}) {
+export function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {}, showMissPrompt = false } = {}) {
   const follow = session.followUp, item = follow || session.items[session.index], feedback = item.checked && (!session.mock || follow);
   const selected = follow ? item.draft ?? item.pick : session.draft ?? item.draft ?? item.pick, last = session.index === session.items.length - 1;
   const wrong = feedback && item.pick !== question.answer, celebrate = prefs.celebrate !== false;
@@ -62,10 +62,13 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
     primaryLabel = session.mock ? (last ? 'Save' : 'Save & next') : 'Check answer';
   }
   const footerClass = feedback ? `feedback ${wrong ? 'is-wrong' : 'is-right'}` : 'bar-bottom';
-  const feedbackAttributes = feedback ? ' tabindex="-1" role="region" aria-labelledby="answer-verdict"' : '';
+  const missPrompt = showMissPrompt && wrong && !follow && !session.mock
+    ? '<p id="miss-support" class="quiz-support muted small">Take a moment to read why, then try the next one.</p>' : '';
+  const feedbackAttributes = feedback ? ` tabindex="-1" role="region" aria-labelledby="answer-verdict"${missPrompt ? ' aria-describedby="miss-support"' : ''}` : '';
   const disabled = !feedback && !session.mock && selected === null ? ' disabled' : '';
   const checkClass = !feedback && !session.mock && !follow ? ' check-button' : '';
   const bottom = `<div class="quiz-footer ${footerClass}"${feedbackAttributes}><div class="quiz-footer-inner">
+      ${missPrompt}
       <div class="quiz-secondary">${secondaryActions}</div>
       <button type="button" class="button primary quiz-primary${checkClass}" data-action="next"${disabled}>${primaryLabel}</button>
     </div></div>`;

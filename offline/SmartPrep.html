@@ -431,6 +431,7 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
   padding:10px clamp(16px,3vw,24px) calc(10px + env(safe-area-inset-bottom));
 }
 .quiz-secondary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.quiz-support{grid-column:1/-1}
 .quiz-footer .button{min-width:0;max-width:100%;padding:4px 10px}
 .quiz-footer .quiz-primary{width:100%;min-height:48px}
 .answer-verdict{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;min-width:0}
@@ -10191,6 +10192,8 @@ function validSession(s, bank, finished = false) {
     !Array.isArray(s.items) || !s.items.length || s.items.length > bank.size || new Set(s.items.map(i => i?.id)).size !== s.items.length ||
     !Number.isInteger(s.index) || s.index < 0 || s.index >= s.items.length || finished && !Number.isFinite(s.finished)) return false;
   for (const item of s.items) if (!item || !validItem(item, bank.get(item.id), s.mock)) return false;
+  if (s.missStreak !== undefined && (!Number.isInteger(s.missStreak) || s.missStreak < 0 || s.missStreak > s.items.length)) return false;
+  if (s.missPromptShown !== undefined && typeof s.missPromptShown !== 'boolean') return false;
   if (s.followUps !== undefined && (!Array.isArray(s.followUps) || !s.followUps.every(f => f && bank.has(f.id) && typeof f.correct === 'boolean'))) return false;
   if (s.followUp != null) {
     const f = s.followUp;
@@ -10650,7 +10653,7 @@ function segment(item, bank, { mock, current }) {
     item.checked ? item.pick === q.answer ? 'ok' : 'bad' : item.skipped ? 'skip' : '';
   return `<li class="seg ${state}${current ? ' current' : ''}${item.flag ? ' flagged' : ''}"></li>`;
 }
-function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {} } = {}) {
+function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {}, showMissPrompt = false } = {}) {
   const follow = session.followUp, item = follow || session.items[session.index], feedback = item.checked && (!session.mock || follow);
   const selected = follow ? item.draft ?? item.pick : session.draft ?? item.draft ?? item.pick, last = session.index === session.items.length - 1;
   const wrong = feedback && item.pick !== question.answer, celebrate = prefs.celebrate !== false;
@@ -10705,10 +10708,13 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
     primaryLabel = session.mock ? (last ? 'Save' : 'Save & next') : 'Check answer';
   }
   const footerClass = feedback ? `feedback ${wrong ? 'is-wrong' : 'is-right'}` : 'bar-bottom';
-  const feedbackAttributes = feedback ? ' tabindex="-1" role="region" aria-labelledby="answer-verdict"' : '';
+  const missPrompt = showMissPrompt && wrong && !follow && !session.mock
+    ? '<p id="miss-support" class="quiz-support muted small">Take a moment to read why, then try the next one.</p>' : '';
+  const feedbackAttributes = feedback ? ` tabindex="-1" role="region" aria-labelledby="answer-verdict"${missPrompt ? ' aria-describedby="miss-support"' : ''}` : '';
   const disabled = !feedback && !session.mock && selected === null ? ' disabled' : '';
   const checkClass = !feedback && !session.mock && !follow ? ' check-button' : '';
   const bottom = `<div class="quiz-footer ${footerClass}"${feedbackAttributes}><div class="quiz-footer-inner">
+      ${missPrompt}
       <div class="quiz-secondary">${secondaryActions}</div>
       <button type="button" class="button primary quiz-primary${checkClass}" data-action="next"${disabled}>${primaryLabel}</button>
     </div></div>`;
@@ -10983,7 +10989,7 @@ function applyTheme() { const html=document.documentElement; if(html?.dataset){ 
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
 const scoreOf = session => score(session, bank).correct;
 const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
-function render(focus='heading') {
+function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt()).due,theme:prefs.theme||'system'});
@@ -11003,7 +11009,7 @@ function render(focus='heading') {
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
     if(focus==='feedback' && item.pick!==q.answer) whyOpen=true;
-    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs});lastQuestionKey=questionKey;
+    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
@@ -11091,7 +11097,18 @@ function step(action) {
     if(item.checked) return;
     item.skipped=true;item.draft=null;s.draft=null;
   } else if(!s.mock&&!item.checked) {
-    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);answerFeedback(item);save();render('feedback'); }
+    if (confirmCurrent(s)) {
+      const correct = item.pick === bank.get(item.id).answer;
+      recordItem(progress,s,item,bank);
+      if (!correct) queueRepeat(s,item.id);
+      // Track actual check order, including when a learner goes back to a skipped question.
+      s.missStreak = correct ? 0 : (s.missStreak ?? 0) + 1;
+      const showMissPrompt = s.missStreak === 3 && !s.missPromptShown;
+      if (showMissPrompt) s.missPromptShown = true;
+      answerFeedback(item);
+      save();
+      render('feedback', { showMissPrompt });
+    }
     return;
   } else if(s.mock) confirmCurrent(s);
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}
