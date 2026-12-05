@@ -415,6 +415,7 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .results .score-ring{flex-shrink:0}
 .score-card{flex:3 1 520px;padding:32px;display:flex;flex-wrap:wrap;align-items:center;gap:28px;box-shadow:var(--shadow)}
 .score-text{flex:1 1 260px;display:flex;flex-direction:column;gap:10px}
+.score-text .review-missed{align-self:flex-start;max-width:100%}
 .score-heading{font-size:clamp(1.75rem,3vw,2.25rem);font-weight:650;letter-spacing:-.03em;line-height:1.1}
 .segments.big{max-width:420px;margin-top:4px}.segments.big .seg{height:10px}
 .ready-change{flex:2 1 320px;padding:26px;display:flex;flex-direction:column;gap:16px}.ready-change h2{font-size:1.0625rem}
@@ -506,6 +507,7 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
   .results .score-card{gap:12px;padding:18px}
   .results .score-ring{width:116px;height:116px}
   .results .score-text{flex-basis:160px}
+  .score-text .review-missed{align-self:stretch}
   .results .next-card .actions,.results .next-card .primary{width:100%}
   .choice{padding:14px;gap:12px;font-size:1rem}
 

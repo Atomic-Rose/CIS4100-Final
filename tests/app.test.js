@@ -73,6 +73,44 @@ test('practice completes with keyboard answers, preserves explanations, and star
  assert.deepEqual(app.state().latest, completed.latest);
 });
 
+test('reopened results prioritize the scored miss even after a correct unscored repeat', () => {
+ const app = harness();
+ app.click('library');
+ app.controls['#length'].value = '2';
+ app.click('chapter-practice', 7);
+ const original = app.state().active;
+ const missed = questions.find(q => q.id === original.items[0].id);
+
+ app.click('pick', (missed.answer + 1) % missed.choices.length);
+ app.click('next');
+ app.click('next');
+ assert.equal(app.state().active.followUp?.id, missed.id);
+ app.click('pick', missed.answer);
+ app.click('next');
+ app.click('next');
+ app.click('skip');
+ app.confirm();
+ assert.equal(app.state().latest[missed.id].correct, true);
+ assert.match(app.root.innerHTML, /aria-label="0 of 2 correct"/);
+ const reviewButton = /class="button primary large review-missed" data-action="retry"[^>]*>Review missed questions</;
+ assert.match(app.root.innerHTML, reviewButton);
+
+ const reloaded = harness(JSON.stringify(app.state()));
+ reloaded.click('progress');
+ reloaded.click('history', original.id);
+ assert.match(reloaded.root.innerHTML, reviewButton);
+ reloaded.click('retry');
+ assert.deepEqual(reloaded.state().active.items.map(item => item.id), [missed.id]);
+ assert.deepEqual(reloaded.state().history, app.state().history);
+
+ reloaded.click('pick', missed.answer);
+ reloaded.click('next');
+ reloaded.click('next');
+ reloaded.confirm();
+ assert.doesNotMatch(reloaded.root.innerHTML, /data-action="retry"/);
+ assert.match(reloaded.root.innerHTML, /data-action="mixed"[^>]*>Practice another 10</);
+});
+
 test('quiz sound starts off, persists across reload, and respects feedback timing', async () => {
  const notes = [];
  let contexts = 0;
