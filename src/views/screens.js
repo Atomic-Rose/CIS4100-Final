@@ -90,7 +90,7 @@ export function renderLibrary(chapters, questions, progress, { prefs = {}, now =
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${quizCount?`<section class="card quiz-entry"><div><strong>Original quiz questions</strong><p class="muted small">${quizCount} slide-checked questions from your Chapter 8–11 quizzes. The sessions above use rewritten extra practice.</p></div>${action('Open quiz bank','quizzes','outline')}</section>`:''}
+      ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} slide-checked past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', 20, 'chip-plain', 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -164,7 +164,7 @@ export function renderMissSheet(chapters, questions, progress, { now = Date.now(
 
 export function renderChapters(chapters, questions, progress, {quizCount=0}={}) {
   return `<div class="page"><header class="page-head"><div><p class="eyebrow">Chapters 7–11</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
-    ${quizCount?`<section class="card quiz-entry"><div><strong>Looking for the original quiz wording?</strong><p class="muted small">These chapter maps use extra practice. The quiz bank keeps the original prompts and options separately.</p></div>${action('Open quiz bank','quizzes','outline')}</section>`:''}
+    ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions are included</strong><p class="muted small">Chapter practice favors original quiz questions automatically. Chapter 7 uses extra practice until its quiz is available.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 

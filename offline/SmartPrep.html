@@ -9828,8 +9828,16 @@ function balancedSample(pool, size, random = Math.random, seen = new Set()) {
   const groups = Map.groupBy(shuffle(unique, random), q => q.chapter);
   for (const [chapter, group] of groups) groups.set(chapter, [...group.filter(q => seen.has(q.id)), ...group.filter(q => !seen.has(q.id))]);
   const buckets = shuffle([...groups.values()], random), chosen = [];
+  const draws = new Map();
   while (chosen.length < Math.min(size, unique.length)) {
-    for (const bucket of buckets) if (bucket.length && chosen.length < size) chosen.push(bucket.pop());
+    for (const bucket of buckets) if (bucket.length && chosen.length < size) {
+      // Three past-quiz questions for each supplementary question per chapter.
+      // Keep chapter coverage and fall back gracefully when a source runs out.
+      const draw = draws.get(bucket) || 0, wantQuiz = draw % 4 !== 3;
+      let index = bucket.findLastIndex(q => (q.origin === 'quiz') === wantQuiz);
+      if (index < 0) index = bucket.length - 1;
+      chosen.push(bucket.splice(index, 1)[0]); draws.set(bucket, draw + 1);
+    }
   }
   return shuffle(chosen, random);
 }
@@ -9979,7 +9987,7 @@ return {seededRandom,shuffle,balancedSample,createSession,currentItem,setDraft,c
 })();
 __modules["src/logic/dashboard.js"] = (() => {
 const { cellState } = __modules["src/logic/finals.js"];
-const { shuffle } = __modules["src/logic/session.js"];
+const { balancedSample } = __modules["src/logic/session.js"];
 const { dueList } = __modules["src/logic/review.js"];
 const { finalExamDate } = __modules["src/data/chapters.js"];
 const examAt = () => new Date(`${finalExamDate}T00:00:00`).getTime();
@@ -10021,12 +10029,7 @@ function todayPlan(chapters, questions, progress, size = 10) {
   return { title, review, unseenPool, fresh, focus, reviewTopics, total: review.length + fresh };
 }
 function pickPlan(plan, random = Math.random) {
-  return [...plan.review, ...(plan.focus ? shuffle(plan.unseenPool, random).slice(0, plan.fresh) : balancedUnseen(plan.unseenPool, plan.fresh, random))];
-}
-function balancedUnseen(pool, n, random) {
-  const groups = [...Map.groupBy(shuffle(pool, random), q => q.chapter).values()], out = [];
-  while (out.length < n && groups.some(g => g.length)) for (const g of groups) if (g.length && out.length < n) out.push(g.pop());
-  return out;
+  return [...plan.review, ...balancedSample(plan.unseenPool, plan.fresh, random)];
 }
 function firstTry(questions, progress) {
   const ids = new Set(questions.map(q => q.id)), firsts = Object.entries(progress.first).filter(([id, r]) => ids.has(id) && r.status === 'answered');
@@ -10175,7 +10178,7 @@ function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.n
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${quizCount?`<section class="card quiz-entry"><div><strong>Original quiz questions</strong><p class="muted small">${quizCount} slide-checked questions from your Chapter 8–11 quizzes. The sessions above use rewritten extra practice.</p></div>${action('Open quiz bank','quizzes','outline')}</section>`:''}
+      ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} slide-checked past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', 20, 'chip-plain', 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -10249,7 +10252,7 @@ function renderMissSheet(chapters, questions, progress, { now = Date.now(), exam
 
 function renderChapters(chapters, questions, progress, {quizCount=0}={}) {
   return `<div class="page"><header class="page-head"><div><p class="eyebrow">Chapters 7–11</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
-    ${quizCount?`<section class="card quiz-entry"><div><strong>Looking for the original quiz wording?</strong><p class="muted small">These chapter maps use extra practice. The quiz bank keeps the original prompts and options separately.</p></div>${action('Open quiz bank','quizzes','outline')}</section>`:''}
+    ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions are included</strong><p class="muted small">Chapter practice favors original quiz questions automatically. Chapter 7 uses extra practice until its quiz is available.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
@@ -10414,7 +10417,7 @@ function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>q.status!=='slide-supported');
  const correct=pool.filter(q=>progress.latest[q.id]?.correct).length,misses=pool.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct).length;
  const active=progress.active?.items.every(i=>questions.some(q=>q.id===i.id));
- return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–11</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Original questions and choices, with independently checked slide matches.</p></div>${action('Extra practice','extra','outline')}</header>
+ return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–11</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Original questions and choices, with independently checked slide matches.</p></div>${action('Back to studying','extra','outline')}</header>
    <p class="muted small">Copied score labels do not identify every answer key. “Slide checked” means the tested answer or concept is supported by the cited slides; it does not mean an official key was visible. Historical wording and typos are retained. Two missing formula images were transcribed from the original quiz PDF, with units clarified.</p>
    <div class="actions quiz-scopes" role="group" aria-label="Quiz chapter">${[0,8,9,10,11].map(n=>action(n?`Chapter ${n}`:'All four','quiz-scope',n===chapter?'outline':'ghost',n,`aria-pressed="${n===chapter}"`)).join('')}</div>
    <section class="card quiz-panel"><p class="eyebrow">Slide checked · original True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
@@ -10422,7 +10425,7 @@ function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
    </section>
    <section class="card quiz-panel"><h2>${cards.length} original fill-in and written prompts</h2><p class="muted">Recall an answer, then reveal a slide-supported model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
    <details class="card quiz-panel"><summary>${held.length} items held for source review</summary><p class="muted small">Excluded from practice and mocks until the wording, key, missing formula, or slide evidence is resolved.</p><ol class="plain quiz-holds">${held.map(q=>`<li><strong>Chapter ${q.chapter} · Quiz question ${q.number}</strong><p>${escape(q.prompt)}</p><p class="muted small">${escape(q.reason)}</p></li>`).join('')}</ol></details>
-   <p class="muted small">Chapter 7 has no quiz export in this bank yet. Extra practice for Chapters 7–11 remains available. Original questions are practice evidence, not a guarantee of final-exam coverage.</p>
+   <p class="muted small">Chapter 7 has no quiz export in this bank yet. Normal study sessions already favor these past quiz questions and include extra practice for coverage. Original questions are practice evidence, not a guarantee of final-exam coverage.</p>
  </div>`;
 }
 function renderQuizRecall(item,position,total,{open=false,draft=''}={}) {
@@ -10633,8 +10636,8 @@ const { loadProgress, saveProgress, validateProgress, importLegacy, listBackups,
 const { renderStart, renderLibrary, renderSettings, renderQuiz, renderResults, renderShell, renderChapters, renderChapter, renderHistory, renderProgress, renderReview, renderMissSheet, setScorer } = __modules["src/views/screens.js"];
 const { todayPlan, pickPlan, snapshot, examAt } = __modules["src/logic/dashboard.js"];
 const { isFinals, isFinalsSession, parkArchiveSession, scopeProgress, resetFinalsProgress } = __modules["src/logic/finals.js"];
-const chapters = finalsChapters, questions = finalsQuestions;
-const bank = new Map([...questions,...quizQuestions,...archiveQuestions].map(q=>[q.id,q]));
+const chapters = finalsChapters, questions = [...finalsQuestions, ...quizQuestions];
+const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
@@ -10870,7 +10873,7 @@ root.addEventListener('change',event=>{
 function onAction(action, value, button) {
   const s=progress.active;
   switch(action) {
-    case 'library':show(prefs.studySource==='quiz'?'quizzes':'library');break;
+    case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
     case 'quiz-scope':quizChapter=[8,9,10,11].includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
@@ -10881,7 +10884,7 @@ function onAction(action, value, button) {
     case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
     case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
     case 'settings':show('settings');break;
-    case 'exit':prefs.studySource=isQuizSession(s)?'quiz':'extra';savePrefs();save();show(isQuizSession(s)?'quizzes':'library');break;
+    case 'exit':save();show('library');break;
     case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;
     case 'chapter':if(chapters.some(c=>c.number===Number(value))){currentChapter=Number(value);show('chapter');}break;
     case 'chapters':show('chapters');break;
@@ -10895,7 +10898,7 @@ function onAction(action, value, button) {
       const set=v=>{prefs[value]=v;savePrefs();render(`[data-action="toggle-pref"][data-value="${value}"]`);};
       set(!was);say(`${button?.querySelector?.('.set-text span')?.textContent||'Setting'} ${!was?'on':'off'} · saved`,{undo:()=>set(was)});break;}
     case 'why':if(suppressClick){suppressClick=false;break;}setWhy(!whyOpen);break;
-    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(finalsQuestions,{...options(),label:'Mixed practice'});break;}
+    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}
     case 'review-due':{const due=dueList(questions,scopeProgress(progress,bank),Date.now(),examAt()).map(d=>d.question);if(due.length)start(due,{label:'Smart review',size:Math.min(20,due.length),ordered:true});else say('Nothing is due right now.');break;}
     case 'drill':{const {pool}=weakDrillPool(questions,scopeProgress(progress,bank),Date.now(),examAt());if(pool.length)start(pool,{label:'Weak-spot drill',size:pool.length,ordered:true});else say('No weak spots yet. Miss a question first.');break;}
@@ -10905,8 +10908,8 @@ function onAction(action, value, button) {
     case 'chapter-practice':start(questions.filter(q=>q.chapter===Number(value)),{...options(),label:`Chapter ${value} practice`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:finalsQuestions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
-    case 'mock':start(finalsQuestions,{...options(true),label:'Mock test',mock:true});break;
+    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
+    case 'mock':start(questions,{...options(true),label:'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
     case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
@@ -10982,7 +10985,7 @@ window.addEventListener?.('beforeunload',event=>{if(dirty&&(!canWrite||writeFail
 if(parkedArchive||loaded.migrated||storageStatus==='recovered')save();
 setScorer(s=>score(s,bank).correct);applyTheme();
 // First visit opens on the welcome screen; anyone with finals progress lands on Today.
-{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';if(prefs.studySource==='quiz')screen='quizzes';}
+{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';}
 renderBanner();render();
 if(loaded.migrated&&loaded.status==='ok')say('Your saved progress was updated: unanswered and skipped questions no longer count as misses. Session history is unchanged.');
 if(storageStatus==='recovered')say(storageInfo().summary);

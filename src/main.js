@@ -9,8 +9,8 @@ import { loadProgress, saveProgress, validateProgress, importLegacy, listBackups
 import { renderStart, renderLibrary, renderSettings, renderQuiz, renderResults, renderShell, renderChapters, renderChapter, renderHistory, renderProgress, renderReview, renderMissSheet, setScorer } from './views/screens.js';
 import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
 import { isFinals, isFinalsSession, parkArchiveSession, scopeProgress, resetFinalsProgress } from './logic/finals.js';
-const chapters = finalsChapters, questions = finalsQuestions;
-const bank = new Map([...questions,...quizQuestions,...archiveQuestions].map(q=>[q.id,q]));
+const chapters = finalsChapters, questions = [...finalsQuestions, ...quizQuestions];
+const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
@@ -246,7 +246,7 @@ root.addEventListener('change',event=>{
 function onAction(action, value, button) {
   const s=progress.active;
   switch(action) {
-    case 'library':show(prefs.studySource==='quiz'?'quizzes':'library');break;
+    case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
     case 'quiz-scope':quizChapter=[8,9,10,11].includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
@@ -257,7 +257,7 @@ function onAction(action, value, button) {
     case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
     case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
     case 'settings':show('settings');break;
-    case 'exit':prefs.studySource=isQuizSession(s)?'quiz':'extra';savePrefs();save();show(isQuizSession(s)?'quizzes':'library');break;
+    case 'exit':save();show('library');break;
     case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;
     case 'chapter':if(chapters.some(c=>c.number===Number(value))){currentChapter=Number(value);show('chapter');}break;
     case 'chapters':show('chapters');break;
@@ -271,7 +271,7 @@ function onAction(action, value, button) {
       const set=v=>{prefs[value]=v;savePrefs();render(`[data-action="toggle-pref"][data-value="${value}"]`);};
       set(!was);say(`${button?.querySelector?.('.set-text span')?.textContent||'Setting'} ${!was?'on':'off'} · saved`,{undo:()=>set(was)});break;}
     case 'why':if(suppressClick){suppressClick=false;break;}setWhy(!whyOpen);break;
-    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(finalsQuestions,{...options(),label:'Mixed practice'});break;}
+    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}
     case 'review-due':{const due=dueList(questions,scopeProgress(progress,bank),Date.now(),examAt()).map(d=>d.question);if(due.length)start(due,{label:'Smart review',size:Math.min(20,due.length),ordered:true});else say('Nothing is due right now.');break;}
     case 'drill':{const {pool}=weakDrillPool(questions,scopeProgress(progress,bank),Date.now(),examAt());if(pool.length)start(pool,{label:'Weak-spot drill',size:pool.length,ordered:true});else say('No weak spots yet. Miss a question first.');break;}
@@ -281,8 +281,8 @@ function onAction(action, value, button) {
     case 'chapter-practice':start(questions.filter(q=>q.chapter===Number(value)),{...options(),label:`Chapter ${value} practice`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:finalsQuestions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
-    case 'mock':start(finalsQuestions,{...options(true),label:'Mock test',mock:true});break;
+    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
+    case 'mock':start(questions,{...options(true),label:'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
     case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
@@ -358,7 +358,7 @@ window.addEventListener?.('beforeunload',event=>{if(dirty&&(!canWrite||writeFail
 if(parkedArchive||loaded.migrated||storageStatus==='recovered')save();
 setScorer(s=>score(s,bank).correct);applyTheme();
 // First visit opens on the welcome screen; anyone with finals progress lands on Today.
-{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';if(prefs.studySource==='quiz')screen='quizzes';}
+{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';}
 renderBanner();render();
 if(loaded.migrated&&loaded.status==='ok')say('Your saved progress was updated: unanswered and skipped questions no longer count as misses. Session history is unchanged.');
 if(storageStatus==='recovered')say(storageInfo().summary);

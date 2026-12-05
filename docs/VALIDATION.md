@@ -49,3 +49,10 @@ Imported and classified all 142 Chapter 8–11 quiz items. The source-specific b
 `npm run quizzes:report` generates the complete quiz audit. JavaScript syntax checks and `git diff --check` pass. Raw text exports, grades and student responses are not runtime dependencies. Recall drafts are browser-local preferences; the original graded session stays saved while a recall card is open.
 
 Live desktop/mobile visual verification for the quiz-bank addition has not been completed. The previous browser-access restrictions remain a verification limit unless a subsequent browser check is recorded here. No deployment or commit was performed by this task.
+
+
+## December 4 — past quizzes in normal study
+
+Normal Today, chapter, topic, mixed and mock paths now use the combined 231-question scored pool. Sampling remains balanced across available chapters and favors three quiz originals per supplementary question within each chapter, falling back when either source runs out. Standard 20-question mocks contain 12 quiz originals and eight supplementary questions; Chapter 7 retains four questions despite having no supplied quiz. Due-review order remains unchanged. Progress, chapter maps and review include original quiz IDs, with existing records preserved. Returning to Today no longer depends on a remembered bank preference; Sources & recall is optional.
+
+All 69 automated tests pass, including deterministic source proportions across 20 seeds, chapter coverage, pool exhaustion, normal controller entry points, unified exit/resume, explicit original-only practice and legacy saves. The offline artifact was rebuilt. Live visual QA remains unverified because the browser access host was unavailable in this session.

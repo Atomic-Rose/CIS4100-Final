@@ -4,8 +4,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-import {questions} from '../src/data/questions.js';
+import {questions as extraQuestions} from '../src/data/questions.js';
 import {quizQuestions,quizRecall} from '../src/data/quiz-bank.js';
+const questions=[...extraQuestions,...quizQuestions];
 import {archiveQuestions} from '../src/data/archive.js';
 import {createSession,setDraft,confirmCurrent,finishSession} from '../src/logic/session.js';
 import {freshProgress} from '../src/logic/storage.js';
@@ -73,7 +74,7 @@ test('actual app: flags persist globally, filter into a review session, and can 
 
 test('requested journey: fresh visit, Chapter 9, DMA topic, checked explanation, recommendation and corrected retry',()=>{
  const h=harness();h.click('library');h.click('chapter',9);assert.ok(h.root.innerHTML.includes('9:DMA'));h.click('topic','9:DMA');
- const s=h.state().active;assert.ok(s.items.every(i=>questions.some(q=>q.id===i.id&&q.chapter===9&&q.topic==='DMA')));assert.equal(s.items.length,6);
+ const s=h.state().active;assert.ok(s.items.every(i=>questions.some(q=>q.id===i.id&&q.chapter===9&&q.topic==='DMA')));assert.equal(s.items.length,questions.filter(q=>q.chapter===9&&q.topic==='DMA').length);
  const q=questions.find(q=>q.id===s.items[0].id);h.click('pick',q.answer===0?1:0);h.click('next');assert.ok(h.root.innerHTML.includes(q.explanation));h.click('submit');h.confirm();assert.ok(h.root.innerHTML.includes('You missed 1 of 1 DMA questions'));assert.deepEqual(Object.keys(h.state().latest),[q.id]);
  h.click('retry');const retry=h.state().active;const first=questions.find(q=>q.id===retry.items[0].id);h.click('pick',first.answer);h.click('next');assert.equal(h.state().latest[first.id].correct,true);assert.equal(h.state().first[first.id].correct,false);assert.equal(h.state().history.length,1);
 });
@@ -113,7 +114,7 @@ test('learner: legacy save — unanswered records stop counting, real answers ar
  const h=harness(JSON.stringify(legacy)),p=h.state();
  assert.equal(p.version,3);assert.deepEqual(p.latest,{[a.id]:{correct:true,status:'answered',at:2}});assert.deepEqual(p.first,{[a.id]:{correct:true,status:'answered',at:2}});assert.equal(p.history.length,2);
  assert.ok([...h.values.keys()].some(k=>k.startsWith(backupPrefix)));assert.ok(h.notice.textContent.includes('no longer count as misses'));
- const status=studyStatus(dma,p);assert.equal(status.correct,1);assert.equal(status.missed,0);assert.equal(status.unseen,5);
+ const status=studyStatus(dma,p);assert.equal(status.correct,1);assert.equal(status.missed,0);assert.equal(status.unseen,dma.length-1);
  h.click('library');assert.ok(h.root.innerHTML.includes('· 0 to review ·'));assert.ok(!h.root.innerHTML.includes(archive.id));
 });
 test('learner: wrong DMA answer shows its own rationale, a similar question, and returns to the same place',()=>{
@@ -127,7 +128,7 @@ test('learner: wrong DMA answer shows its own rationale, a similar question, and
  const full=createSession(questions.filter(q=>q.topic==='DMA'),{});assert.equal(similarQuestion(c20,questions,full),null);
 });
 test('learner: every finals distractor has a one-sentence rationale and a concept',()=>{
- for(const q of questions){assert.ok(q.concept,q.id);const wrong=q.choices.map((_,i)=>i).filter(i=>i!==q.answer);assert.deepEqual(Object.keys(q.whyNot).map(Number).sort(),wrong,q.id);for(const i of wrong)assert.ok(q.whyNot[i].length>10&&q.whyNot[i].length<220,q.id);}
+ for(const q of extraQuestions){assert.ok(q.concept,q.id);const wrong=q.choices.map((_,i)=>i).filter(i=>i!==q.answer);assert.deepEqual(Object.keys(q.whyNot).map(Number).sort(),wrong,q.id);for(const i of wrong)assert.ok(q.whyNot[i].length>10&&q.whyNot[i].length<220,q.id);}
 });
 test('learner: damaged save is recovered record by record with the original preserved; failed writes retry',()=>{
  const good=questions[0],bad={version:3,active:null,archivedSessions:[],flags:[good.id,'C99-999'],retries:{total:0,correct:0},history:[{broken:true}],first:{[good.id]:{correct:true,status:'answered',at:1}},latest:{[good.id]:{correct:true,status:'answered',at:1},'C99-1':{}}};
@@ -141,9 +142,9 @@ test('learner: damaged save is recovered record by record with the original pres
 });
 
 test('original quiz journey: enter source bank, start, check, exit, reload and resume without changing old progress',()=>{
- const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Open quiz bank'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('60 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
- let s=h.state().active;assert.equal(s.items.length,10);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id&&q.chapter===11)));const q=quizQuestions.find(q=>q.id===s.items[0].id);assert.ok(h.root.innerHTML.includes(`Original quiz · Question ${q.quizSource.question}`));h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);assert.ok(!h.state().latest['C7-001']);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume quiz session'));
- const re=harness(JSON.stringify(h.state()),{prefs:JSON.parse(h.values.get('smartprep-finals-v1.prefs'))});assert.ok(re.root.innerHTML.includes('Resume quiz session'));re.click('resume');assert.deepEqual(re.state().active.items,h.state().active.items);assert.equal(re.state().active.id,h.state().active.id);
+ const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('60 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
+ let s=h.state().active;assert.equal(s.items.length,10);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id&&q.chapter===11)));const q=quizQuestions.find(q=>q.id===s.items[0].id);assert.ok(h.root.innerHTML.includes(`Original quiz · Question ${q.quizSource.question}`));h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);assert.ok(!h.state().latest['C7-001']);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
+ const re=harness(JSON.stringify(h.state()),{prefs:JSON.parse(h.values.get('smartprep-finals-v1.prefs'))});assert.ok(re.root.innerHTML.includes('Resume session'));re.click('resume');assert.deepEqual(re.state().active.items,h.state().active.items);assert.equal(re.state().active.id,h.state().active.id);
 });
 test('original quiz mock remains editable/deferred and perfect/partial-success next actions keep the original quiz pool',()=>{
  const h=harness();h.click('quizzes');h.click('quiz-mock');const s=h.state().active;assert.equal(s.items.length,20);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id)));
@@ -152,9 +153,22 @@ test('original quiz mock remains editable/deferred and perfect/partial-success n
 });
 test('quiz misses and similar follow-ups cannot introduce extra-practice questions',()=>{
  const h=harness();h.click('quizzes');h.click('quiz-scope',8);h.click('quiz-practice');let s=h.state().active;const q=quizQuestions.find(q=>q.id===s.items[0].id);h.click('pick',(q.answer+1)%q.choices.length);h.click('next');h.click('similar');s=h.state().active;if(s.followUp){assert.ok(quizQuestions.some(q=>q.id===s.followUp.id));h.click('leave-follow');}
- h.click('submit');h.confirm();h.click('library');assert.ok(h.root.innerHTML.includes('Review quiz misses'));h.click('quiz-missed');assert.deepEqual(h.state().active.items.map(i=>i.id),[q.id]);
+ h.click('submit');h.confirm();h.click('quizzes');assert.ok(h.root.innerHTML.includes('Review quiz misses'));h.click('quiz-missed');assert.deepEqual(h.state().active.items.map(i=>i.id),[q.id]);
  h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);
 });
 test('ungraded recall uses original prompts, survives reveal/next and leaves an existing scored session untouched',()=>{
  const h=harness();h.click('mixed');const saved=h.state().active;h.click('exit');h.click('quizzes');h.click('quiz-recall');const card=quizRecall[0];assert.ok(h.root.innerHTML.includes(card.prompt));assert.ok(!h.root.innerHTML.includes('Model response</h2>'));h.click('quiz-reveal');assert.ok(h.root.innerHTML.includes('Model response</h2>'));assert.deepEqual(h.state().active,saved);h.click('quiz-card',1);assert.ok(!h.root.innerHTML.includes('Model response</h2>'));assert.deepEqual(h.state().active,saved);h.click('quizzes');h.click('extra');assert.ok(h.root.innerHTML.includes('class="page desk"'));
+});
+
+
+test('normal study includes past quizzes by default and returns to one study desk',()=>{
+ for(const action of ['today','mixed','mock','chapter-practice']){
+  const h=harness(null,{prefs:{studySource:'quiz'}});h.click('library');
+  assert.ok(h.root.innerHTML.includes('Past quiz questions come first'));
+  h.click(action,8);const s=h.state().active;
+  const originals=s.items.filter(i=>quizQuestions.some(q=>q.id===i.id));
+  assert.ok(originals.length>s.items.length/2,action);
+  if(action==='mock')for(let chapter=7;chapter<=11;chapter++)assert.equal(s.items.filter(i=>questions.find(q=>q.id===i.id).chapter===chapter).length,4);
+  h.click('exit');assert.ok(h.root.innerHTML.includes('class="page desk"'));assert.ok(h.root.innerHTML.includes('Resume session'));
+ }
 });

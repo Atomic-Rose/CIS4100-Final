@@ -63,3 +63,16 @@ test('admitted quiz prompts and model explanations do not require an unseen reso
    assert.ok(q.prompt.trim()&&!/formula\s*\?$/.test(q.prompt),q.id);
  }
 });
+
+
+test('normal sampling favors past quizzes while preserving coverage and sparse-pool behavior',()=>{
+ const pool=[...questions,...quizQuestions];
+ for(let n=0;n<20;n++){
+  const s=createSession(pool,{size:20,seed:`normal-${n}`,mock:true});
+  assert.equal(s.items.filter(i=>bank.get(i.id).origin==='quiz').length,12);
+  for(let c=7;c<=11;c++)assert.equal(s.items.filter(i=>bank.get(i.id).chapter===c).length,4);
+  const chapter=createSession(pool.filter(q=>q.chapter===8),{size:10,seed:`chapter-${n}`});
+  assert.equal(chapter.items.filter(i=>bank.get(i.id).origin==='quiz').length,8);
+ }
+ const all=createSession(pool,{size:999,seed:'all'});assert.equal(all.items.length,pool.length);assert.equal(new Set(all.items.map(i=>i.id)).size,pool.length);
+});

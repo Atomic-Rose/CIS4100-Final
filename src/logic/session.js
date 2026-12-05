@@ -16,8 +16,16 @@ export function balancedSample(pool, size, random = Math.random, seen = new Set(
   const groups = Map.groupBy(shuffle(unique, random), q => q.chapter);
   for (const [chapter, group] of groups) groups.set(chapter, [...group.filter(q => seen.has(q.id)), ...group.filter(q => !seen.has(q.id))]);
   const buckets = shuffle([...groups.values()], random), chosen = [];
+  const draws = new Map();
   while (chosen.length < Math.min(size, unique.length)) {
-    for (const bucket of buckets) if (bucket.length && chosen.length < size) chosen.push(bucket.pop());
+    for (const bucket of buckets) if (bucket.length && chosen.length < size) {
+      // Three past-quiz questions for each supplementary question per chapter.
+      // Keep chapter coverage and fall back gracefully when a source runs out.
+      const draw = draws.get(bucket) || 0, wantQuiz = draw % 4 !== 3;
+      let index = bucket.findLastIndex(q => (q.origin === 'quiz') === wantQuiz);
+      if (index < 0) index = bucket.length - 1;
+      chosen.push(bucket.splice(index, 1)[0]); draws.set(bucket, draw + 1);
+    }
   }
   return shuffle(chosen, random);
 }

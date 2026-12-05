@@ -5,13 +5,13 @@ A focused study site for Computer Organization Chapters 7–11. Open [offline/Sm
 
 ## Original quiz bank (Chapters 8–11)
 
-Choose **Open quiz bank** on Today or Chapters. This is separate from the rewritten Extra practice bank. The app remembers when you use the quiz bank, so returning visits can reopen it; Extra practice switches back to the existing study desk.
+Normal Today sessions, chapter practice, mixed practice and mocks now include original quiz questions automatically. Within each chapter, sampling favors three original quiz questions per supplementary question when available. A standard 20-question mock keeps four questions per chapter: 12 past quiz questions and eight supplementary questions, including four for Chapter 7. Short sessions and limited pools can vary. Due reviews retain their learning priority. **Sources & recall** is an optional source audit, original-only practice and written recall area; users do not need to open it for past quiz questions.
 
 The four supplied text exports contain 142 items: **60 original True/False/MC questions** support scored practice and mocks, **50 original fill-in/written prompts** have ungraded recall cards, and **32 items are held** for missing or conflicting evidence. Each admitted item cites its original quiz number and matching slides. Most copied objective items lost selection markers, so a slide check does not mean an official Canvas key was visible. Two missing formulas were restored from the original Assignment 10 PDF and labeled as transcriptions with units clarified. Historical wording and typos are otherwise retained.
 
-Quiz practice, mocks, recommendations, and similar questions stay in the original-quiz pool. Quiz progress is tracked separately from the 171 rewritten questions, with existing saves preserved. Recall cards reveal independently written model responses; free text is not automatically graded and does not affect scores. The source-review disclosure explains every held item. Chapter 7 remains available in Extra practice while its quiz source is pending.
+Explicit original-only practice stays in the original-quiz pool. Normal study tracks all 231 scored questions together in the chapter maps, review and progress views. Each question retains its own ID and saved history; existing saves and active sessions are preserved. Recall cards reveal independently written model responses; free text is not automatically graded and does not affect scores. The source-review disclosure explains every held item. Chapter 7 remains available in Extra practice while its quiz source is pending.
 
-See [quiz audit](docs/QUIZ_BANK.md) for all 142 classifications, source matches and remaining gaps. The full suite now has **67 passing automated tests**; these include the actual bundled controller’s quiz practice/mock/resume and recall paths. Live visual browser verification for this addition has not been completed.
+See [quiz audit](docs/QUIZ_BANK.md) for all 142 classifications, source matches and remaining gaps. The full suite now has **69 passing automated tests**; these include the actual bundled controller’s quiz practice/mock/resume and recall paths. Live visual browser verification for this addition has not been completed.
 
 ## The flow
 
