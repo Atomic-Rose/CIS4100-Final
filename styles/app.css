@@ -490,3 +490,15 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Original quiz bank: source-specific practice, distinct from rewritten extra practice. */
+.quiz-entry {display:flex;align-items:center;gap:16px;justify-content:space-between;padding:18px;margin-block:20px;}
+.quiz-entry p {margin-top:5px}.quiz-entry .button {flex-shrink:0}
+.quiz-library>.page-head,.quiz-recall>.page-head {align-items:flex-start}
+.quiz-scopes {margin-block:22px;flex-wrap:wrap}.quiz-scopes [aria-pressed="true"] {border-color:var(--accent);color:var(--accent)}
+.quiz-panel {padding:22px;margin-block:20px}.quiz-panel>p {margin-top:10px}.quiz-panel>.actions {margin-top:18px}
+.quiz-panel summary {cursor:pointer;font-weight:650}.quiz-holds li {padding-block:16px;border-bottom:1px solid var(--line)}
+.quiz-holds p {margin-top:8px}.quiz-recall-prompt {font-size:1.25rem;font-weight:650;line-height:1.4;margin-bottom:22px}
+.quiz-recall textarea {display:block;width:100%;max-width:100%;font:inherit;margin-top:8px;padding:12px;color:var(--ink);background:var(--canvas);border:1px solid var(--line);border-radius:8px}
+.quiz-model {margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.quiz-model p {margin-top:12px;white-space:pre-line}
+.quiz-recall label+.button {margin-top:18px}
+@media(max-width:560px){.quiz-entry{flex-direction:column;align-items:stretch}.quiz-panel{padding:18px}.quiz-library>.page-head,.quiz-recall>.page-head{gap:16px;flex-wrap:wrap}}

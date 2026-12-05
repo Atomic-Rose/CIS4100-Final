@@ -33,3 +33,11 @@ The supplied Chapter 11 slides do not establish all assignment details: MIPS/VLS
 The Chapter 11 official key and clarification of its malformed SCSI item would resolve the remaining assignment-specific gap. The delivered bank covers the major supported concepts and exercise types; it is not a claim that every individual assignment fact has a verified item.
 
 The optional Chapters 1–6 archive was imported from the user’s reference project. Its original IDs, content, and locators are preserved; its fourteen historical course inputs were not reverified as part of this finals task.
+
+## Updated quiz evidence — December 4, 2026
+
+The four new text files contain all 142 numbered Chapter 8–11 quiz items. They improve provenance and supply visible accepted fill-in strings, but most objective correct-choice markers are lost in plain text. Therefore the original “Correct answer” labels are not treated as complete keys.
+
+The new source-specific bank admits 60 objective items and 50 ungraded recall prompts with slide/concept matches. All 32 held items and exact reasons are in QUIZ_BANK.md and the app’s source-review disclosure. Important unresolved cases include the explicit False note for Chapter 8 Q8, the word-size NOT-factor conflict, overlapping interrupt-handler/driver options, directionally inconsistent DMA wording, and Chapter 11’s “decks” and serial-SCSI wording. These do not enter scored sessions.
+
+Two missing disk formulas were recoverable from the previously supplied PDF page 6 and were transcribed with explicit labels. Newly inspected table images resolved the keyboard/touchpad/flash-drive categories and the scheduling quantum. Remaining direct slide gaps are not filled with invented locators. All historical rate claims are framed as quiz-context examples in teaching feedback.

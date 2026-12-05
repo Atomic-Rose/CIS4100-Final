@@ -2,6 +2,17 @@
 
 A focused study site for Computer Organization Chapters 7–11. Open [offline/SmartPrep.html](offline/SmartPrep.html) in Chrome or Edge, or run `npm run dev` (Node 22+) and open the printed local URL. Nothing needs installing and nothing loads from the network at runtime.
 
+
+## Original quiz bank (Chapters 8–11)
+
+Choose **Open quiz bank** on Today or Chapters. This is separate from the rewritten Extra practice bank. The app remembers when you use the quiz bank, so returning visits can reopen it; Extra practice switches back to the existing study desk.
+
+The four supplied text exports contain 142 items: **60 original True/False/MC questions** support scored practice and mocks, **50 original fill-in/written prompts** have ungraded recall cards, and **32 items are held** for missing or conflicting evidence. Each admitted item cites its original quiz number and matching slides. Most copied objective items lost selection markers, so a slide check does not mean an official Canvas key was visible. Two missing formulas were restored from the original Assignment 10 PDF and labeled as transcriptions with units clarified. Historical wording and typos are otherwise retained.
+
+Quiz practice, mocks, recommendations, and similar questions stay in the original-quiz pool. Quiz progress is tracked separately from the 171 rewritten questions, with existing saves preserved. Recall cards reveal independently written model responses; free text is not automatically graded and does not affect scores. The source-review disclosure explains every held item. Chapter 7 remains available in Extra practice while its quiz source is pending.
+
+See [quiz audit](docs/QUIZ_BANK.md) for all 142 classifications, source matches and remaining gaps. The full suite now has **67 passing automated tests**; these include the actual bundled controller’s quiz practice/mock/resume and recall paths. Live visual browser verification for this addition has not been completed.
+
 ## The flow
 
 - **Welcome (first visit only).** "Ready for your final?", one line of context (CIS 4100 · Chapters 7–11 · 171 questions), Start studying, an Add exam date link, and a "What’s covered" card listing each chapter’s main topics and question count. Anyone with finals progress opens straight on Today.

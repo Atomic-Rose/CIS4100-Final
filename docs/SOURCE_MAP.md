@@ -22,3 +22,13 @@ A locator such as “Slide 18” in a Chapter 8 question means slide 18 of `ch08
 - SmartPrep v2: https://github.com/Atomic-Rose/smartprepv2 — styles/tokens.css, styles/quiz.css, src/views/library.js, src/views/quiz.js, src/views/results.js, and src/logic/session.js. Reused the neutral/cobalt visual direction, stable divided rows, modular source structure, deferred reveal, and targeted results action.
 
 The starter’s first eight records per chapter retain their IDs, types, canonical answers, and correct choice texts. The second-pass editorial audit revises explanations, distractors, and three prompts without changing scoring semantics. Expansion adds C7-009–032, C8-009–032, C9-009–032, C10-009–038, and C11-009–037. Every new question is original prose. Official Canvas keys are not represented as a complete verified bank.
+
+## Quiz text imports — December 4, 2026
+
+New inputs: `Chapter 8.txt` (35 items), `Chapter 9.txt` (36), `chapter 10.txt` (36), `chapter 11.txt` (35), all supplied from Downloads. Their hashes and per-item audit are in QUIZ_BANK.md. The imported runtime catalog contains only original question wording/choices, not scores or learner submissions.
+
+60 objective items have a supporting slide/concept match and an independently adjudicated answer. 50 fill-in/written items use ungraded model-response recall. 32 items remain held; a correct-score label without a preserved choice marker is not a usable objective key. Chapter 11 now has accepted fill-in feedback in the text, but its unsupported or malformed items are still held rather than inferred from grades.
+
+The Chapter 9 slide 6 table and slide 20 time-sharing diagram, and Chapter 10 slide 6 hierarchy, were directly inspected as images. The older Assignment 10 PDF page 6 supplies the two formulas dropped from the new text export; those two displayed questions are explicitly tagged as formula transcriptions with units clarified. No other quiz wording or options are silently corrected.
+
+See QUIZ_BANK.md for every source question, disposition, slide locator/evidence, and outstanding issue. The original 171-question extra-practice bank and existing question IDs are unchanged.

@@ -39,3 +39,13 @@ Reworded prompts or feedback on 37 finals questions to remove dependence on text
 Source locators remain in the separate reference field. All 171 IDs, question types, canonical answer indexes, correct-choice texts, and stored choice mappings remain compatible. Archived content is unchanged.
 
 `npm test`: 55 tests passed, zero failures, including three new standalone-content regressions. Pretest rebuilt the offline app. `npm run coverage` and `npm run rationales` regenerated their reports. `git diff --check` passed. This was a data-only edit; no browser interaction or new visual verification was performed.
+
+## Original quiz bank — December 4, 2026
+
+Imported and classified all 142 Chapter 8–11 quiz items. The source-specific bank has 60 scored original TF/MC items (two formulas explicitly transcribed from the older PDF), 50 original fill-in/written self-check prompts, and 32 held items with explanations. Existing 171 extra-practice IDs/answers remain unchanged.
+
+`npm test` passes 67 tests. New coverage checks the complete original-text/choice fixture, chapter totals and source hashes, strict slide-support admission, exclusion of ambiguous/unsupported items, formula restoration provenance, original-only session/mocks/recommendation/similar pools, four-chapter balance, storage validation/resume of new IDs, deferred mock edits, recall reveal without scored-progress mutation, and standalone admitted wording. The actual offline controller is exercised in the VM adapter; this is not a browser-layout test.
+
+`npm run quizzes:report` generates the complete quiz audit. JavaScript syntax checks and `git diff --check` pass. Raw text exports, grades and student responses are not runtime dependencies. Recall drafts are browser-local preferences; the original graded session stays saved while a recall card is open.
+
+Live desktop/mobile visual verification for the quiz-bank addition has not been completed. The previous browser-access restrictions remain a verification limit unless a subsequent browser check is recorded here. No deployment or commit was performed by this task.

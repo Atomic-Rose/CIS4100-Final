@@ -13,6 +13,8 @@
     "build": "node scripts/build-offline.mjs",
     "pretest": "node scripts/build-offline.mjs",
     "coverage": "node scripts/report-bank.mjs",
-    "rationales": "node scripts/report-rationales.mjs"
+    "rationales": "node scripts/report-rationales.mjs",
+    "quizzes:import": "node scripts/import-quizzes.mjs",
+    "quizzes:report": "node scripts/report-quizzes.mjs"
   }
 }

@@ -1,6 +1,8 @@
 import { chapters as finalsChapters, finalExamDate } from './data/chapters.js';
 import { questions as finalsQuestions } from './data/questions.js';
 import { archiveQuestions } from './data/archive.js';
+import { quizCatalog, quizQuestions, quizRecall } from './data/quiz-bank.js';
+import { renderQuizzes, renderQuizRecall } from './views/quizzes.js';
 import { createSession, confirmCurrent, setDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat } from './logic/session.js';
 import { dueList, reviewSummary, weakDrillPool, stagesFor } from './logic/review.js';
 import { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
@@ -8,7 +10,7 @@ import { renderStart, renderLibrary, renderSettings, renderQuiz, renderResults, 
 import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
 import { isFinals, isFinalsSession, parkArchiveSession, scopeProgress, resetFinalsProgress } from './logic/finals.js';
 const chapters = finalsChapters, questions = finalsQuestions;
-const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
+const bank = new Map([...questions,...quizQuestions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
@@ -19,6 +21,13 @@ const prefsKey = `${key}.prefs`;
 let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false };
 let lastSavedAt = null, whyOpen = false, toastTimer = null, dragStart = null, suppressClick = false;
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
+let quizChapter = [8,9,10,11].includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
+const quizChapters = chapters.filter(ch=>ch.number>=8);
+const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
+const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
+const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
+const scopedRecall = () => quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
+const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
 prefs.examDate = finalExamDate; // fixed by the course, not a user setting
 const parkedArchive = parkArchiveSession(progress, bank);
 const answeredIds = () => new Set(Object.entries(progress.latest).filter(([,r]) => r.status === 'answered').map(([id]) => id));
@@ -99,8 +108,10 @@ function render(focus='heading') {
   const scoped=scopeProgress(progress,bank), session=progress.active;
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt()).due,theme:prefs.theme||'system'});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system'});
-  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt()}));
-  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped));
+  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(),quizCount:quizQuestions.length}));
+  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length}));
+  if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
+  if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
   if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped));
   if(screen==='history') root.innerHTML=wrap(renderHistory(scoped));
   if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs}));
@@ -109,11 +120,15 @@ function render(focus='heading') {
   if(screen==='settings') root.innerHTML=wrap(renderSettings({progress:scoped,questions,storage:storageInfo(),prefs,backups:listBackups(),archived:(progress.archivedSessions||[]).length,canVibrate:canVibrate()}));
   if(screen==='quiz') {
     const item=currentItem(session), q=bank.get(item.id), questionKey=`${session.id}:${session.index}:${session.followUp?.id||''}`;
-    const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,questions,session,answeredIds()):null;
+    const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
     root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,whyOpen,prefs});lastQuestionKey=questionKey;
   }
-  if(screen==='results') root.innerHTML=wrap(renderResults(result,recommendation,resultLabel,{progress:scoped,chapters,questions,session:resultSession}));
+  if(screen==='results') {
+    const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
+    const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession});
+    root.innerHTML=quiz?html:wrap(html);
+  }
   if(focus==='feedback') { const f=root.querySelector('.feedback'); f?.focus({preventScroll:true}); reveal(root.querySelector('.choices .is-wrong')||root.querySelector('.choices .is-correct')); }
   else if(focus==='none') {}
   else if(/^[[#]/.test(focus)) { root.querySelector(focus)?.focus(); }
@@ -134,14 +149,14 @@ function start(pool, settings={}) {
     // Start the optional clock when the session actually opens, after replacement confirmation.
     const duration=session.deadline===null?null:session.deadline-session.started;
     session.started=Date.now();session.deadline=duration===null?null:session.started+duration;
-    session.items[0].shown=true;session.before={...snapshot(chapters,questions,scopeProgress(progress,bank)),stages:stagesFor(session.items.map(i=>i.id),progress,Date.now(),examAt())};progress.active=session;save();show('quiz');
+    session.items[0].shown=true;session.before={...snapshot(sessionPool(session)===quizQuestions?quizChapters:chapters,sessionPool(session),scopeProgress(progress,bank)),stages:stagesFor(session.items.map(i=>i.id),progress,Date.now(),examAt())};progress.active=session;save();show('quiz');
   };
   if(progress.active) ask('End this session and start another?','The current session will be saved in history. Questions you did not answer stay unseen on your map; they are not counted as misses.','End & start',()=>{finishSession(progress,bank,'ended early');begin();});
   else begin();
 }
 function showResult(sc,label,session) {
   result=sc; resultLabel=label; resultSession=session;
-  recommendation=recommend(result.entries,questions,answeredIds());
+  recommendation=recommend(result.entries,result.entries.every(e=>e.question.origin==='quiz')?quizQuestions:questions,answeredIds());
   show('results');
 }
 function finish(reason='submitted') {
@@ -219,6 +234,7 @@ async function importProgress(file,legacy) {
     });
   } catch(error) {say(`Import rejected; current progress was kept. ${error.message}`,{duration:10000});}
 }
+root.addEventListener('input',event=>{if(event.target.id==='quiz-recall-draft'){prefs.quizCard={id:recallItem().id,open:prefs.quizCard?.open===true,draft:event.target.value.slice(0,4000)};savePrefs();}});
 root.addEventListener('change',event=>{
   const target=event.target;
   if(target.id==='import-progress'||target.id==='import-legacy') importProgress(target.files[0],target.id==='import-legacy');
@@ -230,10 +246,19 @@ root.addEventListener('change',event=>{
 function onAction(action, value, button) {
   const s=progress.active;
   switch(action) {
-    case 'library':show('library');break;
+    case 'library':show(prefs.studySource==='quiz'?'quizzes':'library');break;
+    case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
+    case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
+    case 'quiz-scope':quizChapter=[8,9,10,11].includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
+    case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter} · slide checked`:'Original quizzes 8–11 · slide checked'});break;
+    case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock · slide checked'});break;
+    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
+    case 'quiz-recall':{const item=recallItem();if(!item){say('No recall cards in this chapter.');break;}if(prefs.quizCard?.id!==item.id)prefs.quizCard={id:item.id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
+    case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
+    case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
     case 'settings':show('settings');break;
-    case 'exit':save();show('library');break;
-    case 'resume':if(isFinalsSession(progress.active,bank)){lastQuestionKey='';show('quiz');}else show('library');break;
+    case 'exit':prefs.studySource=isQuizSession(s)?'quiz':'extra';savePrefs();save();show(isQuizSession(s)?'quizzes':'library');break;
+    case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;
     case 'chapter':if(chapters.some(c=>c.number===Number(value))){currentChapter=Number(value);show('chapter');}break;
     case 'chapters':show('chapters');break;
     case 'history-list':show('history');break;
@@ -256,14 +281,14 @@ function onAction(action, value, button) {
     case 'chapter-practice':start(questions.filter(q=>q.chapter===Number(value)),{...options(),label:`Chapter ${value} practice`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':start(finalsQuestions,{...options(),label:'Mixed practice'});break;
+    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:finalsQuestions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
     case 'mock':start(finalsQuestions,{...options(true),label:'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
     case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
     case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5});break;
     case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3});break;
-    case 'similar':{const item=s.items[s.index],match=similarQuestion(bank.get(item.id),questions,s,answeredIds());if(match&&startFollowUp(s,match.question)){save();render();}break;}
+    case 'similar':{const item=s.items[s.index],match=similarQuestion(bank.get(item.id),sessionPool(s),s,answeredIds());if(match&&startFollowUp(s,match.question)){save();render();}break;}
     case 'leave-follow':endFollowUp(s,bank);save();render();break;
     case 'pick':pick(Number(value));break;
     case 'flag':{const item=s.items[s.index];item.flag=!item.flag;progress.flags=progress.flags.filter(id=>id!==item.id);if(item.flag)progress.flags.push(item.id);save();render('[data-action="flag"]');break;}
@@ -333,7 +358,7 @@ window.addEventListener?.('beforeunload',event=>{if(dirty&&(!canWrite||writeFail
 if(parkedArchive||loaded.migrated||storageStatus==='recovered')save();
 setScorer(s=>score(s,bank).correct);applyTheme();
 // First visit opens on the welcome screen; anyone with finals progress lands on Today.
-{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';}
+{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';if(prefs.studySource==='quiz')screen='quizzes';}
 renderBanner();render();
 if(loaded.migrated&&loaded.status==='ok')say('Your saved progress was updated: unanswered and skipped questions no longer count as misses. Session history is unchanged.');
 if(storageStatus==='recovered')say(storageInfo().summary);
