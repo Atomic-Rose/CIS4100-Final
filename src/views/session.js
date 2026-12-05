@@ -45,8 +45,9 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
   let secondaryActions;
   let primaryLabel;
   if (feedback) {
+    const verdict = wrong ? 'Incorrect' : isRepeat ? 'Correct on retry' : 'Correct';
     secondaryActions = `<div class="answer-verdict"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 20)}</span>
-      <h2 id="answer-verdict" class="verdict" role="status">${wrong ? 'Incorrect' : 'Correct'}</h2></div>
+      <h2 id="answer-verdict" class="verdict" role="status">${verdict}</h2></div>
       ${action('Read explanation', 'read-why', 'outline', '', 'aria-controls="why-panel"')}`;
     primaryLabel = follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue';
   } else if (follow) {
@@ -89,8 +90,10 @@ export function renderResults(result, recommendation, label = 'Session complete'
   const scoreRing = `<svg class="ring score-ring" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="${result.correct} of ${result.total} correct"><circle cx="84" cy="84" r="${r}" class="ring-track"/>${result.correct ? `<circle cx="84" cy="84" r="${r}" class="ring-correct" stroke-linecap="round" stroke-dasharray="${(share * circ).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 84 84)"/>` : ''}<text x="84" y="92" text-anchor="middle" class="ring-value big">${result.correct}/${result.total}</text><text x="84" y="116" text-anchor="middle" class="ring-label">correct</text></svg>`;
   const heading = !answered.length ? 'Nothing was answered' : !missed.length ? 'Everything you answered is correct' : missed.length === 1 ? 'Good work. One to fix.' : `${plural(missed.length, 'question')} to fix`;
   const strip = result.total <= 24 ? `<ol class="segments big" aria-hidden="true">${result.entries.map(e => `<li class="seg ${e.status === 'answered' ? e.correct ? 'ok' : 'bad' : e.status === 'skipped' ? 'skip' : ''}"></li>`).join('')}</ol>` : '';
-  const extras = session?.followUps || [], similars = extras.filter(f => f.kind !== 'repeat'), looks = extras.filter(f => f.kind === 'repeat');
-  const extraBits = [similars.length && `${plural(similars.length, 'similar question')} (${similars.filter(f => f.correct).length} right)`, looks.length && `${plural(looks.length, 'retried miss', 'retried misses')} (${looks.filter(f => f.correct).length} fixed)`].filter(Boolean);
+  const extras = session?.followUps || [], similars = extras.filter(f => f.kind !== 'repeat');
+  const corrected = extras.filter(f => f.kind === 'repeat' && f.correct).length;
+  const recovery = corrected ? `<p class="retry-recovery">You corrected ${plural(corrected, 'answer')} on retry.</p>` : '';
+  const similarSummary = similars.length ? `You also did ${plural(similars.length, 'similar question')} (${similars.filter(f => f.correct).length} right), not part of this score.` : '';
   // Smart review movement: compare each question's stage before the session with now.
   const rank = { unseen: 0, known: 3, learning: 0, getting: 1, solid: 2 };
   const stagesBefore = session?.before?.stages || {}, movedIds = Object.keys(stagesBefore);
@@ -98,7 +101,7 @@ export function renderResults(result, recommendation, label = 'Session complete'
   const up = movedIds.filter(id => ['learning', 'getting'].includes(stagesBefore[id]) && rank[nowStage(id)] > rank[stagesBefore[id]]).length;
   const down = movedIds.filter(id => nowStage(id) === 'learning' && stagesBefore[id] !== 'learning').length;
   const moves = progress && (up || down) ? [up && `${up} moved up`, down && `${down} back to learning`].filter(Boolean).join(' · ') : '';
-  const follows = extraBits.length || moves ? `<p class="muted small">${moves ? `Smart review: ${moves}. ` : ''}${extraBits.length ? `You also did ${extraBits.join(' and ')}, not part of this score.` : ''}</p>` : '';
+  const follows = similarSummary || moves ? `<p class="muted small">${moves ? `Smart review: ${moves}. ` : ''}${similarSummary}</p>` : '';
   let next = '';
   let scoreAction = '';
   if (missed.length) {
@@ -126,7 +129,7 @@ export function renderResults(result, recommendation, label = 'Session complete'
       <div class="review-body"><dl class="answer-comparison">${pick !== null && !correct ? `<div><dt>Your answer</dt><dd>${escape(q.choices[pick])}</dd></div>` : ''}<div><dt>Correct answer</dt><dd>${escape(q.choices[q.answer])}</dd></div></dl>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}<p>${escape(q.explanation)}</p><p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
   return `<div class="page results">
       <section class="card score-card" aria-labelledby="score-title">${scoreRing}<div class="score-text"><p class="eyebrow">${escape(label)}</p><h1 id="score-title" class="visually-hidden" tabindex="-1">Session results</h1><h2 class="score-heading">${heading}</h2>
-        <p class="muted">${missed.length} incorrect · ${result.unanswered} unanswered (${result.skipped} skipped${notReached ? `, ${notReached} not reached` : ''})</p>${scoreAction}${strip}${follows}</div></section>
+        <p class="muted">${missed.length} incorrect · ${result.unanswered} unanswered (${result.skipped} skipped${notReached ? `, ${notReached} not reached` : ''})</p>${scoreAction}${recovery}${strip}${follows}</div></section>
     ${next ? `<section class="card next-card" aria-labelledby="next-title">${next}</section>` : ''}
     ${change}
     <section class="card review-card" aria-labelledby="review-title"><div class="block-head pad"><h2 id="review-title">Review all ${result.total} answers</h2><span class="muted small">${missed.length} missed</span></div><ol class="plain answer-review">${review}</ol></section>
