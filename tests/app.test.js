@@ -87,11 +87,13 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  assert.equal(app.state().active.followUp?.id, missed.id);
  app.click('pick', missed.answer);
  app.click('next');
+ assert.match(app.root.innerHTML, /role="status">Correct on retry<\/h2>/);
  app.click('next');
  app.click('skip');
  app.confirm();
  assert.equal(app.state().latest[missed.id].correct, true);
  assert.match(app.root.innerHTML, /aria-label="0 of 2 correct"/);
+ assert.match(app.root.innerHTML, /You corrected 1 answer on retry\./);
  const reviewButton = /class="button primary large review-missed" data-action="retry"[^>]*>Review missed questions</;
  assert.match(app.root.innerHTML, reviewButton);
 
@@ -99,6 +101,8 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  reloaded.click('progress');
  reloaded.click('history', original.id);
  assert.match(reloaded.root.innerHTML, reviewButton);
+ assert.match(reloaded.root.innerHTML, /You corrected 1 answer on retry\./);
+ assert.match(reloaded.root.innerHTML, /aria-label="0 of 2 correct"/);
  reloaded.click('retry');
  assert.deepEqual(reloaded.state().active.items.map(item => item.id), [missed.id]);
  assert.deepEqual(reloaded.state().history, app.state().history);
@@ -108,6 +112,7 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  reloaded.click('next');
  reloaded.confirm();
  assert.doesNotMatch(reloaded.root.innerHTML, /data-action="retry"/);
+ assert.doesNotMatch(reloaded.root.innerHTML, /You corrected|0 fixed/);
  assert.match(reloaded.root.innerHTML, /data-action="mixed"[^>]*>Practice another 10</);
 });
 
