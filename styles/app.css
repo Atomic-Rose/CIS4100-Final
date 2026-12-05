@@ -366,10 +366,22 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .quiz-footer .quiz-primary{width:100%;min-height:48px}
 .answer-verdict{display:flex;align-items:center;gap:8px;min-height:44px}
 .verdict-icon{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:999px}
-.verdict-icon{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:999px}
 .is-wrong .verdict-icon{background:var(--bad-soft);color:var(--bad)}.is-right .verdict-icon{background:var(--ok-soft);color:var(--ok)}
 .verdict{margin:0;font-size:1.125rem}
 .retry-chip{max-width:100%;white-space:normal;overflow-wrap:anywhere;background:var(--accent-soft);color:var(--accent-text)}
+/* Option card marks: an empty circle that fills with a popping check when selected. */
+.choice{position:relative}
+.choice:active:not(:disabled){transform:scale(.985)}
+.choice{transition:background-color .16s ease,border-color .16s ease,transform .12s ease,box-shadow .16s ease}
+.choice[aria-pressed="true"]:not(:disabled){box-shadow:0 4px 14px rgb(51 70 211 / .16)}
+.choice[aria-pressed="true"]:not(:disabled) .choice-key{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.choice-mark{flex-shrink:0;align-self:center;width:24px;height:24px;display:grid;place-items:center;border-radius:999px;border:2px solid var(--border-strong);color:var(--on-accent)}
+.choice-mark .icon{opacity:0;transform:scale(.4);transition:opacity .16s ease,transform .22s cubic-bezier(.2,.8,.2,1.3)}
+.choice[aria-pressed="true"] .choice-mark{background:var(--accent);border-color:var(--accent)}
+.choice[aria-pressed="true"] .choice-mark .icon,.is-correct .choice-mark .icon,.is-wrong .choice-mark .icon{opacity:1;transform:none}
+.is-correct .choice .choice-mark{background:var(--ok);border-color:var(--ok);color:var(--surface)}.is-wrong .choice .choice-mark{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.celebrate .choice{animation:pulse-ok .6s ease-out 1}
+@keyframes pulse-ok{0%{box-shadow:0 0 0 0 rgb(29 119 72 / .45)}100%{box-shadow:0 0 0 14px rgb(29 119 72 / 0)}}
 .rail-note{max-width:920px;margin:-4px auto 0;padding:0 clamp(12px,3vw,32px) 8px calc(clamp(12px,3vw,32px) + 58px);font-size:.8125rem;font-weight:600;color:var(--accent-text)}
 .key-hint{margin-top:-6px}
 @media (pointer:coarse){.key-hint{display:none}}
