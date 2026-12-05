@@ -1,3 +1,5 @@
+import { createQuizAudio } from './ui/quiz-audio.js';
+import { bindStudyControls } from './ui/study-controls.js';
 import { chapters as finalsChapters, finalExamDate } from './data/chapters.js';
 import { questions as finalsQuestions } from './data/questions.js';
 import { archiveQuestions } from './data/archive.js';
@@ -6,11 +8,16 @@ import { renderQuizzes, renderQuizRecall } from './views/quizzes.js';
 import { createSession, confirmCurrent, setDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat } from './logic/session.js';
 import { dueList, reviewSummary, weakDrillPool, stagesFor } from './logic/review.js';
 import { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
-import { renderStart, renderLibrary, renderSettings, renderQuiz, renderResults, renderShell, renderChapters, renderChapter, renderHistory, renderProgress, renderReview, renderMissSheet, setScorer } from './views/screens.js';
+import { renderStart, renderShell } from './views/shell.js';
+import { renderLibrary, renderHistory, renderProgress } from './views/dashboard.js';
+import { renderChapters, renderChapter } from './views/chapters.js';
+import { renderQuiz, renderResults } from './views/session.js';
+import { renderReview, renderMissSheet } from './views/review.js';
+import { renderSettings } from './views/settings.js';
 import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
 import { isFinals, isFinalsSession, parkArchiveSession, scopeProgress, resetFinalsProgress } from './logic/finals.js';
-const chapters = finalsChapters, questions = finalsQuestions;
-const bank = new Map([...questions,...quizQuestions,...archiveQuestions].map(q=>[q.id,q]));
+const chapters = finalsChapters, questions = [...finalsQuestions, ...quizQuestions];
+const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
@@ -18,9 +25,11 @@ let progress = loaded.progress, screen = 'start', currentChapter = 7, result, re
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
 const prefsKey = `${key}.prefs`;
-let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false };
-let lastSavedAt = null, whyOpen = false, toastTimer = null, dragStart = null, suppressClick = false;
+let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false, sound: false };
+let lastSavedAt = null, whyOpen = false, toastTimer = null;
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
+const audio = createQuizAudio();
+audio.setEnabled(prefs.sound === true);
 let quizChapter = [8,9,10,11].includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>ch.number>=8);
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
@@ -72,13 +81,19 @@ function say(message, { undo = null, duration = 5000 } = {}) {
   }
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { notice.hidden = true; }, duration);
 }
-// The feedback sheet's explanation opens and closes in place (no re-render, so nothing jumps).
-function setWhy(open) {
+// Update the explanation in place so the question and footer keep their position.
+function setWhy(open, read = false) {
+  const panel = root.querySelector('#why-panel');
+  const toggle = root.querySelector('.why-toggle');
+  if (!panel || !toggle) return;
   whyOpen = open;
-  const sheet = root.querySelector('.sheet'); if (!sheet?.classList) return;
-  sheet.classList.toggle('is-open', open);
-  for (const b of root.querySelectorAll('[data-action="why"]')) b.setAttribute('aria-expanded', String(open));
-  root.querySelector('.sheet-handle')?.setAttribute('aria-label', open ? 'Hide the explanation' : 'Show the explanation');
+  panel.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (read) {
+    const target = open ? panel : toggle;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 }
 function ask(title, message, label, callback) {
   originFocus = document.activeElement;
@@ -93,15 +108,10 @@ dialog.addEventListener('close',()=>{
   else if (originFocus?.isConnected) originFocus.focus();
   dialog.returnValue='';
 });
-// Keep the marked answer (with its "why not" line) clear of the sticky feedback sheet and the sticky rail.
-function reveal(element) {
-  const sheet = root.querySelector('.sheet, .bar-bottom'); if (!element?.getBoundingClientRect || !sheet?.getBoundingClientRect) return;
-  const box = element.getBoundingClientRect(), sheetTop = sheet.getBoundingClientRect().top, railBottom = root.querySelector('.lesson-rail')?.getBoundingClientRect().bottom || 0;
-  if (box.bottom > sheetTop - 12) window.scrollBy?.(0, Math.min(box.bottom - sheetTop + 16, box.top - railBottom - 12));
-}
 // Theme: 'system' follows the device; 'light'/'dark' are stored per browser.
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
+const scoreOf = session => score(session, bank).correct;
 const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
 function render(focus='heading') {
   document.body.dataset.screen=screen;
@@ -113,8 +123,8 @@ function render(focus='heading') {
   if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
   if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped));
-  if(screen==='history') root.innerHTML=wrap(renderHistory(scoped));
-  if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs}));
+  if(screen==='history') root.innerHTML=wrap(renderHistory(scoped, scoreOf));
+  if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs,scoreOf}));
   if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt()}));
   if(screen==='sheet') root.innerHTML=wrap(renderMissSheet(chapters,questions,scoped,{examAt:examAt()}));
   if(screen==='settings') root.innerHTML=wrap(renderSettings({progress:scoped,questions,storage:storageInfo(),prefs,backups:listBackups(),archived:(progress.archivedSessions||[]).length,canVibrate:canVibrate()}));
@@ -122,14 +132,15 @@ function render(focus='heading') {
     const item=currentItem(session), q=bank.get(item.id), questionKey=`${session.id}:${session.index}:${session.followUp?.id||''}`;
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
-    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,whyOpen,prefs});lastQuestionKey=questionKey;
+    if(focus==='feedback' && item.pick!==q.answer) whyOpen=true;
+    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
     const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession});
     root.innerHTML=quiz?html:wrap(html);
   }
-  if(focus==='feedback') { const f=root.querySelector('.feedback'); f?.focus({preventScroll:true}); reveal(root.querySelector('.choices .is-wrong')||root.querySelector('.choices .is-correct')); }
+  if(focus==='feedback') { root.querySelector('.feedback')?.focus({preventScroll:true}); }
   else if(focus==='none') {}
   else if(/^[[#]/.test(focus)) { root.querySelector(focus)?.focus(); }
   else { window.scrollTo(0,0); root.querySelector('h1')?.focus({preventScroll:true}); }
@@ -161,7 +172,7 @@ function showResult(sc,label,session) {
 }
 function finish(reason='submitted') {
   const label=progress.active.label;
-  const sc=finishSession(progress,bank,reason); save(); showResult(sc,reason==='timer expired'?`${label} · Timer expired`:label,progress.history.at(-1));
+  const sc=finishSession(progress,bank,reason); void audio.play('complete'); save(); showResult(sc,reason==='timer expired'?`${label} · Timer expired`:label,progress.history.at(-1));
 }
 function submit() {
   const s=progress.active;
@@ -172,6 +183,7 @@ function submit() {
 }
 function pick(choice) {
   if(!setDraft(progress.active,choice)) return;
+  void audio.prepare();
   for(const button of root.querySelectorAll('[data-action="pick"]')) button.setAttribute('aria-pressed',String(Number(button.dataset.value)===choice));
   const next=root.querySelector('[data-action="next"]'); if(next) next.disabled=false;
   updateCurrentStatus();save();
@@ -179,7 +191,13 @@ function pick(choice) {
 // Optional haptic tick after checking (browsers without the Vibration API, such as iOS Safari, ignore it).
 // Desktop Chrome exposes navigator.vibrate but has no motor, so also require a touch screen.
 const canVibrate=()=>typeof navigator.vibrate==='function'&&matchMedia('(pointer: coarse)').matches;
-function buzz(item) { if(prefs.vibrate&&canVibrate()) try{ navigator.vibrate?.(item.pick===bank.get(item.id).answer?15:[25,60,25]); }catch{} }
+function answerFeedback(item) {
+  const correct = item.pick === bank.get(item.id).answer;
+  void audio.play(correct ? 'correct' : 'incorrect');
+  if (prefs.vibrate && canVibrate()) {
+    try { navigator.vibrate(correct ? 15 : [25, 60, 25]); } catch {}
+  }
+}
 // Start the next due second look, if any. Returns true when one started (and rendered, unless told not to).
 function startNextRepeat(s,quiet=false){const r=nextRepeat(s);if(!r||s.followUp)return false;startFollowUp(s,bank.get(r.id),Math.random,'repeat');if(!quiet){save();render();}return true;}
 function updateCurrentStatus() {
@@ -192,7 +210,7 @@ function step(action) {
   if(s.followUp) {
     const f=s.followUp;
     if(action!=='next') return;
-    if(!f.checked) { if(confirmCurrent(s)) { recordItem(progress,s,f,bank);buzz(f);save();render('feedback'); } return; }
+    if(!f.checked) { if(confirmCurrent(s)) { recordItem(progress,s,f,bank);answerFeedback(f);save();render('feedback'); } return; }
     const wasRepeat=f.kind==='repeat';endFollowUp(s,bank);
     if(wasRepeat&&s.items[s.index].checked&&s.index===s.items.length-1){if(startNextRepeat(s))return;save();render('none');submit();return;}
     save();render();if(!wasRepeat)say(`Back to question ${s.index+1} of ${s.items.length}.`);return;
@@ -203,7 +221,7 @@ function step(action) {
     if(item.checked) return;
     item.skipped=true;item.draft=null;s.draft=null;
   } else if(!s.mock&&!item.checked) {
-    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);buzz(item);save();render('feedback'); }
+    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);answerFeedback(item);save();render('feedback'); }
     return;
   } else if(s.mock) confirmCurrent(s);
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}
@@ -246,7 +264,7 @@ root.addEventListener('change',event=>{
 function onAction(action, value, button) {
   const s=progress.active;
   switch(action) {
-    case 'library':show(prefs.studySource==='quiz'?'quizzes':'library');break;
+    case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
     case 'quiz-scope':quizChapter=[8,9,10,11].includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
@@ -257,7 +275,7 @@ function onAction(action, value, button) {
     case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
     case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
     case 'settings':show('settings');break;
-    case 'exit':prefs.studySource=isQuizSession(s)?'quiz':'extra';savePrefs();save();show(isQuizSession(s)?'quizzes':'library');break;
+    case 'exit':save();show('library');break;
     case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;
     case 'chapter':if(chapters.some(c=>c.number===Number(value))){currentChapter=Number(value);show('chapter');}break;
     case 'chapters':show('chapters');break;
@@ -270,8 +288,22 @@ function onAction(action, value, button) {
     case 'toggle-pref':{if(!['keyHints','celebrate','vibrate'].includes(value))break;const was=value==='vibrate'?prefs.vibrate===true:prefs[value]!==false;
       const set=v=>{prefs[value]=v;savePrefs();render(`[data-action="toggle-pref"][data-value="${value}"]`);};
       set(!was);say(`${button?.querySelector?.('.set-text span')?.textContent||'Setting'} ${!was?'on':'off'} · saved`,{undo:()=>set(was)});break;}
-    case 'why':if(suppressClick){suppressClick=false;break;}setWhy(!whyOpen);break;
-    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(finalsQuestions,{...options(),label:'Mixed practice'});break;}
+    case 'sound': {
+      prefs.sound = prefs.sound !== true;
+      audio.setEnabled(prefs.sound);
+      void audio.prepare();
+      savePrefs();
+      if (screen === 'quiz') {
+        button.setAttribute('aria-pressed', String(prefs.sound));
+        button.textContent = prefs.sound ? 'Sound on' : 'Sound off';
+      } else {
+        render('[data-action="sound"]');
+      }
+      break;
+    }
+    case 'read-why':setWhy(true, true);break;
+    case 'why':setWhy(!whyOpen);break;
+    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}
     case 'review-due':{const due=dueList(questions,scopeProgress(progress,bank),Date.now(),examAt()).map(d=>d.question);if(due.length)start(due,{label:'Smart review',size:Math.min(20,due.length),ordered:true});else say('Nothing is due right now.');break;}
     case 'drill':{const {pool}=weakDrillPool(questions,scopeProgress(progress,bank),Date.now(),examAt());if(pool.length)start(pool,{label:'Weak-spot drill',size:pool.length,ordered:true});else say('No weak spots yet. Miss a question first.');break;}
@@ -281,8 +313,8 @@ function onAction(action, value, button) {
     case 'chapter-practice':start(questions.filter(q=>q.chapter===Number(value)),{...options(),label:`Chapter ${value} practice`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:finalsQuestions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
-    case 'mock':start(finalsQuestions,{...options(true),label:'Mock test',mock:true});break;
+    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
+    case 'mock':start(questions,{...options(true),label:'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
     case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
@@ -313,35 +345,11 @@ function onAction(action, value, button) {
     case 'reset':ask('Reset finals progress?','This clears finals answers, sessions, and flags. Archived midterm data is kept. Export a backup first to keep your finals progress.','Reset finals',()=>{progress=resetFinalsProgress(progress,bank);makeWritable();save();show('library');say('Finals progress reset.');});break;
   }
 }
-root.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-action]');if(!button) return;
-  onAction(button.dataset.action,button.dataset.value,button);
-});
-// Drag the feedback sheet's handle: up opens the explanation, down closes it. A plain tap toggles (via the click handler).
-root.addEventListener('pointerdown',event=>{ if(event.target.closest?.('.sheet-handle')) dragStart=event.clientY; });
-root.addEventListener('pointerup',event=>{
-  if(dragStart===null) return; const dy=event.clientY-dragStart; dragStart=null;
-  if(Math.abs(dy)>12){ suppressClick=true; setWhy(dy<0); setTimeout(()=>{suppressClick=false;},400); }
-});
-banner.addEventListener('click',event=>{
-  const button=event.target.closest?.('button[data-action]');if(button) onAction(button.dataset.action,button.dataset.value,button);
-});
-document.addEventListener('keydown',event=>{
-  if(dialog.open||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat||event.target.closest('input,select,textarea,[contenteditable]'))return;
-  // Study map: arrow keys move between chapter rows, chapter actions and topic buttons.
-  if(screen==='chapter'&&(event.key==='ArrowDown'||event.key==='ArrowUp')&&event.target.closest('[data-nav]')) {
-    const items=[...root.querySelectorAll('[data-nav]')],index=items.indexOf(event.target.closest('[data-nav]'));
-    const next=items[index+(event.key==='ArrowDown'?1:-1)];if(next){event.preventDefault();next.focus();}return;
-  }
-  if(screen!=='quiz')return;
-  const s=progress.active,item=currentItem(s),q=bank.get(item.id),key=event.key.toLowerCase(),follow=!!s.followUp;
-  const keys=q.type==='true-false'?'tf':'abcd',position=/^[1-4]$/.test(key)?Number(key)-1:keys.indexOf(key);
-  if(position>=0&&position<item.order.length){event.preventDefault();pick(item.order[position]);}
-  else if(key==='enter'&&!event.target.closest('button,summary,a')) {event.preventDefault();step('next');}
-  else if(key==='s'&&!item.checked&&!follow){event.preventDefault();step('skip');}
-  else if(key==='p'&&s.index>0&&!follow){event.preventDefault();step('previous');}
-  else if(key==='r'&&!follow){event.preventDefault();root.querySelector('[data-action="flag"]')?.click();}
-  else if(key==='w'&&root.querySelector('.sheet')){event.preventDefault();setWhy(!whyOpen);}
+bindStudyControls({
+  root, banner, dialog, bank, onAction, pick, step, setWhy,
+  getScreen: () => screen,
+  getSession: () => progress.active,
+  isExplanationOpen: () => whyOpen,
 });
 function tick() {
   const s=progress.active;if(!s?.deadline||!isFinalsSession(s,bank)) return;
@@ -356,9 +364,9 @@ setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{tick();
 window.addEventListener?.('beforeunload',event=>{if(dirty&&(!canWrite||writeFailed)){event.preventDefault();event.returnValue='';}});
 // Persist migrations and recoveries right away (the original payload was copied aside by loadProgress when needed).
 if(parkedArchive||loaded.migrated||storageStatus==='recovered')save();
-setScorer(s=>score(s,bank).correct);applyTheme();
+applyTheme();
 // First visit opens on the welcome screen; anyone with finals progress lands on Today.
-{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';if(prefs.studySource==='quiz')screen='quizzes';}
+{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';}
 renderBanner();render();
 if(loaded.migrated&&loaded.status==='ok')say('Your saved progress was updated: unanswered and skipped questions no longer count as misses. Session history is unchanged.');
 if(storageStatus==='recovered')say(storageInfo().summary);

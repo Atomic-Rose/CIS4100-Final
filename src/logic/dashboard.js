@@ -1,5 +1,5 @@
 import { cellState } from './finals.js';
-import { shuffle } from './session.js';
+import { balancedSample } from './session.js';
 import { dueList } from './review.js';
 import { finalExamDate } from '../data/chapters.js';
 export const examAt = () => new Date(`${finalExamDate}T00:00:00`).getTime();
@@ -41,12 +41,7 @@ export function todayPlan(chapters, questions, progress, size = 10) {
   return { title, review, unseenPool, fresh, focus, reviewTopics, total: review.length + fresh };
 }
 export function pickPlan(plan, random = Math.random) {
-  return [...plan.review, ...(plan.focus ? shuffle(plan.unseenPool, random).slice(0, plan.fresh) : balancedUnseen(plan.unseenPool, plan.fresh, random))];
-}
-function balancedUnseen(pool, n, random) {
-  const groups = [...Map.groupBy(shuffle(pool, random), q => q.chapter).values()], out = [];
-  while (out.length < n && groups.some(g => g.length)) for (const g of groups) if (g.length && out.length < n) out.push(g.pop());
-  return out;
+  return [...plan.review, ...balancedSample(plan.unseenPool, plan.fresh, random)];
 }
 export function firstTry(questions, progress) {
   const ids = new Set(questions.map(q => q.id)), firsts = Object.entries(progress.first).filter(([id, r]) => ids.has(id) && r.status === 'answered');

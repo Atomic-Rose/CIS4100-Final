@@ -8,7 +8,10 @@ import {chapters} from '../src/data/chapters.js';
 import {createSession,confirmCurrent,setDraft,recordItem,finishSession,recommend} from '../src/logic/session.js';
 import {freshProgress,validateProgress} from '../src/logic/storage.js';
 import {scopeProgress,parkArchiveSession,isFinalsSession,studyStatus,resetFinalsProgress} from '../src/logic/finals.js';
-import {renderStart,renderLibrary,renderChapter,renderChapters,renderResults} from '../src/views/screens.js';
+import { renderStart } from '../src/views/shell.js';
+import { renderLibrary } from '../src/views/dashboard.js';
+import { renderChapter, renderChapters } from '../src/views/chapters.js';
+import { renderResults } from '../src/views/session.js';
 const bank=new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const manifest=JSON.parse(await readFile(new URL('./fixtures/finals-answers.json',import.meta.url),'utf8'));
 test('audit preserves all 171 IDs, question types, answer indexes and correct choices for saved progress',()=>{
