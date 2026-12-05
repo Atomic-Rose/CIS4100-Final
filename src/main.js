@@ -1,3 +1,4 @@
+import { createQuizAudio } from './ui/quiz-audio.js';
 import { bindStudyControls } from './ui/study-controls.js';
 import { chapters as finalsChapters, finalExamDate } from './data/chapters.js';
 import { questions as finalsQuestions } from './data/questions.js';
@@ -24,9 +25,11 @@ let progress = loaded.progress, screen = 'start', currentChapter = 7, result, re
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
 const prefsKey = `${key}.prefs`;
-let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false };
+let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false, sound: false };
 let lastSavedAt = null, whyOpen = false, toastTimer = null;
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
+const audio = createQuizAudio();
+audio.setEnabled(prefs.sound === true);
 let quizChapter = [8,9,10,11].includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>ch.number>=8);
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
@@ -78,13 +81,19 @@ function say(message, { undo = null, duration = 5000 } = {}) {
   }
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { notice.hidden = true; }, duration);
 }
-// The feedback sheet's explanation opens and closes in place (no re-render, so nothing jumps).
-function setWhy(open) {
+// Update the explanation in place so the question and footer keep their position.
+function setWhy(open, read = false) {
+  const panel = root.querySelector('#why-panel');
+  const toggle = root.querySelector('.why-toggle');
+  if (!panel || !toggle) return;
   whyOpen = open;
-  const sheet = root.querySelector('.sheet'); if (!sheet?.classList) return;
-  sheet.classList.toggle('is-open', open);
-  for (const b of root.querySelectorAll('[data-action="why"]')) b.setAttribute('aria-expanded', String(open));
-  root.querySelector('.sheet-handle')?.setAttribute('aria-label', open ? 'Hide the explanation' : 'Show the explanation');
+  panel.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (read) {
+    const target = open ? panel : toggle;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 }
 function ask(title, message, label, callback) {
   originFocus = document.activeElement;
@@ -99,12 +108,6 @@ dialog.addEventListener('close',()=>{
   else if (originFocus?.isConnected) originFocus.focus();
   dialog.returnValue='';
 });
-// Keep the marked answer (with its "why not" line) clear of the sticky feedback sheet and the sticky rail.
-function reveal(element) {
-  const sheet = root.querySelector('.sheet, .bar-bottom'); if (!element?.getBoundingClientRect || !sheet?.getBoundingClientRect) return;
-  const box = element.getBoundingClientRect(), sheetTop = sheet.getBoundingClientRect().top, railBottom = root.querySelector('.lesson-rail')?.getBoundingClientRect().bottom || 0;
-  if (box.bottom > sheetTop - 12) window.scrollBy?.(0, Math.min(box.bottom - sheetTop + 16, box.top - railBottom - 12));
-}
 // Theme: 'system' follows the device; 'light'/'dark' are stored per browser.
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
@@ -129,14 +132,15 @@ function render(focus='heading') {
     const item=currentItem(session), q=bank.get(item.id), questionKey=`${session.id}:${session.index}:${session.followUp?.id||''}`;
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
-    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,whyOpen,prefs});lastQuestionKey=questionKey;
+    if(focus==='feedback' && item.pick!==q.answer) whyOpen=true;
+    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
     const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession});
     root.innerHTML=quiz?html:wrap(html);
   }
-  if(focus==='feedback') { const f=root.querySelector('.feedback'); f?.focus({preventScroll:true}); reveal(root.querySelector('.choices .is-wrong')||root.querySelector('.choices .is-correct')); }
+  if(focus==='feedback') { root.querySelector('.feedback')?.focus({preventScroll:true}); }
   else if(focus==='none') {}
   else if(/^[[#]/.test(focus)) { root.querySelector(focus)?.focus(); }
   else { window.scrollTo(0,0); root.querySelector('h1')?.focus({preventScroll:true}); }
@@ -168,7 +172,7 @@ function showResult(sc,label,session) {
 }
 function finish(reason='submitted') {
   const label=progress.active.label;
-  const sc=finishSession(progress,bank,reason); save(); showResult(sc,reason==='timer expired'?`${label} · Timer expired`:label,progress.history.at(-1));
+  const sc=finishSession(progress,bank,reason); void audio.play('complete'); save(); showResult(sc,reason==='timer expired'?`${label} · Timer expired`:label,progress.history.at(-1));
 }
 function submit() {
   const s=progress.active;
@@ -179,6 +183,7 @@ function submit() {
 }
 function pick(choice) {
   if(!setDraft(progress.active,choice)) return;
+  void audio.prepare();
   for(const button of root.querySelectorAll('[data-action="pick"]')) button.setAttribute('aria-pressed',String(Number(button.dataset.value)===choice));
   const next=root.querySelector('[data-action="next"]'); if(next) next.disabled=false;
   updateCurrentStatus();save();
@@ -186,7 +191,13 @@ function pick(choice) {
 // Optional haptic tick after checking (browsers without the Vibration API, such as iOS Safari, ignore it).
 // Desktop Chrome exposes navigator.vibrate but has no motor, so also require a touch screen.
 const canVibrate=()=>typeof navigator.vibrate==='function'&&matchMedia('(pointer: coarse)').matches;
-function buzz(item) { if(prefs.vibrate&&canVibrate()) try{ navigator.vibrate?.(item.pick===bank.get(item.id).answer?15:[25,60,25]); }catch{} }
+function answerFeedback(item) {
+  const correct = item.pick === bank.get(item.id).answer;
+  void audio.play(correct ? 'correct' : 'incorrect');
+  if (prefs.vibrate && canVibrate()) {
+    try { navigator.vibrate(correct ? 15 : [25, 60, 25]); } catch {}
+  }
+}
 // Start the next due second look, if any. Returns true when one started (and rendered, unless told not to).
 function startNextRepeat(s,quiet=false){const r=nextRepeat(s);if(!r||s.followUp)return false;startFollowUp(s,bank.get(r.id),Math.random,'repeat');if(!quiet){save();render();}return true;}
 function updateCurrentStatus() {
@@ -199,7 +210,7 @@ function step(action) {
   if(s.followUp) {
     const f=s.followUp;
     if(action!=='next') return;
-    if(!f.checked) { if(confirmCurrent(s)) { recordItem(progress,s,f,bank);buzz(f);save();render('feedback'); } return; }
+    if(!f.checked) { if(confirmCurrent(s)) { recordItem(progress,s,f,bank);answerFeedback(f);save();render('feedback'); } return; }
     const wasRepeat=f.kind==='repeat';endFollowUp(s,bank);
     if(wasRepeat&&s.items[s.index].checked&&s.index===s.items.length-1){if(startNextRepeat(s))return;save();render('none');submit();return;}
     save();render();if(!wasRepeat)say(`Back to question ${s.index+1} of ${s.items.length}.`);return;
@@ -210,7 +221,7 @@ function step(action) {
     if(item.checked) return;
     item.skipped=true;item.draft=null;s.draft=null;
   } else if(!s.mock&&!item.checked) {
-    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);buzz(item);save();render('feedback'); }
+    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);answerFeedback(item);save();render('feedback'); }
     return;
   } else if(s.mock) confirmCurrent(s);
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}
@@ -277,6 +288,20 @@ function onAction(action, value, button) {
     case 'toggle-pref':{if(!['keyHints','celebrate','vibrate'].includes(value))break;const was=value==='vibrate'?prefs.vibrate===true:prefs[value]!==false;
       const set=v=>{prefs[value]=v;savePrefs();render(`[data-action="toggle-pref"][data-value="${value}"]`);};
       set(!was);say(`${button?.querySelector?.('.set-text span')?.textContent||'Setting'} ${!was?'on':'off'} · saved`,{undo:()=>set(was)});break;}
+    case 'sound': {
+      prefs.sound = prefs.sound !== true;
+      audio.setEnabled(prefs.sound);
+      void audio.prepare();
+      savePrefs();
+      if (screen === 'quiz') {
+        button.setAttribute('aria-pressed', String(prefs.sound));
+        button.textContent = prefs.sound ? 'Sound on' : 'Sound off';
+      } else {
+        render('[data-action="sound"]');
+      }
+      break;
+    }
+    case 'read-why':setWhy(true, true);break;
     case 'why':setWhy(!whyOpen);break;
     case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}

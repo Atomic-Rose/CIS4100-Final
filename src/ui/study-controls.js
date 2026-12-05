@@ -4,36 +4,15 @@ export function bindStudyControls({
   root, banner, dialog, bank, onAction, pick, step, setWhy,
   getScreen, getSession, isExplanationOpen,
 }) {
-  let dragStart = null;
-  let suppressClick = false;
-
   function dispatchClick(event) {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const { action, value } = button.dataset;
-    if (action === 'why' && suppressClick) {
-      suppressClick = false;
-      return;
-    }
     onAction(action, value, button);
   }
 
   root.addEventListener('click', dispatchClick);
   banner.addEventListener('click', dispatchClick);
-
-  // Drag up to open the explanation, down to close it.
-  root.addEventListener('pointerdown', event => {
-    if (event.target.closest?.('.sheet-handle')) dragStart = event.clientY;
-  });
-  root.addEventListener('pointerup', event => {
-    if (dragStart === null) return;
-    const distance = event.clientY - dragStart;
-    dragStart = null;
-    if (Math.abs(distance) <= 12) return;
-    suppressClick = true;
-    setWhy(distance < 0);
-    setTimeout(() => { suppressClick = false; }, 400);
-  });
 
   document.addEventListener('keydown', event => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
@@ -74,7 +53,7 @@ export function bindStudyControls({
       root.querySelector('[data-action="flag"]')?.click();
     } else if (key === 'w' && root.querySelector('.sheet')) {
       event.preventDefault();
-      setWhy(!isExplanationOpen());
+      setWhy(!isExplanationOpen(), true);
     }
   });
 }

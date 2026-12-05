@@ -386,8 +386,9 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 
 
 /* Question */
-.lesson{min-height:100vh;display:flex;flex-direction:column}
+.lesson{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .lesson-rail{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--border)}
+.rail-progress{flex:1;min-width:0;height:8px;accent-color:var(--accent)}
 .rail-inner{max-width:920px;margin:0 auto;padding:10px clamp(12px,3vw,32px);display:flex;align-items:center;gap:14px}
 .segments{flex-grow:1;list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
 .seg{height:6px;border-radius:999px;background:var(--track);transition:background-color .2s ease}
@@ -399,7 +400,9 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .flag-button{flex-shrink:0;padding:0 10px}.flag-button[aria-pressed="true"]{color:var(--accent-text)}.rail-spacer{width:44px}
 .lesson-main{flex-grow:1;width:100%;max-width:760px;margin:0 auto;padding:36px clamp(16px,3vw,24px) 28px;display:flex;flex-direction:column;gap:20px}
 .follow-note{padding:12px 14px;border-radius:12px;background:var(--accent-soft);color:var(--text);font-size:.9375rem}
-.lesson-body{display:flex;flex-direction:column;gap:22px}
+.lesson-body{display:flex;flex-direction:column;gap:20px}
+.question-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sound-button.button{min-height:44px;white-space:nowrap;font-size:.875rem;padding-inline:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:5px 10px;border-radius:8px;background:var(--surface-2);font-size:.8125rem;color:var(--text-2)}.chip.timer:empty{display:none}
 .lesson h1{font-size:clamp(1.375rem,3vw,1.875rem);line-height:1.3;font-weight:620;letter-spacing:-.02em}
 .choices{display:flex;flex-direction:column;gap:12px}
@@ -411,21 +414,21 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .choice-key{flex-shrink:0;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:1.5px solid var(--border-strong);background:var(--surface);font-size:.875rem;font-weight:600}
 .choice[aria-pressed="true"] .choice-key{border-color:var(--accent);color:var(--accent-text)}
 .is-correct .choice .choice-key{border-color:var(--ok);color:var(--ok)}.is-wrong .choice .choice-key{border-color:var(--bad);color:var(--bad)}
-.choice-body{flex-grow:1;display:flex;flex-direction:column;gap:6px;padding-top:3px;overflow-wrap:anywhere}
+.choice-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding-top:3px;overflow-wrap:anywhere}
 .answer-status{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:650}
 .is-correct .answer-status{color:var(--ok)}.is-wrong .answer-status{color:var(--bad)}
 .why-not{font-size:.9375rem;line-height:1.5;color:var(--text)}
 .sheet,.bar-bottom{position:sticky;bottom:0;z-index:3;background:var(--surface);border-top:1px solid var(--border);box-shadow:var(--shadow-up)}
 .bar-bottom{background:var(--bg);box-shadow:none}
-.sheet{max-height:calc(100vh - 72px);overflow-y:auto;animation:sheet-up .22s cubic-bezier(.2,.7,.2,1)}
+.sheet{animation:sheet-up .22s cubic-bezier(.2,.7,.2,1)}
 .sheet-inner,.bar-inner{max-width:760px;margin:0 auto;padding:18px clamp(16px,3vw,24px) calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .bar-inner{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding-top:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .spacer{flex-grow:1}
 .sheet-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .verdict-icon{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;border-radius:999px}
 .is-wrong .verdict-icon{background:var(--bad-soft);color:var(--bad)}.is-right .verdict-icon{background:var(--ok-soft);color:var(--ok)}
-.verdict{flex:1 1 220px}.verdict h2{font-size:1.1875rem}.verdict p{font-size:.9375rem}
-.sheet-actions{display:flex;flex-wrap:wrap;gap:10px}.sheet-actions .primary{min-height:48px;padding:0 26px;font-size:1rem}.sheet-actions .outline{min-height:48px}
+.verdict{flex:1;margin:0;font-size:1.125rem}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.sheet-actions .primary{min-height:48px;padding:0 26px;font-size:1rem}.sheet-actions .outline{min-height:48px}
 /* Option card marks: an empty circle that fills with a popping check when selected. */
 .choice{position:relative}
 .choice:active:not(:disabled){transform:scale(.985)}
@@ -443,17 +446,21 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .key-hint{margin-top:-6px}
 @media (pointer:coarse){.key-hint{display:none}}
 .check-button:disabled{opacity:1}
-/* Feedback sheet: a handle you can tap or drag, and an explanation that unfolds without moving anything else. */
-.sheet-handle{display:none;width:100%;height:28px;border:0;background:transparent;cursor:grab;touch-action:none;place-items:center}
-.sheet-handle span{display:block;width:40px;height:5px;border-radius:999px;background:var(--border-strong)}
-.why-toggle{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-left:-6px;border:0;border-radius:10px;background:transparent;color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* The explanation scrolls with the question. Only the verdict and actions stay at the bottom. */
+.answer-explanation{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.why-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:10px 16px;border:0;border-radius:var(--radius);background:transparent;color:var(--text);font-weight:650;text-align:left;scroll-margin-top:96px}
 .why-toggle:hover{background:var(--surface-2)}
-.why-toggle .icon{transition:transform .18s ease}.is-open .why-toggle .icon{transform:rotate(180deg)}
-.why-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}
-.why-wrap>.why-body{overflow:hidden;min-height:0;visibility:hidden;padding:0 18px;transition:visibility 0s linear .28s,padding .28s ease}
-.is-open .why-wrap{grid-template-rows:1fr}
-.is-open .why-wrap>.why-body{visibility:visible;padding:16px 18px;transition:visibility 0s,padding .28s ease}
-.why-body{border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px}.why-body p:first-child{white-space:pre-line;line-height:1.6}
+.why-toggle .icon{transition:transform .18s ease}
+.why-toggle[aria-expanded="true"] .icon{transform:rotate(180deg)}
+.why-body{scroll-margin-top:96px;padding:12px 16px 18px;overflow-wrap:anywhere}
+.why-body[hidden]{display:none}
+.why-body h2{font-size:1.0625rem;margin-bottom:12px}
+.why-body p,.why-body .button{margin-top:12px}
+.explanation-text,.review-body>p{white-space:pre-line;line-height:1.6}
+.answer-comparison{display:grid;gap:8px;margin:0}
+.answer-comparison>div{padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface-2)}
+.answer-comparison dt{font-weight:650;font-size:.8125rem;color:var(--text-2)}
+.answer-comparison dd{margin:4px 0 0;line-height:1.5;overflow-wrap:anywhere}
 .navigator{padding:16px 20px}.navigator summary{font-weight:600;min-height:44px;display:flex;align-items:center}
 .navigator .actions{margin:8px 0}
 .question-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px}
@@ -462,6 +469,10 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .lesson.enter .lesson-body{animation:rise .18s ease-out}
 
 /* Results */
+.results{gap:18px}
+.results .score-card,.results .ready-change,.results .next-text{min-width:0;flex-basis:auto;overflow-wrap:anywhere}
+.results .score-card{background:var(--surface)}
+.results .score-ring{flex-shrink:0}
 .score-card{flex:3 1 520px;padding:32px;display:flex;flex-wrap:wrap;align-items:center;gap:28px;box-shadow:var(--shadow)}
 .score-text{flex:1 1 260px;display:flex;flex-direction:column;gap:10px}
 .score-heading{font-size:clamp(1.75rem,3vw,2.25rem);font-weight:650;letter-spacing:-.03em;line-height:1.1}
@@ -476,7 +487,7 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .answer-review summary:hover{background:var(--surface-2)}
 .verdict-dot{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:999px;border:1.5px solid var(--border-strong)}
 .verdict-dot.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}.verdict-dot.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
-.review-head{display:flex;flex-direction:column;gap:3px;font-size:.9688rem;line-height:1.4}
+.review-head{display:flex;flex-direction:column;gap:3px;font-size:.9688rem;line-height:1.4;min-width:0;overflow-wrap:anywhere}
 .review-body{padding:0 24px 20px 68px;display:flex;flex-direction:column;gap:8px;font-size:.9375rem}
 .review-body .why-not{padding:10px 12px;border-radius:10px;background:var(--bad-soft)}
 
@@ -531,11 +542,6 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
   .cta{flex-grow:1;min-height:52px;border-radius:14px;background:var(--accent);color:var(--on-accent);font-size:1.0625rem;box-shadow:0 6px 20px rgb(51 70 211 / .25)}
   .today{padding-bottom:84px}
   .more-actions{margin-top:0;font-size:.875rem}
-  /* Feedback sheet on phones: a real bottom sheet with a drag handle */
-  .sheet{border-radius:22px 22px 0 0;max-height:85vh}
-  .sheet-handle{display:grid}
-  .sheet .sheet-inner{padding-top:0}
-  .is-open .why-wrap>.why-body{max-height:45vh;overflow-y:auto}
   #notice{bottom:calc(84px + env(safe-area-inset-bottom))}
   /* Desk on phones: everything stacks; the week panel follows the tiles. */
   .desk.page{gap:16px}.desk-main{gap:14px}
@@ -552,7 +558,21 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
   .review-tools .tool{flex:1 1 100%}
 }
 @media (max-width:520px){
-  .sheet-actions{width:100%}.sheet-actions .button{flex:1 1 140px}
+  .lesson-main{padding-block:22px}
+  .lesson-body{gap:16px}
+  .rail-inner{gap:8px}
+  .rail-inner .segments{min-width:0;gap:2px}
+  .sheet-inner{padding-block:8px calc(10px + env(safe-area-inset-bottom))}
+  .sheet-row{gap:6px 10px}
+  .verdict-icon{width:30px;height:30px}
+  .sheet-actions{width:100%;flex-wrap:nowrap}
+  .sheet-actions .button{flex:1;min-width:0;padding-inline:8px}
+  .choice-key{width:28px;height:28px}
+  .choice-mark{width:20px;height:20px}
+  .results .score-card{gap:12px;padding:18px}
+  .results .score-ring{width:116px;height:116px}
+  .results .score-text{flex-basis:160px}
+  .results .next-card .actions,.results .next-card .primary{width:100%}
   .bar-inner .button{padding:0 12px}
   .choice{padding:14px;gap:12px;font-size:1rem}
 
@@ -587,6 +607,71 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
     </form>
   </dialog>
 <script>const __modules = {};
+__modules["src/ui/quiz-audio.js"] = (() => {
+const cues = {
+  correct: [523, 659],
+  incorrect: [392, 330],
+  complete: [440, 554, 659],
+};
+
+function createQuizAudio() {
+  let context;
+  let output;
+  let enabled = false;
+
+  async function prepare() {
+    if (!enabled) return;
+    try {
+      const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      if (!Audio) return;
+      if (!context) {
+        context = new Audio();
+        output = context.createGain();
+        output.gain.value = 0.1;
+        output.connect(context.destination);
+      }
+      if (context.state === 'suspended') await context.resume();
+    } catch {
+      // Sound is optional, including when autoplay is blocked.
+    }
+  }
+
+  function setEnabled(value) {
+    enabled = value;
+    if (output) output.gain.value = enabled ? 0.1 : 0;
+  }
+
+  async function play(cue) {
+    if (!enabled) return;
+    await prepare();
+    if (!enabled || context?.state !== 'running') return;
+    try {
+      const start = context.currentTime;
+      cues[cue].forEach((frequency, index) => {
+        const time = start + index * 0.085;
+        const tone = context.createOscillator();
+        const envelope = context.createGain();
+        tone.type = 'sine';
+        tone.frequency.value = frequency;
+        envelope.gain.setValueAtTime(0, time);
+        envelope.gain.linearRampToValueAtTime(0.52, time + 0.014);
+        envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+        tone.connect(envelope);
+        envelope.connect(output);
+        tone.onended = () => { tone.disconnect(); envelope.disconnect(); };
+        tone.start(time);
+        tone.stop(time + 0.12);
+      });
+    } catch {
+      // An unavailable audio device must not interrupt a quiz.
+    }
+  }
+
+  return { setEnabled, prepare, play };
+}
+
+return {createQuizAudio};
+})();
 __modules["src/logic/session.js"] = (() => {
 function seededRandom(seed) {
   let value = 2166136261;
@@ -770,36 +855,15 @@ function bindStudyControls({
   root, banner, dialog, bank, onAction, pick, step, setWhy,
   getScreen, getSession, isExplanationOpen,
 }) {
-  let dragStart = null;
-  let suppressClick = false;
-
   function dispatchClick(event) {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const { action, value } = button.dataset;
-    if (action === 'why' && suppressClick) {
-      suppressClick = false;
-      return;
-    }
     onAction(action, value, button);
   }
 
   root.addEventListener('click', dispatchClick);
   banner.addEventListener('click', dispatchClick);
-
-  // Drag up to open the explanation, down to close it.
-  root.addEventListener('pointerdown', event => {
-    if (event.target.closest?.('.sheet-handle')) dragStart = event.clientY;
-  });
-  root.addEventListener('pointerup', event => {
-    if (dragStart === null) return;
-    const distance = event.clientY - dragStart;
-    dragStart = null;
-    if (Math.abs(distance) <= 12) return;
-    suppressClick = true;
-    setWhy(distance < 0);
-    setTimeout(() => { suppressClick = false; }, 400);
-  });
 
   document.addEventListener('keydown', event => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
@@ -840,7 +904,7 @@ function bindStudyControls({
       root.querySelector('[data-action="flag"]')?.click();
     } else if (key === 'w' && root.querySelector('.sheet')) {
       event.preventDefault();
-      setWhy(!isExplanationOpen());
+      setWhy(!isExplanationOpen(), true);
     }
   });
 }
@@ -10581,7 +10645,7 @@ function segment(item, bank, { mock, current }) {
     item.checked ? item.pick === q.answer ? 'ok' : 'bad' : item.skipped ? 'skip' : '';
   return `<li class="seg ${state}${current ? ' current' : ''}${item.flag ? ' flagged' : ''}"></li>`;
 }
-function renderQuiz(session, question, { bank = null, similar = null, fresh = false, whyOpen = false, prefs = {} } = {}) {
+function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {} } = {}) {
   const follow = session.followUp, item = follow || session.items[session.index], feedback = item.checked && (!session.mock || follow);
   const selected = follow ? item.draft ?? item.pick : session.draft ?? item.draft ?? item.pick, last = session.index === session.items.length - 1;
   const wrong = feedback && item.pick !== question.answer, celebrate = prefs.celebrate !== false;
@@ -10589,11 +10653,13 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
     const correct = feedback && choice === question.answer, mine = feedback && choice === item.pick, bad = mine && !correct;
     const badge = question.type === 'true-false' ? question.choices[choice][0] : 'ABCD'[position];
     const why = bad && question.whyNot?.[choice];
-    return `<li class="${correct ? 'is-correct' : ''}${bad ? ' is-wrong' : ''}${correct && mine && celebrate ? ' celebrate' : ''}"><button class="choice" type="button" data-action="pick" data-value="${choice}" aria-pressed="${selected === choice}" ${feedback ? 'disabled' : ''}${why ? ' aria-describedby="why-not"' : ''}>
+    return `<li class="${correct ? 'is-correct' : ''}${bad ? ' is-wrong' : ''}${correct && mine && celebrate && animateFeedback ? ' celebrate' : ''}"><button class="choice" type="button" data-action="pick" data-value="${choice}" aria-pressed="${selected === choice}" ${feedback ? 'disabled' : ''}${why ? ' aria-describedby="why-not"' : ''}>
       <span class="choice-key mono" aria-hidden="true">${badge}</span><span class="choice-body">${correct || bad ? `<span class="answer-status">${icon(correct ? 'check' : 'close', 15)}${correct ? (mine ? 'Your answer · Correct' : 'Correct answer') : 'Your answer · Incorrect'}</span>` : ''}<span class="choice-text">${escape(question.choices[choice])}</span>${why ? `<span class="why-not" id="why-not">${escape(why)}</span>` : ''}</span>
       <span class="choice-mark" aria-hidden="true">${icon(bad ? 'close' : 'check', 14)}</span></button></li>`;
   }).join('');
-  const strip = bank ? `<ol class="segments" aria-hidden="true">${session.items.map((i, n) => segment(i, bank, { mock: session.mock, current: n === session.index })).join('')}</ol>` : '<span></span>';
+  const strip = session.items.length > 24
+    ? `<progress class="rail-progress" value="${session.index + 1}" max="${session.items.length}" aria-label="Session progress"></progress>`
+    : bank ? `<ol class="segments" aria-hidden="true">${session.items.map((i, n) => segment(i, bank, { mock: session.mock, current: n === session.index })).join('')}</ol>` : '<span></span>';
   // A short milestone note under the progress bar: halfway and the last question.
   const total = session.items.length, done = session.items.filter(i => i.checked).length;
   const right = bank && !session.mock ? session.items.filter(i => i.checked && i.pick === bank.get(i.id).answer).length : null;
@@ -10604,17 +10670,22 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
   // Optional confidence: a correct answer marked "Guess" counts in the score but not toward making the question solid.
   const confidence = !feedback && !session.mock ? `<div class="confidence" role="group" aria-label="How sure are you? Optional"><span class="muted small">How sure?</span>${[['sure', 'Sure'], ['unsure', 'Unsure'], ['guess', 'Guess']].map(([v, l]) => `<button type="button" class="conf-chip" data-action="conf" data-value="${v}" aria-pressed="${item.conf === v}">${l}</button>`).join('')}</div>` : '';
   const isRepeat = follow?.kind === 'repeat', repeatQueued = !follow && (session.repeats || []).some(r => r.id === item.id && !r.done);
-  const subline = wrong ? (repeatQueued ? 'Marked above. You’ll see this one again in a few questions.' : 'Your choice and the correct answer are marked above.')
-    : item.conf === 'guess' ? 'Right, but you guessed. It will come back for another look.' : isRepeat ? 'Fixed. It moves up in your review.' : follow ? 'That idea is landing.' : 'Saved to your map as correct.';
+  const explanation = feedback ? `<section class="answer-explanation" aria-label="Answer explanation">
+      <button type="button" class="why-toggle" data-action="why" aria-expanded="${whyOpen}" aria-controls="why-panel">Answer explanation${icon('chevron', 16)}</button>
+      <div class="why-body" id="why-panel" tabindex="-1" aria-labelledby="why-heading"${whyOpen ? '' : ' hidden'}>
+        <h2 id="why-heading">Why this answer is correct</h2>
+        ${wrong ? `<dl class="answer-comparison"><div><dt>Your answer</dt><dd>${escape(question.choices[item.pick])}</dd></div><div><dt>Correct answer</dt><dd>${escape(question.choices[question.answer])}</dd></div></dl>` : ''}
+        <p class="explanation-text">${escape(question.explanation)}</p>
+        <p class="mono muted small">Source · Chapter ${question.chapter} · ${escape(question.reference)}</p>
+        ${repeatQueued ? '<p class="muted small">You’ll see this question again before the session ends.</p>' : ''}
+        ${wrong && similar && !follow ? action('Try a similar one', 'similar', 'outline') : ''}
+      </div></section>` : '';
   let bottom;
-  if (feedback) bottom = `<div class="feedback sheet${wrong ? ' is-wrong' : ' is-right'}${whyOpen ? ' is-open' : ''}" tabindex="-1" role="region" aria-label="Feedback">
-      <button type="button" class="sheet-handle" data-action="why" aria-expanded="${whyOpen}" aria-controls="why-panel" aria-label="${whyOpen ? 'Hide the explanation' : 'Show the explanation'}"><span></span></button>
-      <div class="sheet-inner"><div class="sheet-row"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 22)}</span>
-      <div class="verdict" role="status"><h2>${wrong ? 'Not quite.' : 'Correct.'}</h2><p class="muted">${subline}</p></div>
-      <div class="sheet-actions lesson-actions">${wrong && similar && !follow ? action('Try a similar one', 'similar', 'outline') : ''}<button type="button" class="button primary" data-action="next">${follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue'}</button></div></div>
-      <button type="button" class="why-toggle" data-action="why" aria-expanded="${whyOpen}" aria-controls="why-panel">Why?${icon('chevron', 16)}</button>
-      <div class="why-wrap"><div class="why-body" id="why-panel"><p>${escape(question.explanation)}</p><p class="mono muted small">Source · Chapter ${question.chapter} · ${escape(question.reference)}</p></div></div>
-      ${wrong && !follow && !similar ? '<p class="muted small no-similar">No similar question in the bank yet. This one stays on your review list.</p>' : ''}</div></div>`;
+  if (feedback) bottom = `<div class="feedback sheet${wrong ? ' is-wrong' : ' is-right'}" tabindex="-1" role="region" aria-labelledby="answer-verdict">
+      <div class="sheet-inner"><div class="sheet-row"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 20)}</span>
+      <h2 id="answer-verdict" class="verdict" role="status">${wrong ? 'Incorrect' : 'Correct'}</h2>
+      <div class="sheet-actions lesson-actions">${action('Read explanation', 'read-why', 'outline', '', 'aria-controls="why-panel"')}<button type="button" class="button primary" data-action="next">${follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue'}</button></div>
+      </div></div></div>`;
   else if (follow) bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${action(isRepeat ? 'Skip this question' : `Back to question ${session.index + 1}`, 'leave-follow', 'ghost')}<span class="spacer"></span><button type="button" class="button primary" data-action="next" ${selected === null ? 'disabled' : ''}>Check answer</button></div></div>`;
   else if (session.mock) bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${session.index > 0 ? action('Back', 'previous', 'ghost') : ''}${item.checked ? '' : action('Skip', 'skip', 'ghost')}<span class="spacer"></span>${action('Submit mock', 'submit', 'outline')}<button type="button" class="button primary" data-action="next">${last ? 'Save' : 'Save & next'}</button></div></div>`;
   else bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${action('End session…', 'submit', 'ghost')}<span class="spacer"></span>${session.index > 0 ? action('Back', 'previous', 'ghost') : ''}${action('Skip', 'skip', 'ghost')}<button type="button" class="button primary check-button" data-action="next" ${selected === null ? 'disabled' : ''}>Check answer</button></div></div>`;
@@ -10627,8 +10698,8 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
       <button type="button" class="icon-button" data-action="exit" aria-label="Save and exit">${icon('close', 20)}</button>${strip}<span class="count mono">${session.index + 1} of ${total}</span>
       ${follow ? '<span class="rail-spacer"></span>' : `<button type="button" class="button ghost flag-button" data-action="flag" aria-pressed="${item.flag}">${icon('flag', 18, item.flag ? 'fill="currentColor"' : '')}${item.flag ? 'Flagged' : 'Flag'}</button>`}</div>${note}</header>
     <div class="lesson-main">${isRepeat ? '<p class="follow-note">Try again · you missed this one earlier in this session. It doesn’t count toward your score.</p>' : follow ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
-      <div class="lesson-body"><p class="chips">${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p>
-      <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}</div>${nav}</div>
+      <div class="lesson-body"><div class="question-meta"><p class="chips">${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
+      <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}${explanation}</div>${nav}</div>
     ${bottom}</section>`;
 }
 
@@ -10638,7 +10709,7 @@ function renderResults(result, recommendation, label = 'Session complete', { pro
   const r = 70, circ = 2 * Math.PI * r;
   const scoreRing = `<svg class="ring score-ring" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="${result.correct} of ${result.total} correct"><circle cx="84" cy="84" r="${r}" class="ring-track"/>${result.correct ? `<circle cx="84" cy="84" r="${r}" class="ring-correct" stroke-linecap="round" stroke-dasharray="${(share * circ).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 84 84)"/>` : ''}<text x="84" y="92" text-anchor="middle" class="ring-value big">${result.correct}/${result.total}</text><text x="84" y="116" text-anchor="middle" class="ring-label">correct</text></svg>`;
   const heading = !answered.length ? 'Nothing was answered' : !missed.length ? 'Everything you answered is correct' : missed.length === 1 ? 'Good work. One to fix.' : `${plural(missed.length, 'question')} to fix`;
-  const strip = `<ol class="segments big" aria-hidden="true">${result.entries.map(e => `<li class="seg ${e.status === 'answered' ? e.correct ? 'ok' : 'bad' : e.status === 'skipped' ? 'skip' : ''}"></li>`).join('')}</ol>`;
+  const strip = result.total <= 24 ? `<ol class="segments big" aria-hidden="true">${result.entries.map(e => `<li class="seg ${e.status === 'answered' ? e.correct ? 'ok' : 'bad' : e.status === 'skipped' ? 'skip' : ''}"></li>`).join('')}</ol>` : '';
   const extras = session?.followUps || [], similars = extras.filter(f => f.kind !== 'repeat'), looks = extras.filter(f => f.kind === 'repeat');
   const extraBits = [similars.length && `${plural(similars.length, 'similar question')} (${similars.filter(f => f.correct).length} right)`, looks.length && `${plural(looks.length, 'retried miss', 'retried misses')} (${looks.filter(f => f.correct).length} fixed)`].filter(Boolean);
   // Smart review movement: compare each question's stage before the session with now.
@@ -10663,11 +10734,12 @@ function renderResults(result, recommendation, label = 'Session complete', { pro
         return `<div class="change-row"><div class="hero-line small"><strong>Ch ${ch.number} · ${escape(ch.title)}</strong><span class="mono muted">${Math.round(b / c.total * 100)}% → ${c.readiness}%</span></div><span class="bar" aria-hidden="true"><span class="bar-correct" style="width:${(Math.min(b, c.correct) / c.total * 100).toFixed(1)}%"></span><span class="bar-gain" style="width:${(Math.max(0, c.correct - b) / c.total * 100).toFixed(1)}%"></span></span></div>`; }).join('')}
       <p class="muted small">${before ? 'Lighter segment = gained this session.' : 'Current readiness for the chapters in this session.'}</p></section>` : '';
   const review = result.entries.map(({ question: q, pick, correct, status }, n) => `<li><details${!correct && pick !== null && missed.length <= 3 ? ' open' : ''}><summary><span class="verdict-dot ${correct ? 'ok' : pick === null ? 'none' : 'bad'}" aria-hidden="true">${correct ? icon('check', 15) : pick === null ? '' : icon('close', 15)}</span><span class="review-head"><span class="mono muted small">Q${n + 1} · Ch ${q.chapter} · ${escape(q.topic)} · ${correct ? 'Correct' : pick === null ? status === 'skipped' ? 'Skipped' : 'Unanswered' : 'Incorrect'}</span><strong>${escape(q.prompt)}</strong></span></summary>
-      <div class="review-body"><p>${pick !== null && !correct ? `<span class="muted">You chose</span> <strong>${escape(q.choices[pick])}</strong> · ` : ''}<span class="muted">Correct answer</span> <strong>${escape(q.choices[q.answer])}</strong></p>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}<p>${escape(q.explanation)}</p><p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
-  return `<div class="page results"><div class="row">
+      <div class="review-body"><dl class="answer-comparison">${pick !== null && !correct ? `<div><dt>Your answer</dt><dd>${escape(q.choices[pick])}</dd></div>` : ''}<div><dt>Correct answer</dt><dd>${escape(q.choices[q.answer])}</dd></div></dl>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}<p>${escape(q.explanation)}</p><p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
+  return `<div class="page results">
       <section class="card score-card" aria-labelledby="score-title">${scoreRing}<div class="score-text"><p class="eyebrow">${escape(label)}</p><h1 id="score-title" class="visually-hidden" tabindex="-1">Session results</h1><h2 class="score-heading">${heading}</h2>
-        <p class="muted">${missed.length} incorrect · ${result.unanswered} unanswered (${result.skipped} skipped${notReached ? `, ${notReached} not reached` : ''})</p>${strip}${follows}</div></section>${change}</div>
+        <p class="muted">${missed.length} incorrect · ${result.unanswered} unanswered (${result.skipped} skipped${notReached ? `, ${notReached} not reached` : ''})</p>${strip}${follows}</div></section>
     <section class="card next-card" aria-labelledby="next-title">${next}</section>
+    ${change}
     <section class="card review-card" aria-labelledby="review-title"><div class="block-head pad"><h2 id="review-title">Review all ${result.total} answers</h2><span class="muted small">${missed.length} missed</span></div><ol class="plain answer-review">${review}</ol></section>
     <div class="actions">${action('Back to Today', 'library', 'ghost')}</div></div>`;
 }
@@ -10744,6 +10816,7 @@ function renderSettings({ progress, questions, storage, prefs, backups = [], arc
       <li class="set-row"><span class="set-label">Final exam</span><span class="muted">${escape(examWords({ weekday: 'long', month: 'long', day: 'numeric' }))}</span></li></ul></section>
     <section class="set-group" aria-labelledby="g-look"><h2 id="g-look">Appearance</h2><div class="card theme-picker" role="radiogroup" aria-labelledby="g-look">${swatch('system', 'Auto')}${swatch('light', 'Light')}${swatch('dark', 'Dark')}</div></section>
     <section class="set-group" aria-labelledby="g-answer"><h2 id="g-answer">While answering</h2><ul class="plain card set-list">
+      <li class="set-row"><button type="button" class="switch-row" role="switch" aria-checked="${prefs.sound === true}" data-action="sound"><span class="set-text"><span>Quiz sound</span></span><span class="switch" aria-hidden="true"><span></span></span></button></li>
       ${toggle('keyHints', 'Show keyboard hints')}${toggle('celebrate', 'Celebrate correct answers')}${canVibrate ? toggle('vibrate', 'Vibrate on check') : ''}</ul></section>
     <section class="set-group" aria-labelledby="g-data"><h2 id="g-data">Your data</h2><div class="card data-card">
       <div class="data-row"><span class="set-text"><strong>Backup</strong><span class="muted small">Save your progress to a file, or restore one.</span></span>
@@ -10760,6 +10833,7 @@ function renderSettings({ progress, questions, storage, prefs, backups = [], arc
 return {renderSettings};
 })();
 __modules["src/main.js"] = (() => {
+const { createQuizAudio } = __modules["src/ui/quiz-audio.js"];
 const { bindStudyControls } = __modules["src/ui/study-controls.js"];
 const { chapters: finalsChapters, finalExamDate } = __modules["src/data/chapters.js"];
 const { questions: finalsQuestions } = __modules["src/data/questions.js"];
@@ -10786,9 +10860,11 @@ let progress = loaded.progress, screen = 'start', currentChapter = 7, result, re
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
 const prefsKey = `${key}.prefs`;
-let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false };
+let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false, sound: false };
 let lastSavedAt = null, whyOpen = false, toastTimer = null;
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
+const audio = createQuizAudio();
+audio.setEnabled(prefs.sound === true);
 let quizChapter = [8,9,10,11].includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>ch.number>=8);
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
@@ -10840,13 +10916,19 @@ function say(message, { undo = null, duration = 5000 } = {}) {
   }
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { notice.hidden = true; }, duration);
 }
-// The feedback sheet's explanation opens and closes in place (no re-render, so nothing jumps).
-function setWhy(open) {
+// Update the explanation in place so the question and footer keep their position.
+function setWhy(open, read = false) {
+  const panel = root.querySelector('#why-panel');
+  const toggle = root.querySelector('.why-toggle');
+  if (!panel || !toggle) return;
   whyOpen = open;
-  const sheet = root.querySelector('.sheet'); if (!sheet?.classList) return;
-  sheet.classList.toggle('is-open', open);
-  for (const b of root.querySelectorAll('[data-action="why"]')) b.setAttribute('aria-expanded', String(open));
-  root.querySelector('.sheet-handle')?.setAttribute('aria-label', open ? 'Hide the explanation' : 'Show the explanation');
+  panel.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (read) {
+    const target = open ? panel : toggle;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 }
 function ask(title, message, label, callback) {
   originFocus = document.activeElement;
@@ -10861,12 +10943,6 @@ dialog.addEventListener('close',()=>{
   else if (originFocus?.isConnected) originFocus.focus();
   dialog.returnValue='';
 });
-// Keep the marked answer (with its "why not" line) clear of the sticky feedback sheet and the sticky rail.
-function reveal(element) {
-  const sheet = root.querySelector('.sheet, .bar-bottom'); if (!element?.getBoundingClientRect || !sheet?.getBoundingClientRect) return;
-  const box = element.getBoundingClientRect(), sheetTop = sheet.getBoundingClientRect().top, railBottom = root.querySelector('.lesson-rail')?.getBoundingClientRect().bottom || 0;
-  if (box.bottom > sheetTop - 12) window.scrollBy?.(0, Math.min(box.bottom - sheetTop + 16, box.top - railBottom - 12));
-}
 // Theme: 'system' follows the device; 'light'/'dark' are stored per browser.
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
@@ -10891,14 +10967,15 @@ function render(focus='heading') {
     const item=currentItem(session), q=bank.get(item.id), questionKey=`${session.id}:${session.index}:${session.followUp?.id||''}`;
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
-    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,whyOpen,prefs});lastQuestionKey=questionKey;
+    if(focus==='feedback' && item.pick!==q.answer) whyOpen=true;
+    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
     const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession});
     root.innerHTML=quiz?html:wrap(html);
   }
-  if(focus==='feedback') { const f=root.querySelector('.feedback'); f?.focus({preventScroll:true}); reveal(root.querySelector('.choices .is-wrong')||root.querySelector('.choices .is-correct')); }
+  if(focus==='feedback') { root.querySelector('.feedback')?.focus({preventScroll:true}); }
   else if(focus==='none') {}
   else if(/^[[#]/.test(focus)) { root.querySelector(focus)?.focus(); }
   else { window.scrollTo(0,0); root.querySelector('h1')?.focus({preventScroll:true}); }
@@ -10930,7 +11007,7 @@ function showResult(sc,label,session) {
 }
 function finish(reason='submitted') {
   const label=progress.active.label;
-  const sc=finishSession(progress,bank,reason); save(); showResult(sc,reason==='timer expired'?`${label} · Timer expired`:label,progress.history.at(-1));
+  const sc=finishSession(progress,bank,reason); void audio.play('complete'); save(); showResult(sc,reason==='timer expired'?`${label} · Timer expired`:label,progress.history.at(-1));
 }
 function submit() {
   const s=progress.active;
@@ -10941,6 +11018,7 @@ function submit() {
 }
 function pick(choice) {
   if(!setDraft(progress.active,choice)) return;
+  void audio.prepare();
   for(const button of root.querySelectorAll('[data-action="pick"]')) button.setAttribute('aria-pressed',String(Number(button.dataset.value)===choice));
   const next=root.querySelector('[data-action="next"]'); if(next) next.disabled=false;
   updateCurrentStatus();save();
@@ -10948,7 +11026,13 @@ function pick(choice) {
 // Optional haptic tick after checking (browsers without the Vibration API, such as iOS Safari, ignore it).
 // Desktop Chrome exposes navigator.vibrate but has no motor, so also require a touch screen.
 const canVibrate=()=>typeof navigator.vibrate==='function'&&matchMedia('(pointer: coarse)').matches;
-function buzz(item) { if(prefs.vibrate&&canVibrate()) try{ navigator.vibrate?.(item.pick===bank.get(item.id).answer?15:[25,60,25]); }catch{} }
+function answerFeedback(item) {
+  const correct = item.pick === bank.get(item.id).answer;
+  void audio.play(correct ? 'correct' : 'incorrect');
+  if (prefs.vibrate && canVibrate()) {
+    try { navigator.vibrate(correct ? 15 : [25, 60, 25]); } catch {}
+  }
+}
 // Start the next due second look, if any. Returns true when one started (and rendered, unless told not to).
 function startNextRepeat(s,quiet=false){const r=nextRepeat(s);if(!r||s.followUp)return false;startFollowUp(s,bank.get(r.id),Math.random,'repeat');if(!quiet){save();render();}return true;}
 function updateCurrentStatus() {
@@ -10961,7 +11045,7 @@ function step(action) {
   if(s.followUp) {
     const f=s.followUp;
     if(action!=='next') return;
-    if(!f.checked) { if(confirmCurrent(s)) { recordItem(progress,s,f,bank);buzz(f);save();render('feedback'); } return; }
+    if(!f.checked) { if(confirmCurrent(s)) { recordItem(progress,s,f,bank);answerFeedback(f);save();render('feedback'); } return; }
     const wasRepeat=f.kind==='repeat';endFollowUp(s,bank);
     if(wasRepeat&&s.items[s.index].checked&&s.index===s.items.length-1){if(startNextRepeat(s))return;save();render('none');submit();return;}
     save();render();if(!wasRepeat)say(`Back to question ${s.index+1} of ${s.items.length}.`);return;
@@ -10972,7 +11056,7 @@ function step(action) {
     if(item.checked) return;
     item.skipped=true;item.draft=null;s.draft=null;
   } else if(!s.mock&&!item.checked) {
-    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);buzz(item);save();render('feedback'); }
+    if(confirmCurrent(s)) { recordItem(progress,s,item,bank);if(item.pick!==bank.get(item.id).answer)queueRepeat(s,item.id);answerFeedback(item);save();render('feedback'); }
     return;
   } else if(s.mock) confirmCurrent(s);
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}
@@ -11039,6 +11123,20 @@ function onAction(action, value, button) {
     case 'toggle-pref':{if(!['keyHints','celebrate','vibrate'].includes(value))break;const was=value==='vibrate'?prefs.vibrate===true:prefs[value]!==false;
       const set=v=>{prefs[value]=v;savePrefs();render(`[data-action="toggle-pref"][data-value="${value}"]`);};
       set(!was);say(`${button?.querySelector?.('.set-text span')?.textContent||'Setting'} ${!was?'on':'off'} · saved`,{undo:()=>set(was)});break;}
+    case 'sound': {
+      prefs.sound = prefs.sound !== true;
+      audio.setEnabled(prefs.sound);
+      void audio.prepare();
+      savePrefs();
+      if (screen === 'quiz') {
+        button.setAttribute('aria-pressed', String(prefs.sound));
+        button.textContent = prefs.sound ? 'Sound on' : 'Sound off';
+      } else {
+        render('[data-action="sound"]');
+      }
+      break;
+    }
+    case 'read-why':setWhy(true, true);break;
     case 'why':setWhy(!whyOpen);break;
     case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}

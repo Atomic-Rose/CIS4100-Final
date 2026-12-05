@@ -17,6 +17,7 @@ export function renderSettings({ progress, questions, storage, prefs, backups = 
       <li class="set-row"><span class="set-label">Final exam</span><span class="muted">${escape(examWords({ weekday: 'long', month: 'long', day: 'numeric' }))}</span></li></ul></section>
     <section class="set-group" aria-labelledby="g-look"><h2 id="g-look">Appearance</h2><div class="card theme-picker" role="radiogroup" aria-labelledby="g-look">${swatch('system', 'Auto')}${swatch('light', 'Light')}${swatch('dark', 'Dark')}</div></section>
     <section class="set-group" aria-labelledby="g-answer"><h2 id="g-answer">While answering</h2><ul class="plain card set-list">
+      <li class="set-row"><button type="button" class="switch-row" role="switch" aria-checked="${prefs.sound === true}" data-action="sound"><span class="set-text"><span>Quiz sound</span></span><span class="switch" aria-hidden="true"><span></span></span></button></li>
       ${toggle('keyHints', 'Show keyboard hints')}${toggle('celebrate', 'Celebrate correct answers')}${canVibrate ? toggle('vibrate', 'Vibrate on check') : ''}</ul></section>
     <section class="set-group" aria-labelledby="g-data"><h2 id="g-data">Your data</h2><div class="card data-card">
       <div class="data-row"><span class="set-text"><strong>Backup</strong><span class="muted small">Save your progress to a file, or restore one.</span></span>

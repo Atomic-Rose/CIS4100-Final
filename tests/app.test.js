@@ -12,7 +12,7 @@ import {createSession,setDraft,confirmCurrent,finishSession} from '../src/logic/
 import {freshProgress} from '../src/logic/storage.js';
 const html=await readFile(new URL('../offline/SmartPrep.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-function harness(saved=null,{blocked=false,prefs=null}={}){
+function harness(saved=null,{blocked=false,prefs=null,AudioContext}={}){
  const events={},rootEvents={},dialogEvents={},values=new Map(saved?[['smartprep-finals-v1',saved]]:[]),intervals=[];
  if(prefs)values.set('smartprep-finals-v1.prefs',JSON.stringify(prefs));
  const element=()=>({hidden:false,innerHTML:'',textContent:'',disabled:false,open:false,focus(){},setAttribute(k,v){this[k]=v;},addEventListener(){}});
@@ -26,7 +26,7 @@ function harness(saved=null,{blocked=false,prefs=null}={}){
  dialog.showModal=()=>{dialog.open=true};
  dialog.close=value=>{dialog.returnValue=value;dialog.open=false;dialogEvents.close?.()};
  const document={activeElement:null,body:{dataset:{}},querySelector(selector){return {'#main':root,'#storage-status':warning,'#notice':notice,'#confirm-dialog':dialog}[selector]||misc.get(selector)|| (misc.set(selector,element()),misc.get(selector));},addEventListener:(type,fn)=>events[type]=fn,createElement:()=>({click(){}})};
- const context=vm.createContext({document,window:{scrollTo(){}},structuredClone,console,Date,Math,Map,Set,Blob,URL,Option:function(text,value){this.text=text;this.value=value;},localStorage:{getItem(k){if(blocked)throw Error('blocked');return values.get(k)},setItem(k,v){if(blocked)throw Error('blocked');values.set(k,v);}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout:()=>{}});
+ const context=vm.createContext({document,navigator:{},AudioContext,window:{scrollTo(){}},structuredClone,console,Date,Math,Map,Set,Blob,URL,Option:function(text,value){this.text=text;this.value=value;},localStorage:{getItem(k){if(blocked)throw Error('blocked');return values.get(k)},setItem(k,v){if(blocked)throw Error('blocked');values.set(k,v);}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout:()=>{}});
  vm.runInContext(script,context,{timeout:3000});
  const click=(action,value='')=>rootEvents.click({target:{closest:()=>({dataset:{action,value:String(value)},setAttribute(){},textContent:''})}});
  const key=(key)=>events.keydown({key,target:{closest:()=>null},preventDefault(){}});
@@ -71,6 +71,66 @@ test('practice completes with keyboard answers, preserves explanations, and star
  app.click('chapter-practice', 8);
  assert.notEqual(app.state().active.id, session.id);
  assert.deepEqual(app.state().latest, completed.latest);
+});
+
+test('quiz sound starts off, persists across reload, and respects feedback timing', async () => {
+ const notes = [];
+ let contexts = 0;
+ class AudioContext {
+  constructor() { contexts++; }
+  state = 'running';
+  currentTime = 0;
+  createGain() {
+   return { connect() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} } };
+  }
+  createOscillator() {
+   return { frequency: {}, connect() {}, stop() {}, start() { notes.push(this.frequency.value); } };
+  }
+ }
+ const app = harness(null, { AudioContext });
+ app.click('settings');
+ assert.match(app.root.innerHTML, /aria-checked="false" data-action="sound"/);
+ app.click('chapter-practice', 8);
+ assert.match(app.root.innerHTML, /aria-pressed="false">Sound off/);
+ const first = questions.find(q => q.id === app.state().active.items[0].id);
+ app.click('pick', first.answer);
+ app.click('next');
+ assert.equal(contexts, 0);
+
+ app.click('sound');
+ const storedPrefs = () => JSON.parse(app.values.get('smartprep-finals-v1.prefs'));
+ assert.equal(storedPrefs().sound, true);
+ const reloaded = harness(JSON.stringify(app.state()), { prefs: storedPrefs(), AudioContext });
+ reloaded.click('resume');
+ assert.match(reloaded.root.innerHTML, /aria-pressed="true">Sound on/);
+
+ reloaded.click('next');
+ const next = questions.find(q => q.id === reloaded.state().active.items[1].id);
+ reloaded.click('pick', (next.answer + 1) % next.choices.length);
+ reloaded.click('next');
+ await new Promise(setImmediate);
+ assert.deepEqual(notes, [392, 330]);
+ assert.match(reloaded.root.innerHTML, /aria-expanded="true" aria-controls="why-panel"/);
+ assert.ok(reloaded.root.innerHTML.includes(next.explanation));
+
+ reloaded.click('mock');
+ reloaded.confirm();
+ const mock = questions.find(q => q.id === reloaded.state().active.items[0].id);
+ reloaded.click('pick', mock.answer);
+ reloaded.click('next');
+ await new Promise(setImmediate);
+ assert.deepEqual(notes, [392, 330]);
+ reloaded.click('submit');
+ reloaded.confirm();
+ await new Promise(setImmediate);
+ assert.deepEqual(notes, [392, 330, 440, 554, 659]);
+
+ reloaded.click('settings');
+ reloaded.click('sound');
+ assert.match(reloaded.root.innerHTML, /aria-checked="false" data-action="sound"/);
+ const muted = harness(null, { prefs: JSON.parse(reloaded.values.get('smartprep-finals-v1.prefs')) });
+ muted.click('chapter-practice', 8);
+ assert.match(muted.root.innerHTML, /aria-pressed="false">Sound off/);
 });
 test('actual app: Start, chapter, select, check, stable first result, continue, save and resume',()=>{
  const h=harness();assert.ok(h.root.innerHTML.includes('Start studying'));h.click('library');assert.ok(h.root.innerHTML.includes('class="page desk"'));h.click('chapter',7);h.click('chapter-practice',7);let s=h.state().active;assert.equal(s.items.length,10);const q=questions.find(q=>q.id===s.items[0].id);h.click('pick',q.answer);assert.ok(!h.root.innerHTML.includes(q.explanation));h.click('next');assert.ok(h.root.innerHTML.includes(q.explanation));assert.equal(h.state().first[q.id].correct,true);h.click('next');assert.equal(h.state().active.index,1);h.click('pick',0);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
