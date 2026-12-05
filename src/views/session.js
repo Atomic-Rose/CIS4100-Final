@@ -99,11 +99,21 @@ export function renderResults(result, recommendation, label = 'Session complete'
   const down = movedIds.filter(id => nowStage(id) === 'learning' && stagesBefore[id] !== 'learning').length;
   const moves = progress && (up || down) ? [up && `${up} moved up`, down && `${down} back to learning`].filter(Boolean).join(' · ') : '';
   const follows = extraBits.length || moves ? `<p class="muted small">${moves ? `Smart review: ${moves}. ` : ''}${extraBits.length ? `You also did ${extraBits.join(' and ')}, not part of this score.` : ''}</p>` : '';
-  let next;
-  if (recommendation?.single) next = `<div class="next-text"><p class="eyebrow accent-text">Next step · ${escape(recommendation.topic)}</p><h2 id="next-title">Retry the ${plural(missed.length, 'question')} you missed</h2><p>You missed ${recommendation.missed} of ${recommendation.total} ${escape(recommendation.topic)} questions.</p></div>
-      <div class="actions">${action(`Retry ${missed.length} missed`, 'retry', 'primary large')}${recommendation.conceptPool.length ? action('Try a fresh question on this idea', 'concept', 'ghost large') : ''}</div>`;
-  else if (recommendation) next = `<div class="next-text"><p class="eyebrow accent-text">Next topic · Chapter ${recommendation.chapter}</p><h2 id="next-title">${escape(recommendation.topic)}</h2><p>You missed ${recommendation.missed} of ${recommendation.total} ${escape(recommendation.topic)} questions. ${recommendation.fresh ? `${plural(recommendation.pool.length, 'unseen question')} available.` : 'No unseen questions left on this topic, so you will revisit your misses.'}</p></div>
-      <div class="actions">${action(`Practice ${recommendation.topic}`, 'follow-up', 'primary large')}${action(`Retry ${missed.length} missed`, 'retry', 'ghost large')}</div>`;
+  let next = '';
+  let scoreAction = '';
+  if (missed.length) {
+    scoreAction = action('Review missed questions', 'retry', 'primary large review-missed');
+    let secondary = '';
+    if (recommendation?.single && recommendation.conceptPool.length) {
+      secondary = action('Try a fresh question on this idea', 'concept', 'ghost large');
+    } else if (recommendation && !recommendation.single) {
+      secondary = action(`Practice ${recommendation.topic}`, 'follow-up', 'ghost large');
+    }
+    if (recommendation) {
+      next = `<div class="next-text"><h2 id="next-title">Topic to revisit</h2><p>You missed ${recommendation.missed} of ${recommendation.total} ${escape(recommendation.topic)} questions.</p></div>
+        ${secondary ? `<div class="actions">${secondary}</div>` : ''}`;
+    }
+  }
   else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>Try a fresh mix across Chapters 7–11.</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
   else next = `<div class="next-text"><h2 id="next-title">Start with a short mix</h2><p>Unanswered questions stay unseen on your map. They do not count as misses.</p></div><div class="actions">${action('Start mixed practice', 'mixed', 'primary large')}</div>`;
   const before = session?.before, touched = progress ? chapters.filter(ch => result.entries.some(e => e.question.chapter === ch.number)) : [];
@@ -116,8 +126,8 @@ export function renderResults(result, recommendation, label = 'Session complete'
       <div class="review-body"><dl class="answer-comparison">${pick !== null && !correct ? `<div><dt>Your answer</dt><dd>${escape(q.choices[pick])}</dd></div>` : ''}<div><dt>Correct answer</dt><dd>${escape(q.choices[q.answer])}</dd></div></dl>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}<p>${escape(q.explanation)}</p><p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
   return `<div class="page results">
       <section class="card score-card" aria-labelledby="score-title">${scoreRing}<div class="score-text"><p class="eyebrow">${escape(label)}</p><h1 id="score-title" class="visually-hidden" tabindex="-1">Session results</h1><h2 class="score-heading">${heading}</h2>
-        <p class="muted">${missed.length} incorrect · ${result.unanswered} unanswered (${result.skipped} skipped${notReached ? `, ${notReached} not reached` : ''})</p>${strip}${follows}</div></section>
-    <section class="card next-card" aria-labelledby="next-title">${next}</section>
+        <p class="muted">${missed.length} incorrect · ${result.unanswered} unanswered (${result.skipped} skipped${notReached ? `, ${notReached} not reached` : ''})</p>${scoreAction}${strip}${follows}</div></section>
+    ${next ? `<section class="card next-card" aria-labelledby="next-title">${next}</section>` : ''}
     ${change}
     <section class="card review-card" aria-labelledby="review-title"><div class="block-head pad"><h2 id="review-title">Review all ${result.total} answers</h2><span class="muted small">${missed.length} missed</span></div><ol class="plain answer-review">${review}</ol></section>
     <div class="actions">${action('Back to Today', 'library', 'ghost')}</div></div>`;
