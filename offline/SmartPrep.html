@@ -419,17 +419,25 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 .answer-status{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:650}
 .is-correct .answer-status{color:var(--ok)}.is-wrong .answer-status{color:var(--bad)}
 .why-not{font-size:.9375rem;line-height:1.5;color:var(--text)}
-.sheet,.bar-bottom{position:sticky;bottom:0;z-index:3;background:var(--surface);border-top:1px solid var(--border);box-shadow:var(--shadow-up)}
-.bar-bottom{background:var(--bg);box-shadow:none}
-.sheet{animation:sheet-up .22s cubic-bezier(.2,.7,.2,1)}
-.sheet-inner,.bar-inner{max-width:760px;margin:0 auto;padding:18px clamp(16px,3vw,24px) calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
-.bar-inner{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding-top:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
-.spacer{flex-grow:1}
-.sheet-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
-.verdict-icon{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;border-radius:999px}
+.quiz-footer{position:sticky;bottom:0;z-index:3;background:var(--surface);border-top:1px solid var(--border);box-shadow:var(--shadow-up)}
+.quiz-footer.bar-bottom{background:var(--bg);box-shadow:none}
+.quiz-footer-inner{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 9rem;
+  align-items:end;
+  gap:8px;
+  max-width:760px;
+  margin:0 auto;
+  padding:10px clamp(16px,3vw,24px) calc(10px + env(safe-area-inset-bottom));
+}
+.quiz-secondary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.quiz-footer .button{min-width:0;max-width:100%;padding:4px 10px}
+.quiz-footer .quiz-primary{width:100%;min-height:48px}
+.answer-verdict{display:flex;align-items:center;gap:8px;min-height:44px}
+.verdict-icon{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:999px}
 .is-wrong .verdict-icon{background:var(--bad-soft);color:var(--bad)}.is-right .verdict-icon{background:var(--ok-soft);color:var(--ok)}
-.verdict{flex:1;margin:0;font-size:1.125rem}
-.sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.sheet-actions .primary{min-height:48px;padding:0 26px;font-size:1rem}.sheet-actions .outline{min-height:48px}
+.verdict{margin:0;font-size:1.125rem}
+.retry-chip{max-width:100%;white-space:normal;overflow-wrap:anywhere;background:var(--accent-soft);color:var(--accent-text)}
 /* Option card marks: an empty circle that fills with a popping check when selected. */
 .choice{position:relative}
 .choice:active:not(:disabled){transform:scale(.985)}
@@ -498,7 +506,6 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes sheet-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 /* Phones and small tablets: the sidebar becomes a bottom tab bar. */
 @media (max-width:900px){
@@ -563,18 +570,12 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
   .lesson-body{gap:16px}
   .rail-inner{gap:8px}
   .rail-inner .segments{min-width:0;gap:2px}
-  .sheet-inner{padding-block:8px calc(10px + env(safe-area-inset-bottom))}
-  .sheet-row{gap:6px 10px}
-  .verdict-icon{width:30px;height:30px}
-  .sheet-actions{width:100%;flex-wrap:nowrap}
-  .sheet-actions .button{flex:1;min-width:0;padding-inline:8px}
   .choice-key{width:28px;height:28px}
   .choice-mark{width:20px;height:20px}
   .results .score-card{gap:12px;padding:18px}
   .results .score-ring{width:116px;height:116px}
   .results .score-text{flex-basis:160px}
   .results .next-card .actions,.results .next-card .primary{width:100%}
-  .bar-inner .button{padding:0 12px}
   .choice{padding:14px;gap:12px;font-size:1rem}
 
 }
@@ -903,7 +904,7 @@ function bindStudyControls({
     } else if (key === 'r' && !session.followUp) {
       event.preventDefault();
       root.querySelector('[data-action="flag"]')?.click();
-    } else if (key === 'w' && root.querySelector('.sheet')) {
+    } else if (key === 'w' && root.querySelector('.feedback')) {
       event.preventDefault();
       setWhy(!isExplanationOpen(), true);
     }
@@ -10681,15 +10682,32 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
         ${repeatQueued ? '<p class="muted small">You’ll see this question again before the session ends.</p>' : ''}
         ${wrong && similar && !follow ? action('Try a similar one', 'similar', 'outline') : ''}
       </div></section>` : '';
-  let bottom;
-  if (feedback) bottom = `<div class="feedback sheet${wrong ? ' is-wrong' : ' is-right'}" tabindex="-1" role="region" aria-labelledby="answer-verdict">
-      <div class="sheet-inner"><div class="sheet-row"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 20)}</span>
-      <h2 id="answer-verdict" class="verdict" role="status">${wrong ? 'Incorrect' : 'Correct'}</h2>
-      <div class="sheet-actions lesson-actions">${action('Read explanation', 'read-why', 'outline', '', 'aria-controls="why-panel"')}<button type="button" class="button primary" data-action="next">${follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue'}</button></div>
-      </div></div></div>`;
-  else if (follow) bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${action(isRepeat ? 'Skip this question' : `Back to question ${session.index + 1}`, 'leave-follow', 'ghost')}<span class="spacer"></span><button type="button" class="button primary" data-action="next" ${selected === null ? 'disabled' : ''}>Check answer</button></div></div>`;
-  else if (session.mock) bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${session.index > 0 ? action('Back', 'previous', 'ghost') : ''}${item.checked ? '' : action('Skip', 'skip', 'ghost')}<span class="spacer"></span>${action('Submit mock', 'submit', 'outline')}<button type="button" class="button primary" data-action="next">${last ? 'Save' : 'Save & next'}</button></div></div>`;
-  else bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${action('End session…', 'submit', 'ghost')}<span class="spacer"></span>${session.index > 0 ? action('Back', 'previous', 'ghost') : ''}${action('Skip', 'skip', 'ghost')}<button type="button" class="button primary check-button" data-action="next" ${selected === null ? 'disabled' : ''}>Check answer</button></div></div>`;
+  let secondaryActions;
+  let primaryLabel;
+  if (feedback) {
+    secondaryActions = `<div class="answer-verdict"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 20)}</span>
+      <h2 id="answer-verdict" class="verdict" role="status">${wrong ? 'Incorrect' : 'Correct'}</h2></div>
+      ${action('Read explanation', 'read-why', 'outline', '', 'aria-controls="why-panel"')}`;
+    primaryLabel = follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue';
+  } else if (follow) {
+    secondaryActions = action(isRepeat ? 'Skip this question' : `Back to question ${session.index + 1}`, 'leave-follow', 'ghost');
+    primaryLabel = 'Check answer';
+  } else {
+    const back = session.index > 0 ? action('Back', 'previous', 'ghost') : '';
+    const skip = session.mock && item.checked ? '' : action('Skip', 'skip', 'ghost');
+    secondaryActions = session.mock
+      ? `${back}${skip}${action('Submit mock', 'submit', 'outline')}`
+      : `${action('End session…', 'submit', 'ghost')}${back}${skip}`;
+    primaryLabel = session.mock ? (last ? 'Save' : 'Save & next') : 'Check answer';
+  }
+  const footerClass = feedback ? `feedback ${wrong ? 'is-wrong' : 'is-right'}` : 'bar-bottom';
+  const feedbackAttributes = feedback ? ' tabindex="-1" role="region" aria-labelledby="answer-verdict"' : '';
+  const disabled = !feedback && !session.mock && selected === null ? ' disabled' : '';
+  const checkClass = !feedback && !session.mock && !follow ? ' check-button' : '';
+  const bottom = `<div class="quiz-footer ${footerClass}"${feedbackAttributes}><div class="quiz-footer-inner">
+      <div class="quiz-secondary">${secondaryActions}</div>
+      <button type="button" class="button primary quiz-primary${checkClass}" data-action="next"${disabled}>${primaryLabel}</button>
+    </div></div>`;
   const nav = session.mock && !follow ? `<details class="navigator card"><summary>All questions</summary><p class="muted small">Answers stay editable until you submit.</p>
       <div class="actions">${action('Next unanswered', 'next-unanswered', 'outline')}${action('Next flagged', 'next-flagged', 'outline')}</div><div class="question-grid">${session.items.map((i, n) => {
         const state = i.checked ? 'Saved' : i.draft !== null ? 'Selected' : i.skipped ? 'Skipped' : 'Unanswered';
@@ -10698,8 +10716,8 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
   return `<section class="lesson${fresh ? ' enter' : ''}${session.mock ? ' is-mock' : ''}"><header class="lesson-rail"><div class="rail-inner">
       <button type="button" class="icon-button" data-action="exit" aria-label="Save and exit">${icon('close', 20)}</button>${strip}<span class="count mono">${session.index + 1} of ${total}</span>
       ${follow ? '<span class="rail-spacer"></span>' : `<button type="button" class="button ghost flag-button" data-action="flag" aria-pressed="${item.flag}">${icon('flag', 18, item.flag ? 'fill="currentColor"' : '')}${item.flag ? 'Flagged' : 'Flag'}</button>`}</div>${note}</header>
-    <div class="lesson-main">${isRepeat ? '<p class="follow-note">Try again · you missed this one earlier in this session. It doesn’t count toward your score.</p>' : follow ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
-      <div class="lesson-body"><div class="question-meta"><p class="chips">${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
+    <div class="lesson-main">${follow && !isRepeat ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
+      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
       <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}${explanation}</div>${nav}</div>
     ${bottom}</section>`;
 }

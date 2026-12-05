@@ -42,15 +42,32 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
         ${repeatQueued ? '<p class="muted small">You’ll see this question again before the session ends.</p>' : ''}
         ${wrong && similar && !follow ? action('Try a similar one', 'similar', 'outline') : ''}
       </div></section>` : '';
-  let bottom;
-  if (feedback) bottom = `<div class="feedback sheet${wrong ? ' is-wrong' : ' is-right'}" tabindex="-1" role="region" aria-labelledby="answer-verdict">
-      <div class="sheet-inner"><div class="sheet-row"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 20)}</span>
-      <h2 id="answer-verdict" class="verdict" role="status">${wrong ? 'Incorrect' : 'Correct'}</h2>
-      <div class="sheet-actions lesson-actions">${action('Read explanation', 'read-why', 'outline', '', 'aria-controls="why-panel"')}<button type="button" class="button primary" data-action="next">${follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue'}</button></div>
-      </div></div></div>`;
-  else if (follow) bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${action(isRepeat ? 'Skip this question' : `Back to question ${session.index + 1}`, 'leave-follow', 'ghost')}<span class="spacer"></span><button type="button" class="button primary" data-action="next" ${selected === null ? 'disabled' : ''}>Check answer</button></div></div>`;
-  else if (session.mock) bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${session.index > 0 ? action('Back', 'previous', 'ghost') : ''}${item.checked ? '' : action('Skip', 'skip', 'ghost')}<span class="spacer"></span>${action('Submit mock', 'submit', 'outline')}<button type="button" class="button primary" data-action="next">${last ? 'Save' : 'Save & next'}</button></div></div>`;
-  else bottom = `<div class="bar-bottom"><div class="bar-inner lesson-actions">${action('End session…', 'submit', 'ghost')}<span class="spacer"></span>${session.index > 0 ? action('Back', 'previous', 'ghost') : ''}${action('Skip', 'skip', 'ghost')}<button type="button" class="button primary check-button" data-action="next" ${selected === null ? 'disabled' : ''}>Check answer</button></div></div>`;
+  let secondaryActions;
+  let primaryLabel;
+  if (feedback) {
+    secondaryActions = `<div class="answer-verdict"><span class="verdict-icon" aria-hidden="true">${icon(wrong ? 'close' : 'check', 20)}</span>
+      <h2 id="answer-verdict" class="verdict" role="status">${wrong ? 'Incorrect' : 'Correct'}</h2></div>
+      ${action('Read explanation', 'read-why', 'outline', '', 'aria-controls="why-panel"')}`;
+    primaryLabel = follow && !isRepeat ? `Back to question ${session.index + 1}` : 'Continue';
+  } else if (follow) {
+    secondaryActions = action(isRepeat ? 'Skip this question' : `Back to question ${session.index + 1}`, 'leave-follow', 'ghost');
+    primaryLabel = 'Check answer';
+  } else {
+    const back = session.index > 0 ? action('Back', 'previous', 'ghost') : '';
+    const skip = session.mock && item.checked ? '' : action('Skip', 'skip', 'ghost');
+    secondaryActions = session.mock
+      ? `${back}${skip}${action('Submit mock', 'submit', 'outline')}`
+      : `${action('End session…', 'submit', 'ghost')}${back}${skip}`;
+    primaryLabel = session.mock ? (last ? 'Save' : 'Save & next') : 'Check answer';
+  }
+  const footerClass = feedback ? `feedback ${wrong ? 'is-wrong' : 'is-right'}` : 'bar-bottom';
+  const feedbackAttributes = feedback ? ' tabindex="-1" role="region" aria-labelledby="answer-verdict"' : '';
+  const disabled = !feedback && !session.mock && selected === null ? ' disabled' : '';
+  const checkClass = !feedback && !session.mock && !follow ? ' check-button' : '';
+  const bottom = `<div class="quiz-footer ${footerClass}"${feedbackAttributes}><div class="quiz-footer-inner">
+      <div class="quiz-secondary">${secondaryActions}</div>
+      <button type="button" class="button primary quiz-primary${checkClass}" data-action="next"${disabled}>${primaryLabel}</button>
+    </div></div>`;
   const nav = session.mock && !follow ? `<details class="navigator card"><summary>All questions</summary><p class="muted small">Answers stay editable until you submit.</p>
       <div class="actions">${action('Next unanswered', 'next-unanswered', 'outline')}${action('Next flagged', 'next-flagged', 'outline')}</div><div class="question-grid">${session.items.map((i, n) => {
         const state = i.checked ? 'Saved' : i.draft !== null ? 'Selected' : i.skipped ? 'Skipped' : 'Unanswered';
@@ -59,8 +76,8 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
   return `<section class="lesson${fresh ? ' enter' : ''}${session.mock ? ' is-mock' : ''}"><header class="lesson-rail"><div class="rail-inner">
       <button type="button" class="icon-button" data-action="exit" aria-label="Save and exit">${icon('close', 20)}</button>${strip}<span class="count mono">${session.index + 1} of ${total}</span>
       ${follow ? '<span class="rail-spacer"></span>' : `<button type="button" class="button ghost flag-button" data-action="flag" aria-pressed="${item.flag}">${icon('flag', 18, item.flag ? 'fill="currentColor"' : '')}${item.flag ? 'Flagged' : 'Flag'}</button>`}</div>${note}</header>
-    <div class="lesson-main">${isRepeat ? '<p class="follow-note">Try again · you missed this one earlier in this session. It doesn’t count toward your score.</p>' : follow ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
-      <div class="lesson-body"><div class="question-meta"><p class="chips">${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
+    <div class="lesson-main">${follow && !isRepeat ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
+      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
       <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}${explanation}</div>${nav}</div>
     ${bottom}</section>`;
 }
