@@ -116,6 +116,86 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  assert.match(reloaded.root.innerHTML, /data-action="mixed"[^>]*>Practice another 10</);
 });
 
+const missPrompt = 'Take a moment to read why, then try the next one.';
+
+function checkQuizAnswer(app, correct) {
+ const active = app.state().active;
+ const item = active.followUp || active.items[active.index];
+ const question = questions.find(q => q.id === item.id);
+ app.click('pick', correct ? question.answer : (question.answer + 1) % question.choices.length);
+ app.click('next');
+}
+
+test('miss support appears once on the third scored miss across skips, retries, and reload', () => {
+ let app = harness();
+ app.click('library');
+ app.controls['#length'].value = '8';
+ app.click('chapter-practice', 7);
+
+ for (let index = 0; index < 2; index++) {
+  checkQuizAnswer(app, false);
+  assert.ok(!app.root.innerHTML.includes(missPrompt));
+  app.click('next');
+ }
+ app = harness(JSON.stringify(app.state()));
+ app.click('resume');
+ app.click('skip');
+ assert.equal(app.state().active.followUp?.kind, 'repeat');
+ checkQuizAnswer(app, true);
+ assert.ok(!app.root.innerHTML.includes(missPrompt));
+ app.click('next');
+
+ checkQuizAnswer(app, false);
+ assert.ok(app.root.innerHTML.includes(missPrompt));
+ assert.match(app.root.innerHTML, /aria-describedby="miss-support"/);
+ app = harness(JSON.stringify(app.state()));
+ app.click('resume');
+ assert.ok(!app.root.innerHTML.includes(missPrompt));
+ app.click('next');
+
+ for (const correct of [true, false, false, false]) {
+  if (app.state().active.followUp) {
+   checkQuizAnswer(app, false);
+   assert.ok(!app.root.innerHTML.includes(missPrompt));
+   app.click('next');
+  }
+  checkQuizAnswer(app, correct);
+  assert.ok(!app.root.innerHTML.includes(missPrompt));
+  if (app.state().active.index < 7) app.click('next');
+ }
+ assert.equal(app.state().active.missStreak, 3);
+});
+
+test('a scored correct answer breaks a run of misses and mocks never show miss support', () => {
+ const practice = harness();
+ practice.click('library');
+ practice.controls['#length'].value = '5';
+ practice.click('chapter-practice', 7);
+ for (const correct of [false, false, true, false, false]) {
+  if (practice.state().active.followUp) {
+   checkQuizAnswer(practice, false);
+   assert.ok(!practice.root.innerHTML.includes(missPrompt));
+   practice.click('next');
+  }
+  checkQuizAnswer(practice, correct);
+  assert.ok(!practice.root.innerHTML.includes(missPrompt));
+  if (practice.state().active.index < 4) practice.click('next');
+ }
+ assert.equal(practice.state().active.missStreak, 2);
+
+ const mock = harness();
+ mock.click('library');
+ mock.click('mock');
+ for (let index = 0; index < 3; index++) {
+  checkQuizAnswer(mock, false);
+  assert.ok(!mock.root.innerHTML.includes(missPrompt));
+ }
+ mock.click('submit');
+ mock.confirm();
+ assert.ok(!mock.root.innerHTML.includes(missPrompt));
+ assert.match(mock.root.innerHTML, /3 incorrect/);
+});
+
 test('quiz sound starts off, persists across reload, and respects feedback timing', async () => {
  const notes = [];
  let contexts = 0;

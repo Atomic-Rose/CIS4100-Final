@@ -362,6 +362,7 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
   padding:10px clamp(16px,3vw,24px) calc(10px + env(safe-area-inset-bottom));
 }
 .quiz-secondary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.quiz-support{grid-column:1/-1}
 .quiz-footer .button{min-width:0;max-width:100%;padding:4px 10px}
 .quiz-footer .quiz-primary{width:100%;min-height:48px}
 .answer-verdict{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;min-width:0}

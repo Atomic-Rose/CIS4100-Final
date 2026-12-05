@@ -20,6 +20,8 @@ export function validSession(s, bank, finished = false) {
     !Array.isArray(s.items) || !s.items.length || s.items.length > bank.size || new Set(s.items.map(i => i?.id)).size !== s.items.length ||
     !Number.isInteger(s.index) || s.index < 0 || s.index >= s.items.length || finished && !Number.isFinite(s.finished)) return false;
   for (const item of s.items) if (!item || !validItem(item, bank.get(item.id), s.mock)) return false;
+  if (s.missStreak !== undefined && (!Number.isInteger(s.missStreak) || s.missStreak < 0 || s.missStreak > s.items.length)) return false;
+  if (s.missPromptShown !== undefined && typeof s.missPromptShown !== 'boolean') return false;
   if (s.followUps !== undefined && (!Array.isArray(s.followUps) || !s.followUps.every(f => f && bank.has(f.id) && typeof f.correct === 'boolean'))) return false;
   if (s.followUp != null) {
     const f = s.followUp;
