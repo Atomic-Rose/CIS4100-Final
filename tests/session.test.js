@@ -4,7 +4,9 @@ import {questions} from '../src/data/questions.js';
 import {archiveQuestions} from '../src/data/archive.js';
 import {balancedSample,createSession,setDraft,confirmCurrent,navigate,score,recommend,recordItem,finishSession,savedMocks,mockOverlap,cramPool} from '../src/logic/session.js';
 import {freshProgress,loadProgress,saveProgress,validateProgress,importLegacy,key} from '../src/logic/storage.js';
-import {renderQuiz,renderLibrary,renderResults,renderSettings} from '../src/views/screens.js';
+import { renderLibrary } from '../src/views/dashboard.js';
+import { renderQuiz, renderResults } from '../src/views/session.js';
+import { renderSettings } from '../src/views/settings.js';
 import {chapters} from '../src/data/chapters.js';
 const all=[...questions,...archiveQuestions],bank=new Map(all.map(q=>[q.id,q]));
 test('bank integrity: stable IDs, canonical zero, two formats, provenance and balanced T/F',()=>{

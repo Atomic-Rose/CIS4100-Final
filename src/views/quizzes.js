@@ -1,4 +1,4 @@
-import {action,escape} from './screens.js';
+import { action, escape } from './components.js';
 export function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const scoped=items=>items.filter(q=>!chapter||q.chapter===chapter);
  const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>q.status!=='slide-supported');

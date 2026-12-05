@@ -39,6 +39,39 @@ function harness(saved=null,{blocked=false,prefs=null}={}){
 test('offline file contains all local data and no runtime external dependencies',()=>{
  assert.ok(html.includes('C1-001'));assert.ok(html.includes('C11-'));assert.ok(!/<script[^>]+src=|<link[^>]+rel="stylesheet"/.test(html));assert.ok(!/\bimport\s*\{/.test(script));
 });
+
+test('practice completes with keyboard answers, preserves explanations, and starts a new session', () => {
+ const app = harness();
+ app.click('library');
+ app.controls['#length'].value = '2';
+ app.click('chapter-practice', 8);
+ const session = app.state().active;
+ const [first, second] = session.items;
+ const correct = questions.find(q => q.id === first.id);
+ const missed = questions.find(q => q.id === second.id);
+
+ app.key(String(first.order.indexOf(correct.answer) + 1));
+ app.key('Enter');
+ assert.ok(app.root.innerHTML.includes(correct.explanation));
+ app.click('next');
+ const wrongChoice = (missed.answer + 1) % missed.choices.length;
+ app.key(String(second.order.indexOf(wrongChoice) + 1));
+ app.key('Enter');
+ assert.ok(app.root.innerHTML.includes(missed.explanation));
+ app.click('submit');
+ app.confirm();
+
+ const completed = app.state();
+ assert.equal(completed.active, null);
+ assert.equal(completed.history.at(-1).id, session.id);
+ assert.ok(app.root.innerHTML.includes('Session results'));
+ assert.equal(completed.latest[correct.id].correct, true);
+ assert.equal(completed.latest[missed.id].correct, false);
+ app.click('library');
+ app.click('chapter-practice', 8);
+ assert.notEqual(app.state().active.id, session.id);
+ assert.deepEqual(app.state().latest, completed.latest);
+});
 test('actual app: Start, chapter, select, check, stable first result, continue, save and resume',()=>{
  const h=harness();assert.ok(h.root.innerHTML.includes('Start studying'));h.click('library');assert.ok(h.root.innerHTML.includes('class="page desk"'));h.click('chapter',7);h.click('chapter-practice',7);let s=h.state().active;assert.equal(s.items.length,10);const q=questions.find(q=>q.id===s.items[0].id);h.click('pick',q.answer);assert.ok(!h.root.innerHTML.includes(q.explanation));h.click('next');assert.ok(h.root.innerHTML.includes(q.explanation));assert.equal(h.state().first[q.id].correct,true);h.click('next');assert.equal(h.state().active.index,1);h.click('pick',0);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
  const resumed=harness(h.values.get('smartprep-finals-v1'));resumed.click('library');resumed.click('resume');assert.equal(resumed.state().active.index,1);assert.equal(resumed.state().active.draft,0);assert.ok(resumed.root.innerHTML.includes('aria-pressed="true"'));
@@ -93,7 +126,7 @@ test('requested journey: existing midterm data is retained but absent from all f
 });
 
 import {similarQuestion,startFollowUp,endFollowUp,score} from '../src/logic/session.js';
-import {renderQuiz} from '../src/views/screens.js';
+import { renderQuiz } from '../src/views/session.js';
 import {studyStatus} from '../src/logic/finals.js';
 import {backupPrefix,loadProgress as loadFrom} from '../src/logic/storage.js';
 const allBank=new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));

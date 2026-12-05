@@ -3,6 +3,21 @@
 A focused study site for Computer Organization Chapters 7–11. Open [offline/SmartPrep.html](offline/SmartPrep.html) in Chrome or Edge, or run `npm run dev` (Node 22+) and open the printed local URL. Nothing needs installing and nothing loads from the network at runtime.
 
 
+## Maintaining the app
+
+Open the hosted version at the repository's static site root, or run `npm run dev` with Node 22+ for local development. Static hosting needs `index.html`, `src/`, and `styles/` at the same relative paths. The repository does not define a deployment workflow. Run `npm test` for checks and `npm run build` to regenerate the downloadable `offline/SmartPrep.html`. The offline file embeds the question data, JavaScript modules, CSS, and fonts so it opens without a server. Edit the source files and regenerate that file after changes.
+
+| To change | Edit |
+| --- | --- |
+| Supplementary questions and choices | `src/data/questions.js` and `src/data/questions-expanded.js`. Existing overrides are in `src/data/question-revisions.js`. |
+| A past quiz answer, explanation, or slide reference | `src/data/quiz-review.js`. Prompts and choices in `src/data/quiz-items.js` are generated from course exports. |
+| A supplementary explanation or why a choice is wrong | `src/data/question-revisions.js` and the chapter files in `src/data/rationales/`. |
+| Layout, colors, and type | `styles/app.css` and `styles/tokens.css`. |
+| Quiz and results markup or keyboard and pointer interactions | `src/views/session.js` and `src/ui/study-controls.js`. Other screens live in their corresponding files under `src/views/`. |
+| Scoring, selection, and saved progress | `src/logic/session.js` and `src/logic/storage.js`. `src/main.js` connects these rules to the screens and study actions. |
+
+Keep existing question IDs and correct choice indexes stable. Browser progress uses `localStorage` under `smartprep-finals-v1`. Settings can export a backup when moving between browsers, site origins, or the offline file.
+
 ## Original quiz bank (Chapters 8–11)
 
 Normal Today sessions, chapter practice, mixed practice and mocks now include original quiz questions automatically. Within each chapter, sampling favors three original quiz questions per supplementary question when available. A standard 20-question mock keeps four questions per chapter: 12 past quiz questions and eight supplementary questions, including four for Chapter 7. Short sessions and limited pools can vary. Due reviews retain their learning priority. **Sources & recall** is an optional source audit, original-only practice and written recall area; users do not need to open it for past quiz questions.

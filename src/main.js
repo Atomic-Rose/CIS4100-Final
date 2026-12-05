@@ -1,3 +1,4 @@
+import { bindStudyControls } from './ui/study-controls.js';
 import { chapters as finalsChapters, finalExamDate } from './data/chapters.js';
 import { questions as finalsQuestions } from './data/questions.js';
 import { archiveQuestions } from './data/archive.js';
@@ -6,7 +7,12 @@ import { renderQuizzes, renderQuizRecall } from './views/quizzes.js';
 import { createSession, confirmCurrent, setDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat } from './logic/session.js';
 import { dueList, reviewSummary, weakDrillPool, stagesFor } from './logic/review.js';
 import { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
-import { renderStart, renderLibrary, renderSettings, renderQuiz, renderResults, renderShell, renderChapters, renderChapter, renderHistory, renderProgress, renderReview, renderMissSheet, setScorer } from './views/screens.js';
+import { renderStart, renderShell } from './views/shell.js';
+import { renderLibrary, renderHistory, renderProgress } from './views/dashboard.js';
+import { renderChapters, renderChapter } from './views/chapters.js';
+import { renderQuiz, renderResults } from './views/session.js';
+import { renderReview, renderMissSheet } from './views/review.js';
+import { renderSettings } from './views/settings.js';
 import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
 import { isFinals, isFinalsSession, parkArchiveSession, scopeProgress, resetFinalsProgress } from './logic/finals.js';
 const chapters = finalsChapters, questions = [...finalsQuestions, ...quizQuestions];
@@ -19,7 +25,7 @@ let progress = loaded.progress, screen = 'start', currentChapter = 7, result, re
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
 const prefsKey = `${key}.prefs`;
 let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false };
-let lastSavedAt = null, whyOpen = false, toastTimer = null, dragStart = null, suppressClick = false;
+let lastSavedAt = null, whyOpen = false, toastTimer = null;
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
 let quizChapter = [8,9,10,11].includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>ch.number>=8);
@@ -102,6 +108,7 @@ function reveal(element) {
 // Theme: 'system' follows the device; 'light'/'dark' are stored per browser.
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
+const scoreOf = session => score(session, bank).correct;
 const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
 function render(focus='heading') {
   document.body.dataset.screen=screen;
@@ -113,8 +120,8 @@ function render(focus='heading') {
   if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
   if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped));
-  if(screen==='history') root.innerHTML=wrap(renderHistory(scoped));
-  if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs}));
+  if(screen==='history') root.innerHTML=wrap(renderHistory(scoped, scoreOf));
+  if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs,scoreOf}));
   if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt()}));
   if(screen==='sheet') root.innerHTML=wrap(renderMissSheet(chapters,questions,scoped,{examAt:examAt()}));
   if(screen==='settings') root.innerHTML=wrap(renderSettings({progress:scoped,questions,storage:storageInfo(),prefs,backups:listBackups(),archived:(progress.archivedSessions||[]).length,canVibrate:canVibrate()}));
@@ -270,7 +277,7 @@ function onAction(action, value, button) {
     case 'toggle-pref':{if(!['keyHints','celebrate','vibrate'].includes(value))break;const was=value==='vibrate'?prefs.vibrate===true:prefs[value]!==false;
       const set=v=>{prefs[value]=v;savePrefs();render(`[data-action="toggle-pref"][data-value="${value}"]`);};
       set(!was);say(`${button?.querySelector?.('.set-text span')?.textContent||'Setting'} ${!was?'on':'off'} · saved`,{undo:()=>set(was)});break;}
-    case 'why':if(suppressClick){suppressClick=false;break;}setWhy(!whyOpen);break;
+    case 'why':setWhy(!whyOpen);break;
     case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}
     case 'review-due':{const due=dueList(questions,scopeProgress(progress,bank),Date.now(),examAt()).map(d=>d.question);if(due.length)start(due,{label:'Smart review',size:Math.min(20,due.length),ordered:true});else say('Nothing is due right now.');break;}
@@ -313,35 +320,11 @@ function onAction(action, value, button) {
     case 'reset':ask('Reset finals progress?','This clears finals answers, sessions, and flags. Archived midterm data is kept. Export a backup first to keep your finals progress.','Reset finals',()=>{progress=resetFinalsProgress(progress,bank);makeWritable();save();show('library');say('Finals progress reset.');});break;
   }
 }
-root.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-action]');if(!button) return;
-  onAction(button.dataset.action,button.dataset.value,button);
-});
-// Drag the feedback sheet's handle: up opens the explanation, down closes it. A plain tap toggles (via the click handler).
-root.addEventListener('pointerdown',event=>{ if(event.target.closest?.('.sheet-handle')) dragStart=event.clientY; });
-root.addEventListener('pointerup',event=>{
-  if(dragStart===null) return; const dy=event.clientY-dragStart; dragStart=null;
-  if(Math.abs(dy)>12){ suppressClick=true; setWhy(dy<0); setTimeout(()=>{suppressClick=false;},400); }
-});
-banner.addEventListener('click',event=>{
-  const button=event.target.closest?.('button[data-action]');if(button) onAction(button.dataset.action,button.dataset.value,button);
-});
-document.addEventListener('keydown',event=>{
-  if(dialog.open||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat||event.target.closest('input,select,textarea,[contenteditable]'))return;
-  // Study map: arrow keys move between chapter rows, chapter actions and topic buttons.
-  if(screen==='chapter'&&(event.key==='ArrowDown'||event.key==='ArrowUp')&&event.target.closest('[data-nav]')) {
-    const items=[...root.querySelectorAll('[data-nav]')],index=items.indexOf(event.target.closest('[data-nav]'));
-    const next=items[index+(event.key==='ArrowDown'?1:-1)];if(next){event.preventDefault();next.focus();}return;
-  }
-  if(screen!=='quiz')return;
-  const s=progress.active,item=currentItem(s),q=bank.get(item.id),key=event.key.toLowerCase(),follow=!!s.followUp;
-  const keys=q.type==='true-false'?'tf':'abcd',position=/^[1-4]$/.test(key)?Number(key)-1:keys.indexOf(key);
-  if(position>=0&&position<item.order.length){event.preventDefault();pick(item.order[position]);}
-  else if(key==='enter'&&!event.target.closest('button,summary,a')) {event.preventDefault();step('next');}
-  else if(key==='s'&&!item.checked&&!follow){event.preventDefault();step('skip');}
-  else if(key==='p'&&s.index>0&&!follow){event.preventDefault();step('previous');}
-  else if(key==='r'&&!follow){event.preventDefault();root.querySelector('[data-action="flag"]')?.click();}
-  else if(key==='w'&&root.querySelector('.sheet')){event.preventDefault();setWhy(!whyOpen);}
+bindStudyControls({
+  root, banner, dialog, bank, onAction, pick, step, setWhy,
+  getScreen: () => screen,
+  getSession: () => progress.active,
+  isExplanationOpen: () => whyOpen,
 });
 function tick() {
   const s=progress.active;if(!s?.deadline||!isFinalsSession(s,bank)) return;
@@ -356,7 +339,7 @@ setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{tick();
 window.addEventListener?.('beforeunload',event=>{if(dirty&&(!canWrite||writeFailed)){event.preventDefault();event.returnValue='';}});
 // Persist migrations and recoveries right away (the original payload was copied aside by loadProgress when needed).
 if(parkedArchive||loaded.migrated||storageStatus==='recovered')save();
-setScorer(s=>score(s,bank).correct);applyTheme();
+applyTheme();
 // First visit opens on the welcome screen; anyone with finals progress lands on Today.
 {const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';}
 renderBanner();render();
