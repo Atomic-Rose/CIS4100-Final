@@ -51,7 +51,7 @@ export function bindStudyControls({
     } else if (key === 'r' && !session.followUp) {
       event.preventDefault();
       root.querySelector('[data-action="flag"]')?.click();
-    } else if (key === 'w' && root.querySelector('.sheet')) {
+    } else if (key === 'w' && root.querySelector('.feedback')) {
       event.preventDefault();
       setWhy(!isExplanationOpen(), true);
     }
