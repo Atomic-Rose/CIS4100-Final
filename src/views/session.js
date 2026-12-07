@@ -126,7 +126,7 @@ export function renderResults(result, recommendation, label = 'Session complete'
         ${secondary ? `<div class="actions">${secondary}</div>` : ''}`;
     }
   }
-  else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>Try a fresh mix across Chapters 7–11.</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
+  else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>Try a fresh mix across Chapters 7–12.</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
   else next = `<div class="next-text"><h2 id="next-title">Start with a short mix</h2><p>Unanswered questions stay unseen on your map. They do not count as misses.</p></div><div class="actions">${action('Start mixed practice', 'mixed', 'primary large')}</div>`;
   const before = session?.before, touched = progress ? chapters.filter(ch => result.entries.some(e => e.question.chapter === ch.number)) : [];
   const overall = progress ? counts(questions, progress) : null;

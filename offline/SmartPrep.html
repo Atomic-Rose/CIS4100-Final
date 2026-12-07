@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Source-backed CIS 4100 computer organization practice for Chapters 7–11.">
+  <meta name="description" content="Source-backed CIS 4100 computer organization practice for Chapters 7–12.">
   <meta name="theme-color" content="#f3f1ec">
   <title>Load what you know · CIS 4100 Finals</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233346d3'/%3E%3Cpath d='M8 8h7v7H8zm9 0h7v7h-7zM8 17h7v7H8zm9 0h7v7h-7z' fill='white'/%3E%3C/svg%3E">
@@ -597,7 +597,8 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 .quiz-model {margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.quiz-model p {margin-top:12px;white-space:pre-line}
 .quiz-recall label+.button {margin-top:18px}
 @media(max-width:560px){.quiz-entry{flex-direction:column;align-items:stretch}.quiz-panel{padding:18px}.quiz-library>.page-head,.quiz-recall>.page-head{gap:16px;flex-wrap:wrap}}
-</style></head>
+</style>
+</head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <div id="storage-status" class="storage-warning" role="status" hidden></div>
@@ -927,6 +928,7 @@ const chapters = [
   { number: 9, title: 'Input and output', subtitle: 'Polling, interrupts, DMA, and buses' },
   { number: 10, title: 'Computer peripherals', subtitle: 'Storage, RAID, displays, and input devices' },
   { number: 11, title: 'Modern computer systems', subtitle: 'System interconnects, PCIe, USB, and I/O channels' },
+  { number: 12, title: 'Networks and data communications', subtitle: 'Packets, channels, topology, and network scope' },
 ];
 
 return {finalExamDate,chapters};
@@ -9965,28 +9967,157 @@ const quizReviews = reviews;
 
 return {quizReviews};
 })();
+__modules["src/data/quiz-chapter-12.js"] = (() => {
+// Transcribed from the supplied Chapter 12 quiz. Answers are independent study
+// answers. No marked Canvas key or Chapter 12 slides were supplied.
+const file = 'Chapter 12 quiz transcription';
+const chapter = 12;
+
+function item(number, format, topic, prompt, answer, explanation, choices = []) {
+  return {
+    id: `Q12-${String(number).padStart(3, '0')}`, chapter, number, file, format,
+    topic, prompt, choices, answer, explanation, status: 'reference-supported',
+  };
+}
+
+const tf = (number, topic, prompt, answer, explanation) =>
+  item(number, 'true-false', topic, prompt, answer, explanation, ['True', 'False']);
+const fill = (number, topic, prompt, answer, explanation) =>
+  item(number, 'fill-in', topic, prompt, answer, explanation);
+const mc = (number, topic, prompt, choices, answer, explanation) =>
+  item(number, 'multiple-choice', topic, prompt, answer, explanation, choices);
+const written = (number, topic, prompt, answer, explanation) =>
+  item(number, 'written', topic, prompt, answer, explanation);
+
+const chapter12Quiz = [
+  tf(1, 'Channels and links', 'Data communication is predominantly parallel.', false,
+    'Network communications generally transmit a serial stream of bits on each lane. Parallel signaling sends multiple bits on separate paths at once.'),
+  tf(2, 'Packets and switching', 'There must be a way to break long messages into smaller units. These units are called bunches.', false,
+    'These units are packets. Breaking a long message into packets lets separate messages share a link.'),
+  tf(3, 'Packets and switching', 'The use of packets simplifies operations and increases communication efficiency.', true,
+    'Packets give the network manageable units to buffer and forward. Packets from different messages can take turns using the same link.'),
+  tf(4, 'Packets and switching', 'Packets offer an alternative to dedicating a channel for the entire length of a message.', true,
+    'Packet switching shares links among messages. A dedicated circuit reserves a path for the duration of the connection.'),
+  tf(5, 'Packets and switching', 'The use of packets presents a productive way to use a communication channel.', true,
+    'Multiplexing traffic packet by packet lets other senders use the channel between packets of a long message.'),
+  tf(6, 'Channels and links', 'The data channel provides the path for the message between the two communicating end nodes in the model.', true,
+    'The channel is the end-to-end path that carries the message between sender and receiver.'),
+  tf(7, 'Channels and links', 'Channels can be made up of multiple links.', true,
+    'An end-to-end channel can cross several hops. Each link connects neighboring nodes along the path.'),
+  tf(8, 'Channels and links', 'Bit rate and bandwidth are used interchangeably.', true,
+    'In the quiz’s networking usage, both terms can describe a link’s data rate in bits per second. In signal engineering, bandwidth can instead refer to a frequency range measured in hertz.'),
+  tf(9, 'Channels and links', 'Most walkie-talkies are full-duplex communication devices.', false,
+    'Push-to-talk walkie-talkies are typically half-duplex. Either party can transmit, but they take turns. Full duplex permits simultaneous transmission in both directions.'),
+  tf(10, 'Network topology', 'The physical topology is unimportant when trying to understand how a network works.', false,
+    'Physical topology shows how devices are connected. It helps explain which paths are available and which devices can lose connectivity if a cable or switch fails.'),
+  tf(11, 'Network topology', 'Most commonly, a LAN will conform to a star or bus topology.', true,
+    'This is the traditional LAN classification used here. Modern wired Ethernet commonly uses a switched star, while a shared wired bus is mostly a legacy design.'),
+  tf(12, 'Network topology', 'An active hub is a repeater.', true,
+    'An active hub regenerates a received signal and repeats it to its other ports, so it functions as a multiport repeater.'),
+  tf(13, 'Packets and switching', 'Packet switching is also called datagram switching.', true,
+    'Here, ordinary connectionless packet switching is called datagram switching because packets are routed independently. In broader usage, packet switching also includes virtual-circuit approaches.'),
+  fill(14, 'Internet and standards', 'URL stands for _____.', 'Uniform Resource Locator.',
+    'A URL identifies the location of a resource and the scheme used to access it, such as HTTPS.'),
+  fill(15, 'Packets and switching', 'A _____is equivalent to an envelope containing pages of data.', 'Packet.',
+    'The packet header is like addressing information on an envelope. The payload is the data being carried.'),
+  fill(16, 'Channels and links', 'A channel that carries messages in only one direction is known as a _____ channel.', 'Simplex.',
+    'Half duplex supports both directions in turn, and full duplex supports both directions simultaneously.'),
+  fill(17, 'Network topology', 'Network _____ describes the fundamental configuration, or layout, of a network.', 'Topology.',
+    'Physical topology describes connections. Logical topology describes how devices communicate over them.'),
+  fill(18, 'Network scope', 'An _____ is an organizational network, where the user interfaces and applications are based primarily on Web services.', 'Intranet.',
+    'An intranet provides private organizational services to authorized users, often through browsers and internal websites.'),
+  fill(19, 'Network scope', 'MAN stands for _____.', 'Metropolitan area network.',
+    'A MAN connects sites across a city or metropolitan region.'),
+  fill(20, 'Internet and standards', 'NAPs stands for _____.', 'Network access points.',
+    'In historical Internet architecture, NAPs were interconnection points where networks exchanged traffic.'),
+  fill(21, 'Packets and switching', 'SVC stands for _____.', 'Switched virtual circuit.',
+    'An SVC is created when needed and released when the connection ends. A permanent virtual circuit is provisioned in advance.'),
+  fill(22, 'Internet and standards', 'ISO stands for _____.', 'International Organization for Standardization.',
+    'ISO develops international standards. In networking, it is associated with the OSI reference model.'),
+  fill(23, 'Internet and standards', 'ICANN stands for _____.', 'Internet Corporation for Assigned Names and Numbers.',
+    'ICANN coordinates key Internet identifiers, including aspects of the global domain name system.'),
+  mc(24, 'Channels and links', 'The sender and receiver end points, in a communications system, are referred to as what?',
+    ['Hosts', 'End-users', 'Edge devices', 'Interface devices'], 0,
+    'Hosts are the end systems that originate or receive the communication. End-users are the people using those systems.'),
+  mc(25, 'Packets and switching', 'To solve the related problems of channel availability and maximum utilization, there must be a way to break long messages into smaller units. These units are called what?',
+    ['Boxes', 'Packets', 'Envelopes', 'Containers'], 1,
+    'Packets are separately transmitted units. Sending data in packets lets multiple messages share the same channel.'),
+  mc(26, 'Channels and links', 'The typical communication channel is actually divided into segments; connections along the segments are called what?',
+    ['Links', 'Routes', 'Dedicated paths', 'Transmission paths'], 0,
+    'A link is an individual connection between neighboring nodes. A route can cross multiple links.'),
+  mc(27, 'Channels and links', 'Some channel characteristics are determined innately by the medium. For example, unguided messaging must be carried by an analog signal known as a what?',
+    ['Shipping signal', 'Carrier signal', 'Delivery signal', 'Transport signal'], 1,
+    'In the radio model described here, the transmitter modulates a carrier signal to represent the information being sent.'),
+  mc(28, 'Channels and links', 'Channels that carry messages in only one direction are known as what?',
+    ['One-way channels', 'Simplex channels', 'Full duplex channels', 'Half-duplex channels'], 1,
+    'Simplex is the technical term for one-way transmission. Both duplex modes allow traffic in both directions.'),
+  mc(29, 'Network topology', 'Which type of topology defines the operational relationship between the various network components?',
+    ['Virtual', 'Logical', 'Physical', 'Tangible'], 1,
+    'Logical topology describes the way data moves between devices. Physical topology describes the actual arrangement of devices and links.'),
+  mc(30, 'Network topology', 'Which Ethernet type is based logically on a star topology and when one node on the network wishes to communicate with another node, the switch sets up a direct connection between the two?',
+    ['Star Ethernet', 'Ring Ethernet', 'Mesh Ethernet', 'Switched Ethernet'], 3,
+    'In switched Ethernet, a central switch forwards frames toward the appropriate port rather than repeating every frame on every port like a hub.'),
+  mc(31, 'Network topology', 'In a wireless network where the access points are connected by radio, the mesh points operate at the _____ and are essentially invisible to the upper layers of the network.',
+    ['Physical layer (layer 1)', 'Transport layer (layer 4)', 'Session layer 5 (layer 5)', 'Media access control layer (layer 2)'], 3,
+    'The wireless mesh described here forwards traffic at the MAC sublayer of the data-link layer, layer 2.'),
+  mc(32, 'Network scope', 'An access router that is located between the public Internet and the internal LAN is called a what?',
+    ['Edge router', 'Border router', 'Exchange router', 'Perimeter router'], 0,
+    'Edge router is the term used for this access device at the edge of the local network. Border router can describe a similar role in other networking contexts.'),
+  mc(33, 'Network scope', 'Which type of network is designed to facilitate communications between users and applications over large distances—between the various corporate offices of an international organization that are located in cities all over the world, for example.',
+    ['LAN', 'WAN', 'CAN', 'MAN'], 1,
+    'A wide area network connects sites across large geographic distances. A metropolitan area network is typically limited to a metropolitan region.'),
+  mc(34, 'Network scope', 'How might a LAN be designed in a business setting to minimize extraneous traffic where possible?',
+    ['Create separate LANs for each floor.', 'Create separate LANs for each manager.', 'Create separate LANs for each department.', 'Create separate LANs for each district or territory.'], 2,
+    'Grouping by department can keep common local traffic within the group that generates it. Other departments can still communicate through the network interconnecting those LANs.'),
+  mc(35, 'Internet and standards', 'Which of the following is not a major organization that participates in the creation of standards for data communications, networks, and internetworks?',
+    ['Internet Engineering Task Force (IETF)', 'Association for Computing Machinery (ACM)', 'International Organization for Standardization (ISO)', 'International Telecommunications Union Telecommunications Group (ITU-T)'], 1,
+    'IETF, ISO, and ITU-T develop relevant standards. ACM is primarily a professional and scientific computing society.'),
+  written(36, 'Channels and links', 'What are "links" in a communications channel?',
+    'Links are the individual connections between neighboring nodes that together form an end-to-end communication path.',
+    'A message can traverse several links, each of which may use a different medium, such as fiber or radio.'),
+  written(37, 'Network topology', 'How many connections are required for 30 nodes to be connected in a full mesh topology?',
+    '435 connections. A full mesh requires one link per unordered pair: 30 × 29 ÷ 2 = 435.',
+    'Each node connects to the other 29. Divide by two because counting from both ends counts every link twice.'),
+  written(38, 'Network topology', 'What is the difference between physical and logical topology?',
+    'Physical topology is how devices and links are arranged. Logical topology is how data flows among those devices.',
+    'For example, a hub can be wired in a physical star while operating as a shared logical bus.'),
+  written(39, 'Network scope', 'What is an intranet? And what are the limitations due to geographic considerations?',
+    'An intranet is a private organizational network that uses Internet technologies to deliver services to authorized users. One LAN can serve a local site. Offices farther apart need MAN or WAN links, such as private circuits or secure connections over the Internet.',
+    'Geographic distance mainly affects connectivity, latency, and cost. An intranet can span multiple locations if those sites have suitable links and access controls.'),
+];
+
+return {chapter12Quiz};
+})();
 __modules["src/data/quiz-bank.js"] = (() => {
 const { quizItems, quizSourceManifest } = __modules["src/data/quiz-items.js"];
 const { quizReviews } = __modules["src/data/quiz-review.js"];
+const { chapter12Quiz } = __modules["src/data/quiz-chapter-12.js"];
 const quizSources=quizSourceManifest;
-const quizCatalog=quizItems.map(item=>{
+const legacyCatalog=quizItems.map(item=>{
  const review=quizReviews[item.id];
  if(!review)throw Error(`Missing quiz adjudication: ${item.id}`);
  return {...item,...review};
 });
+const quizCatalog = [...legacyCatalog, ...chapter12Quiz];
+const quizChapterNumbers = [...new Set(quizCatalog.map(item => item.chapter))];
+const isSupportedQuizItem = item => item.status === 'slide-supported' || item.status === 'reference-supported';
+
 function reference(item){
+ if (item.status === 'reference-supported') {
+   return `Quiz ${item.chapter} · Question ${item.number} · Independently checked study answer`;
+ }
  return `Quiz ${item.chapter} · Question ${item.number} (${item.file}) · ${item.slideEvidence.map(e=>`Chapter ${e.chapter}, ${e.slides.length===1?'slide':'slides'} ${e.slides.join(', ')}`).join(' · ')}${item.restoration?` · ${item.restoration}`:''}`;
 }
-const quizQuestions=quizCatalog.filter(item=>item.status==='slide-supported'&&['true-false','multiple-choice'].includes(item.format)).map(item=>({
+const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&['true-false','multiple-choice'].includes(item.format)).map(item=>({
  id:item.id,chapter:item.chapter,topic:item.topic,type:item.format,prompt:item.restoredPrompt||item.prompt,choices:item.choices,
  answer:typeof item.answer==='boolean'?Number(!item.answer):item.answer,explanation:item.explanation,
  reference:reference(item),concept:`quiz-${item.chapter}-${item.topic.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
  origin:'quiz',quizSource:{file:item.file,question:item.number,chapter:item.chapter,format:item.format,wording:item.restoration?'formula-transcribed':'original',originalPrompt:item.prompt},
- slideEvidence:item.slideEvidence,whyNot:{},whyNotCheck:[],
+ slideEvidence:item.slideEvidence ?? [],whyNot:{},whyNotCheck:[],
 }));
-const quizRecall=quizCatalog.filter(item=>item.status==='slide-supported'&&['written','fill-in'].includes(item.format)).map(item=>({...item,reference:reference(item)}));
+const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&['written','fill-in'].includes(item.format)).map(item=>({...item,reference:reference(item)}));
 
-return {quizSources,quizCatalog,quizQuestions,quizRecall};
+return {quizSources,quizCatalog,quizChapterNumbers,isSupportedQuizItem,quizQuestions,quizRecall};
 })();
 __modules["src/views/components.js"] = (() => {
 const { finalExamDate } = __modules["src/data/chapters.js"];
@@ -10033,18 +10164,19 @@ return {examWords,escape,action,address,plural,icon,mark,bar,summary,ring,legend
 })();
 __modules["src/views/quizzes.js"] = (() => {
 const { action, escape } = __modules["src/views/components.js"];
+const { isSupportedQuizItem, quizChapterNumbers } = __modules["src/data/quiz-bank.js"];
 function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const scoped=items=>items.filter(q=>!chapter||q.chapter===chapter);
- const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>q.status!=='slide-supported');
+ const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>!isSupportedQuizItem(q));
  const correct=pool.filter(q=>progress.latest[q.id]?.correct).length,misses=pool.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct).length;
  const active=progress.active?.items.every(i=>questions.some(q=>q.id===i.id));
- return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–11</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Original questions and choices, with independently checked slide matches.</p></div>${action('Back to studying','extra','outline')}</header>
-   <p class="muted small">Copied score labels do not identify every answer key. “Slide checked” means the tested answer or concept is supported by the cited slides; it does not mean an official key was visible. Historical wording and typos are retained. Two missing formula images were transcribed from the original quiz PDF, with units clarified.</p>
-   <div class="actions quiz-scopes" role="group" aria-label="Quiz chapter">${[0,8,9,10,11].map(n=>action(n?`Chapter ${n}`:'All four','quiz-scope',n===chapter?'outline':'ghost',n,`aria-pressed="${n===chapter}"`)).join('')}</div>
-   <section class="card quiz-panel"><p class="eyebrow">Slide checked · original True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
+ return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–12</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Original questions and choices, with independently checked study answers.</p></div>${action('Back to studying','extra','outline')}</header>
+   <p class="muted small">Copied score labels do not identify every answer key. “Slide checked” means the tested answer or concept is supported by the cited slides; it does not mean an official key was visible. Chapter 12 uses networking references and independently written answers. The professor’s key was not supplied. Historical wording and typos are retained. Two missing formula images were transcribed from the original quiz PDF, with units clarified.</p>
+   <div class="actions quiz-scopes" role="group" aria-label="Quiz chapter">${[0,...quizChapterNumbers].map(n=>action(n?`Chapter ${n}`:'All chapters','quiz-scope',n===chapter?'outline':'ghost',n,`aria-pressed="${n===chapter}"`)).join('')}</div>
+   <section class="card quiz-panel"><p class="eyebrow">Original True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
      <div class="actions">${active?action('Resume quiz session','resume','primary'):action('Practice quiz questions','quiz-practice','primary')}${active?action('New quiz practice','quiz-practice','outline'):''}${action('Quiz mock','quiz-mock','outline')}${misses?action('Review quiz misses','quiz-missed','outline'):''}</div><p class="muted small">Uses your practice/mock lengths from Settings, capped to this pool. A mixed mock defaults to 20. Every scored question in this mode comes from these quiz exports.</p>
    </section>
-   <section class="card quiz-panel"><h2>${cards.length} original fill-in and written prompts</h2><p class="muted">Recall an answer, then reveal a slide-supported model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
+   <section class="card quiz-panel"><h2>${cards.length} original fill-in and written prompts</h2><p class="muted">Recall an answer, then reveal a model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
    <details class="card quiz-panel"><summary>${held.length} items held for source review</summary><p class="muted small">Excluded from practice and mocks until the wording, key, missing formula, or slide evidence is resolved.</p><ol class="plain quiz-holds">${held.map(q=>`<li><strong>Chapter ${q.chapter} · Quiz question ${q.number}</strong><p>${escape(q.prompt)}</p><p class="muted small">${escape(q.reason)}</p></li>`).join('')}</ol></details>
    <p class="muted small">Chapter 7 has no quiz export in this bank yet. Normal study sessions already favor these past quiz questions and include extra practice for coverage. Original questions are practice evidence, not a guarantee of final-exam coverage.</p>
  </div>`;
@@ -10054,7 +10186,7 @@ function renderQuizRecall(item,position,total,{open=false,draft=''}={}) {
    <section class="card quiz-panel"><p class="quiz-recall-prompt">${escape(item.prompt)}</p><label for="quiz-recall-draft" class="muted small">Your recall (optional; not graded)<textarea id="quiz-recall-draft" rows="4" maxlength="4000">${escape(draft)}</textarea></label>
      ${open?`<div class="quiz-model"><h2>Model response</h2><p>${escape(item.answer)}</p><p class="muted">${escape(item.explanation)}</p><p class="mono muted small">${escape(item.reference)}</p></div>`:action('Reveal model response','quiz-reveal','primary')}
    </section><div class="actions">${position?action('Previous','quiz-card','outline',-1):''}${position<total-1?action('Next prompt','quiz-card',open?'primary':'outline',1):action('Back to quiz bank','quizzes',open?'primary':'outline')}</div>
-   <p class="muted small">Model responses are independently written from slide evidence. Pending grades or copied student submissions are not treated as official model answers. Your original scored session, if any, stays saved.</p></div>`;
+   <p class="muted small">Model responses are independently written using course or networking references. Pending grades or copied student submissions are not treated as official model answers. Your original scored session, if any, stays saved.</p></div>`;
 }
 
 return {renderQuizzes,renderQuizRecall};
@@ -10365,7 +10497,7 @@ const { examWords, escape, action, icon, mark, themeSwitch } = __modules["src/vi
 function renderShell(active, content, { reviewCount = 0 } = {}) {
   const item = (key, label, act, iconName, extra = '') => `<li><button type="button" class="nav-item${active === key ? ' is-active' : ''}" data-action="${act}"${active === key ? ' aria-current="page"' : ''}>${icon(iconName, 22)}<span class="nav-label">${label}</span>${extra}</button></li>`;
   const badge = reviewCount ? `<span class="badge mono"><span class="visually-hidden">, </span>${reviewCount}<span class="visually-hidden"> to review</span></span>` : '';
-  return `<div class="shell"><header class="topbar"><div class="topbar-inner"><span class="brand">${mark(26)}<span class="brand-text"><strong>Final review</strong><small class="mono">CIS 4100 · Ch 7–11</small></span></span>
+  return `<div class="shell"><header class="topbar"><div class="topbar-inner"><span class="brand">${mark(26)}<span class="brand-text"><strong>Final review</strong><small class="mono">CIS 4100 · Ch 7–12</small></span></span>
     <nav class="tabs" aria-label="Main"><ul class="nav-list">${item('today', 'Today', 'library', 'today')}${item('chapters', 'Chapters', 'chapters', 'chapters')}${item('progress', 'Progress', 'progress', 'history')}${item('review', 'Review', 'review-list', 'review', badge)}${item('settings', 'Settings', 'settings', 'settings')}</ul></nav></div></header>
     <div class="content">${content}</div></div>`;
 }
@@ -10376,7 +10508,7 @@ function renderStart(progress = {}, chapters = [], questions = [], { theme = 'sy
   const covered = chapters.length ? `<section class="card covered" aria-labelledby="covered-title"><div class="covered-head"><h2 id="covered-title">What’s covered</h2><span class="mono muted small">${questions.length} questions</span></div>
       <ol class="plain covered-list">${chapters.map((c, i) => `<li style="--i:${i}"><span class="mono covered-num" aria-hidden="true">${String(c.number).padStart(2, '0')}</span><span class="covered-text"><strong><span class="visually-hidden">Chapter ${c.number}: </span>${escape(c.title)}</strong><span class="muted small">${escape(c.subtitle || '')}</span></span><span class="mono muted small covered-count">${questions.filter(q => q.chapter === c.number).length}</span></li>`).join('')}</ol></section>` : '';
   return `<section class="welcome"><header class="welcome-top"><span class="brand">${mark()}<strong>Final review</strong></span>${themeSwitch(theme)}</header>
-    <div class="welcome-body"><div class="invite"><h1 tabindex="-1">Ready for your final?</h1><p class="lede">CIS 4100 · Chapters 7–11 · Final on ${escape(examWords({ month: 'long', day: 'numeric' }))}</p>
+    <div class="welcome-body"><div class="invite"><h1 tabindex="-1">Ready for your final?</h1><p class="lede">CIS 4100 · Chapters 7–12 · Final on ${escape(examWords({ month: 'long', day: 'numeric' }))}</p>
       <div class="actions">${action(resume ? 'Resume session' : 'Start studying', resume ? 'resume' : 'library', 'primary large')}${resume ? action('Open Today', 'library', 'link') : ''}</div></div>
       ${covered}</div></section>`;
 }
@@ -10384,7 +10516,10 @@ function renderStart(progress = {}, chapters = [], questions = [], { theme = 'sy
 return {renderShell,renderStart};
 })();
 __modules["src/logic/finals.js"] = (() => {
-const isFinals = q => q && q.chapter >= 7 && q.chapter <= 11;
+const { chapters } = __modules["src/data/chapters.js"];
+
+const finalsChapterNumbers = new Set(chapters.map(chapter => chapter.number));
+const isFinals = q => q && finalsChapterNumbers.has(q.chapter);
 function isFinalsSession(session, bank) {
   return !!session?.items?.length && session.items.every(item => isFinals(bank.get(item.id)));
 }
@@ -10461,7 +10596,10 @@ function chapterCards(chapters, questions, progress) {
     const topics = [...Map.groupBy(pool, q => q.topic)].map(([topic, items]) => ({ topic, ...counts(items, progress) }));
     const weakest = topics.filter(t => t.review).sort((a, b) => b.review - a.review || a.readiness - b.readiness)[0];
     const next = topics.filter(t => t.unseen).sort((a, b) => b.unseen - a.unseen)[0];
-    const note = weakest ? `Weakest topic: ${weakest.topic}` : c.correct + c.review === 0 ? `Start with ${topics[0].topic}` : next ? `Next up: ${next.topic}` : 'Every question answered correctly';
+    const note = !topics.length ? 'No practice questions'
+      : weakest ? `Weakest topic: ${weakest.topic}`
+      : !c.correct ? `Start with ${topics[0].topic}`
+      : next ? `Next up: ${next.topic}` : 'Every question answered correctly';
     return { ...ch, ...c, topics, note };
   });
 }
@@ -10481,7 +10619,7 @@ function todayPlan(chapters, questions, progress, size = 10) {
   else if (review.length && fresh) title = `Fix ${review.length} ${review.length === 1 ? 'miss' : 'misses'}, then ${fresh} new questions`;
   else if (review.length) title = `Fix your ${review.length} oldest ${review.length === 1 ? 'miss' : 'misses'}`;
   else if (focus) title = `${fresh} new questions from ${focus.title}`;
-  else if (fresh) title = `Start with ${fresh} questions across all five chapters`;
+  else if (fresh) title = `Start with ${fresh} questions across the final chapters`;
   else title = 'Everything answered correctly. Keep it fresh with mixed practice';
   return { title, review, unseenPool, fresh, focus, reviewTopics, total: review.length + fresh };
 }
@@ -10565,12 +10703,12 @@ function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.n
       <div class="actions">${action('Resume session', 'resume', 'primary large')}</div></section>`
     : `<section class="card desk-session" aria-labelledby="today-title"><span class="kicker">Your next session · ${plural(plan.total || 10, 'question')} · about ${Math.max(2, Math.round((plan.total || 10) * 1.2))} min</span>
       <h2 id="today-title">${escape(plan.title)}</h2>
-      <p class="desk-detail">${plan.review.length ? `<span class="review-text strong">${plan.review.length} to review</span> from ${escape(plan.reviewTopics.slice(0, 3).join(', '))}` : ''}${plan.review.length && plan.fresh ? ' · ' : ''}${plan.fresh ? `<span class="accent-text strong">${plan.fresh} new</span> ${plan.focus ? `from Chapter ${plan.focus.number}` : 'across all five chapters'}` : ''}${!plan.total ? 'Every question answered correctly. Keep it fresh with a mix.' : ''}</p>
+      <p class="desk-detail">${plan.review.length ? `<span class="review-text strong">${plan.review.length} to review</span> from ${escape(plan.reviewTopics.slice(0, 3).join(', '))}` : ''}${plan.review.length && plan.fresh ? ' · ' : ''}${plan.fresh ? `<span class="accent-text strong">${plan.fresh} new</span> ${plan.focus ? `from Chapter ${plan.focus.number}` : 'across the final chapters'}` : ''}${!plan.total ? 'Every question answered correctly. Keep it fresh with a mix.' : ''}</p>
       <div class="actions">${plan.total ? action('Start session', 'today', 'primary large') : action('Mixed practice', 'mixed', 'primary large')}</div></section>`;
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} slide-checked past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+      ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', 20, 'chip-plain', 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -10612,7 +10750,7 @@ const { cellState } = __modules["src/logic/finals.js"];
 const { chapterCards } = __modules["src/logic/dashboard.js"];
 
 function renderChapters(chapters, questions, progress, {quizCount=0}={}) {
-  return `<div class="page"><header class="page-head"><div><p class="eyebrow">Chapters 7–11</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
+  return `<div class="page"><header class="page-head"><div><p class="eyebrow">Chapters 7–12</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
     ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions are included</strong><p class="muted small">Chapter practice favors original quiz questions automatically. Chapter 7 uses extra practice until its quiz is available.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
@@ -10773,7 +10911,7 @@ function renderResults(result, recommendation, label = 'Session complete', { pro
         ${secondary ? `<div class="actions">${secondary}</div>` : ''}`;
     }
   }
-  else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>Try a fresh mix across Chapters 7–11.</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
+  else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>Try a fresh mix across Chapters 7–12.</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
   else next = `<div class="next-text"><h2 id="next-title">Start with a short mix</h2><p>Unanswered questions stay unseen on your map. They do not count as misses.</p></div><div class="actions">${action('Start mixed practice', 'mixed', 'primary large')}</div>`;
   const before = session?.before, touched = progress ? chapters.filter(ch => result.entries.some(e => e.question.chapter === ch.number)) : [];
   const overall = progress ? counts(questions, progress) : null;
@@ -10886,7 +11024,7 @@ const { bindStudyControls } = __modules["src/ui/study-controls.js"];
 const { chapters: finalsChapters, finalExamDate } = __modules["src/data/chapters.js"];
 const { questions: finalsQuestions } = __modules["src/data/questions.js"];
 const { archiveQuestions } = __modules["src/data/archive.js"];
-const { quizCatalog, quizQuestions, quizRecall } = __modules["src/data/quiz-bank.js"];
+const { quizCatalog, quizQuestions, quizRecall, quizChapterNumbers } = __modules["src/data/quiz-bank.js"];
 const { renderQuizzes, renderQuizRecall } = __modules["src/views/quizzes.js"];
 const { createSession, confirmCurrent, setDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat } = __modules["src/logic/session.js"];
 const { dueList, reviewSummary, weakDrillPool, stagesFor } = __modules["src/logic/review.js"];
@@ -10913,8 +11051,8 @@ let lastSavedAt = null, whyOpen = false, toastTimer = null;
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
 const audio = createQuizAudio();
 audio.setEnabled(prefs.sound === true);
-let quizChapter = [8,9,10,11].includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
-const quizChapters = chapters.filter(ch=>ch.number>=8);
+let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
+const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number));
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
 const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
@@ -11161,9 +11299,9 @@ function onAction(action, value, button) {
     case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
-    case 'quiz-scope':quizChapter=[8,9,10,11].includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
-    case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter} · slide checked`:'Original quizzes 8–11 · slide checked'});break;
-    case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock · slide checked'});break;
+    case 'quiz-scope':quizChapter=quizChapterNumbers.includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
+    case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
+    case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
     case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
     case 'quiz-recall':{const item=recallItem();if(!item){say('No recall cards in this chapter.');break;}if(prefs.quizCard?.id!==item.id)prefs.quizCard={id:item.id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
     case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
@@ -11207,7 +11345,7 @@ function onAction(action, value, button) {
     case 'chapter-practice':start(questions.filter(q=>q.chapter===Number(value)),{...options(),label:`Chapter ${value} practice`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice · slide checked':'Mixed practice'});break;}
+    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice':'Mixed practice'});break;}
     case 'mock':start(questions,{...options(true),label:'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;

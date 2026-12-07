@@ -1,4 +1,7 @@
-export const isFinals = q => q && q.chapter >= 7 && q.chapter <= 11;
+import { chapters } from '../data/chapters.js';
+
+const finalsChapterNumbers = new Set(chapters.map(chapter => chapter.number));
+export const isFinals = q => q && finalsChapterNumbers.has(q.chapter);
 export function isFinalsSession(session, bank) {
   return !!session?.items?.length && session.items.every(item => isFinals(bank.get(item.id)));
 }

@@ -335,7 +335,7 @@ test('requested journey: existing midterm data is retained but absent from all f
  const archive=archiveQuestions[0],p=freshProgress(),bank=new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
  p.active=createSession([archive]);setDraft(p.active,archive.answer);confirmCurrent(p.active);finishSession(p,bank);p.active=createSession([archive,questions[0]],{size:2});const original=structuredClone(p.active);
  const h=harness(JSON.stringify({version:2,...p}));assert.ok(h.root.innerHTML.includes('Start studying'));assert.ok(!h.root.innerHTML.includes('Resume session'));assert.deepEqual(h.state().archivedSessions,[original]);assert.equal(h.state().history.length,1);
- h.click('library');assert.ok(!h.root.innerHTML.includes('midterm'));assert.ok(!h.root.innerHTML.includes('Review missed'));h.click('chapters');assert.equal((h.root.innerHTML.match(/data-action="chapter"/g)||[]).length,5);
+ h.click('library');assert.ok(!h.root.innerHTML.includes('midterm'));assert.ok(!h.root.innerHTML.includes('Review missed'));h.click('chapters');assert.equal((h.root.innerHTML.match(/data-action="chapter"/g)||[]).length,6);
  h.click('mixed');assert.ok(h.state().active.items.every(i=>questions.some(q=>q.id===i.id)));assert.deepEqual(h.state().archivedSessions,[original]);
  h.click('exit');h.click('chapter',1);assert.ok(!h.root.innerHTML.includes('CHAPTER 1</p>'));h.click('missed');assert.ok(h.notice.textContent.includes('No questions'));
 });
@@ -390,7 +390,7 @@ test('learner: damaged save is recovered record by record with the original pres
 });
 
 test('original quiz journey: enter source bank, start, check, exit, reload and resume without changing old progress',()=>{
- const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('60 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
+ const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('85 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
  let s=h.state().active;assert.equal(s.items.length,10);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id&&q.chapter===11)));const q=quizQuestions.find(q=>q.id===s.items[0].id);assert.ok(h.root.innerHTML.includes(`Original quiz · Question ${q.quizSource.question}`));h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);assert.ok(!h.state().latest['C7-001']);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
  const re=harness(JSON.stringify(h.state()),{prefs:JSON.parse(h.values.get('smartprep-finals-v1.prefs'))});assert.ok(re.root.innerHTML.includes('Resume session'));re.click('resume');assert.deepEqual(re.state().active.items,h.state().active.items);assert.equal(re.state().active.id,h.state().active.id);
 });
@@ -416,7 +416,40 @@ test('normal study includes past quizzes by default and returns to one study des
   h.click(action,8);const s=h.state().active;
   const originals=s.items.filter(i=>quizQuestions.some(q=>q.id===i.id));
   assert.ok(originals.length>s.items.length/2,action);
-  if(action==='mock')for(let chapter=7;chapter<=11;chapter++)assert.equal(s.items.filter(i=>questions.find(q=>q.id===i.id).chapter===chapter).length,4);
+  if(action==='mock') {
+   for(let chapter=7;chapter<=12;chapter++){
+    const count=s.items.filter(i=>questions.find(q=>q.id===i.id).chapter===chapter).length;
+    assert.ok(count===3||count===4,`Chapter ${chapter}: ${count}`);
+   }
+  }
   h.click('exit');assert.ok(h.root.innerHTML.includes('class="page desk"'));assert.ok(h.root.innerHTML.includes('Resume session'));
  }
+});
+
+test('Chapter 12 practice saves progress and the quiz-bank scope opens its recall cards', () => {
+ const h = harness();
+ h.click('library');
+ h.click('chapters');
+ h.click('chapter', 12);
+ assert.match(h.root.innerHTML, /Networks and data communications/);
+ h.click('chapter-practice', 12);
+ const session = h.state().active;
+ assert.ok(session.items.length > 0 && session.items.every(item => item.id.startsWith('Q12-')));
+ const q = quizQuestions.find(question => question.id === session.items[0].id);
+ h.click('pick', q.answer);
+ h.click('next');
+ assert.equal(h.state().latest[q.id].correct, true);
+
+ const reloaded = harness(h.values.get('smartprep-finals-v1'), { prefs: { quizChapter: 12 } });
+ reloaded.click('resume');
+ assert.equal(reloaded.state().active.id, session.id);
+ reloaded.click('exit');
+ reloaded.click('quizzes');
+ assert.match(reloaded.root.innerHTML, /25 questions ready/);
+ assert.match(reloaded.root.innerHTML, /14 original fill-in and written prompts/);
+ reloaded.click('quiz-recall');
+ assert.match(reloaded.root.innerHTML, /Chapter 12 · Question 14/);
+ reloaded.click('quiz-reveal');
+ assert.match(reloaded.root.innerHTML, /Uniform Resource Locator/);
+ assert.equal(reloaded.state().active.id, session.id);
 });

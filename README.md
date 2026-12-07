@@ -1,6 +1,6 @@
 # CIS 4100 Finals · Load what you know
 
-A focused study site for Computer Organization Chapters 7–11. Open [offline/SmartPrep.html](offline/SmartPrep.html) in Chrome or Edge, or run `npm run dev` (Node 22+) and open the printed local URL. Nothing needs installing and nothing loads from the network at runtime.
+A focused study site for Computer Organization Chapters 7–12. Open [offline/SmartPrep.html](offline/SmartPrep.html) in Chrome or Edge, or run `npm run dev` (Node 22+) and open the printed local URL. Nothing needs installing and nothing loads from the network at runtime.
 
 
 ## Maintaining the app
@@ -10,7 +10,7 @@ Open the hosted version at the repository's static site root, or run `npm run de
 | To change | Edit |
 | --- | --- |
 | Supplementary questions and choices | `src/data/questions.js` and `src/data/questions-expanded.js`. Existing overrides are in `src/data/question-revisions.js`. |
-| A past quiz answer, explanation, or slide reference | `src/data/quiz-review.js`. Prompts and choices in `src/data/quiz-items.js` are generated from course exports. |
+| A past quiz answer or explanation | `src/data/quiz-review.js` for Chapters 8–11 and `src/data/quiz-chapter-12.js` for Chapter 12. Prompts and choices in `src/data/quiz-items.js` are generated from the earlier course exports. |
 | A supplementary explanation or why a choice is wrong | `src/data/question-revisions.js` and the chapter files in `src/data/rationales/`. |
 | Layout, colors, and type | `styles/app.css` and `styles/tokens.css`. |
 | Quiz and results markup or keyboard and pointer interactions | `src/views/session.js` and `src/ui/study-controls.js`. Other screens live in their corresponding files under `src/views/`. |
@@ -18,19 +18,21 @@ Open the hosted version at the repository's static site root, or run `npm run de
 
 Keep existing question IDs and correct choice indexes stable. Browser progress uses `localStorage` under `smartprep-finals-v1`. Settings can export a backup when moving between browsers, site origins, or the offline file.
 
-## Original quiz bank (Chapters 8–11)
+## Original quiz bank (Chapters 8–12)
 
-Normal Today sessions, chapter practice, mixed practice and mocks now include original quiz questions automatically. Within each chapter, sampling favors three original quiz questions per supplementary question when available. A standard 20-question mock keeps four questions per chapter: 12 past quiz questions and eight supplementary questions, including four for Chapter 7. Short sessions and limited pools can vary. Due reviews retain their learning priority. **Sources & recall** is an optional source audit, original-only practice and written recall area; users do not need to open it for past quiz questions.
+Normal Today sessions, chapter practice, mixed practice and mocks now include original quiz questions automatically. Within each chapter, sampling favors three original quiz questions per supplementary question when available. A standard 20-question mock includes three or four questions from each of the six chapters. Short sessions and limited pools can vary. Due reviews retain their learning priority. **Sources & recall** is an optional source audit, original-only practice and written recall area; users do not need to open it for past quiz questions.
 
 The four supplied text exports contain 142 items: **60 original True/False/MC questions** support scored practice and mocks, **50 original fill-in/written prompts** have ungraded recall cards, and **32 items are held** for missing or conflicting evidence. Each admitted item cites its original quiz number and matching slides. Most copied objective items lost selection markers, so a slide check does not mean an official Canvas key was visible. Two missing formulas were restored from the original Assignment 10 PDF and labeled as transcriptions with units clarified. Historical wording and typos are otherwise retained.
 
-Explicit original-only practice stays in the original-quiz pool. Normal study tracks all 231 scored questions together in the chapter maps, review and progress views. Each question retains its own ID and saved history; existing saves and active sessions are preserved. Recall cards reveal independently written model responses; free text is not automatically graded and does not affect scores. The source-review disclosure explains every held item. Chapter 7 remains available in Extra practice while its quiz source is pending.
+Chapter 12 adds 25 scored questions and 14 ungraded recall prompts from the supplied transcription. The study answers are independently prepared and checked against networking references, including Irv Englander’s *The Architecture of Computer Hardware, Systems Software, and Networking*, 5th ed., chapter 12. A marked Canvas key was not supplied.
 
-See [quiz audit](docs/QUIZ_BANK.md) for all 142 classifications, source matches and remaining gaps. The full suite now has **69 passing automated tests**; these include the actual bundled controller’s quiz practice/mock/resume and recall paths. Live visual browser verification for this addition has not been completed.
+Explicit original-only practice stays in the original-quiz pool. Normal study tracks all 256 scored questions together in the chapter maps, review and progress views. Each question retains its own ID and saved history; existing saves and active sessions are preserved. Recall cards reveal independently written model responses; free text is not automatically graded and does not affect scores. The source-review disclosure explains every held item. Chapter 7 remains available in Extra practice while its quiz source is pending.
+
+See [quiz audit](docs/QUIZ_BANK.md) for classifications, source matches and remaining gaps. The automated suite includes the bundled controller’s quiz practice, mock, resume, and recall paths.
 
 ## The flow
 
-- **Welcome (first visit only).** "Ready for your final?", one line of context (CIS 4100 · Chapters 7–11 · 171 questions), Start studying, an Add exam date link, and a "What’s covered" card listing each chapter’s main topics and question count. Anyone with finals progress opens straight on Today.
+- **Welcome (first visit only).** "Ready for your final?", one line of context (CIS 4100 · Chapters 7–12 · 256 questions), Start studying, an Add exam date link, and a "What’s covered" card listing each chapter’s main topics and question count. Anyone with finals progress opens straight on Today.
 - **Today (study desk).** The next session on the left: **Today’s session** is built for you (your 4 oldest misses, then unseen questions from the started chapter with the most left) with one Start button, and three tiles under it: Review misses, Pick a chapter, Mock test. On the right, **This week**: seven day dots and your streak, readiness with "+N correct this week", and the exam countdown. Nothing shows a zero just to fill space.
 - **Progress.** Every number in one place: readiness ring, first-try accuracy, streak, exam countdown, answered count, readiness by chapter, and recent sessions (with a link to full history).
 - **Review.** All current misses grouped by chapter with one-tap Retry, **Review all**, and flagged questions.

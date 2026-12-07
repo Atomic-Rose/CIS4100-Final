@@ -16,7 +16,10 @@ export function chapterCards(chapters, questions, progress) {
     const topics = [...Map.groupBy(pool, q => q.topic)].map(([topic, items]) => ({ topic, ...counts(items, progress) }));
     const weakest = topics.filter(t => t.review).sort((a, b) => b.review - a.review || a.readiness - b.readiness)[0];
     const next = topics.filter(t => t.unseen).sort((a, b) => b.unseen - a.unseen)[0];
-    const note = weakest ? `Weakest topic: ${weakest.topic}` : c.correct + c.review === 0 ? `Start with ${topics[0].topic}` : next ? `Next up: ${next.topic}` : 'Every question answered correctly';
+    const note = !topics.length ? 'No practice questions'
+      : weakest ? `Weakest topic: ${weakest.topic}`
+      : !c.correct ? `Start with ${topics[0].topic}`
+      : next ? `Next up: ${next.topic}` : 'Every question answered correctly';
     return { ...ch, ...c, topics, note };
   });
 }
@@ -36,7 +39,7 @@ export function todayPlan(chapters, questions, progress, size = 10) {
   else if (review.length && fresh) title = `Fix ${review.length} ${review.length === 1 ? 'miss' : 'misses'}, then ${fresh} new questions`;
   else if (review.length) title = `Fix your ${review.length} oldest ${review.length === 1 ? 'miss' : 'misses'}`;
   else if (focus) title = `${fresh} new questions from ${focus.title}`;
-  else if (fresh) title = `Start with ${fresh} questions across all five chapters`;
+  else if (fresh) title = `Start with ${fresh} questions across the final chapters`;
   else title = 'Everything answered correctly. Keep it fresh with mixed practice';
   return { title, review, unseenPool, fresh, focus, reviewTopics, total: review.length + fresh };
 }
