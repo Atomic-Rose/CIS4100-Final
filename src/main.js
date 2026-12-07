@@ -10,7 +10,7 @@ import { dueList, reviewSummary, weakDrillPool, stagesFor } from './logic/review
 import { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
 import { renderStart, renderShell } from './views/shell.js';
 import { renderLibrary, renderHistory, renderProgress } from './views/dashboard.js';
-import { renderChapters, renderChapter, renderChapterKey } from './views/chapters.js';
+import { renderChapters, renderChapter, renderChapterKey, chapterStudyCards, renderFlashcards } from './views/chapters.js';
 import { renderQuiz, renderResults } from './views/session.js';
 import { renderReview, renderMissSheet } from './views/review.js';
 import { renderSettings } from './views/settings.js';
@@ -21,6 +21,7 @@ const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
+let flashRound;
 let progress = loaded.progress, screen = 'start', currentChapter = 7, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
@@ -112,7 +113,8 @@ dialog.addEventListener('close',()=>{
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
 const scoreOf = session => score(session, bank).correct;
-const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', 'chapter-key':'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
+const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', 'chapter-key':'chapters', flashcards:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
+const chapterRecall = () => quizRecall.filter(q => q.chapter === currentChapter);
 function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
@@ -122,11 +124,12 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length}));
   if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size}));
+  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
-    root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),quizRecall.filter(q=>q.chapter===currentChapter)));
+    root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),chapterRecall()));
   }
+  if(screen==='flashcards') root.innerHTML=wrap(renderFlashcards(chapters.find(c=>c.number===currentChapter),flashRound));
   if(screen==='history') root.innerHTML=wrap(renderHistory(scoped, scoreOf));
   if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs,scoreOf}));
   if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt()}));
@@ -151,6 +154,15 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
+function moveFlashcard(offset) {
+  if (screen !== 'flashcards') return;
+  const index = flashRound.index + offset;
+  if (index < 0 || index > flashRound.cards.length || !flashRound.cards[flashRound.index]) return;
+  flashRound.index = index;
+  flashRound.revealed = false;
+  if (flashRound.cards[index]) render('#flashcard-prompt');
+  else show('flashcards');
+}
 function options(mock=false) {
   const length=root.querySelector(mock?'#mock-length':'#length')?.value ?? (mock?prefs.mockLength:prefs.length);
   return {size:length==='all'?questions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
@@ -299,6 +311,39 @@ function onAction(action, value, button) {
     case 'chapter-key':
       if (s?.mock) say('Submit or end your mock before opening a chapter answer key.');
       else show('chapter-key');
+      break;
+    case 'chapter-flashcards': {
+      if (s?.mock) {
+        say('Submit or end your mock before opening flashcards.');
+        break;
+      }
+      const cards = chapterStudyCards(questions.filter(q=>q.chapter===currentChapter),chapterRecall());
+      flashRound = { cards, index:0, revealed:false, marked:new Set(), review:false };
+      show('flashcards');
+      break;
+    }
+    case 'flash-reveal':
+      if (screen==='flashcards' && flashRound.cards[flashRound.index]) {
+        flashRound.revealed = true;
+        render('#flashcard-answer');
+      }
+      break;
+    case 'flash-rate':
+      if (screen==='flashcards' && flashRound.revealed && ['got-it','review'].includes(value)) {
+        if (value==='review') flashRound.marked.add(flashRound.index);
+        else flashRound.marked.delete(flashRound.index);
+        moveFlashcard(1);
+      }
+      break;
+    case 'flash-move':
+      if (value==='-1' || value==='1') moveFlashcard(Number(value));
+      break;
+    case 'flash-review':
+      if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
+        const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
+        flashRound = { cards, index:0, revealed:false, marked:new Set(), review:true };
+        show('flashcards');
+      }
       break;
     case 'history-list':show('history');break;
     case 'progress':show('progress');break;

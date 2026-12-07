@@ -186,6 +186,63 @@ body[data-screen="quiz"] #notice{bottom:auto;top:72px}
 .chapter-key-entry h3{font-size:1rem}
 .chapter-key-entry h3,.chapter-key-entry p{white-space:pre-line}
 .chapter-key-entry p{margin-top:8px}
+.flashcards{max-width:720px}
+.flashcards .page-head h1{margin-bottom:6px}
+.flashcard-deck{display:grid;min-width:0;gap:18px}
+.flashcard-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.flashcard-position{text-align:center;font-variant-numeric:tabular-nums}
+.flashcard-nav .flashcard-arrow{width:44px;padding:0}
+.flashcard-prev .icon{transform:rotate(180deg)}
+.flashcard-progress{width:100%;height:6px;appearance:none;border:0;border-radius:999px;background:var(--track);accent-color:var(--accent)}
+.flashcard-progress::-webkit-progress-bar{background:var(--track);border-radius:999px}
+.flashcard-progress::-webkit-progress-value{background:var(--accent);border-radius:999px}
+.flashcard-progress::-moz-progress-bar{background:var(--accent);border-radius:999px}
+.flashcard-scene{perspective:1500px}
+.flashcard{display:grid;min-width:0;transform-style:preserve-3d}
+.flashcard.is-revealed{transform:rotateY(180deg);animation:flashcard-flip .42s cubic-bezier(.3,.65,.3,1) both}
+.flashcard-face{
+  grid-area:1/1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:12px;
+  min-width:0;
+  min-height:clamp(224px,38vw,310px);
+  padding:clamp(20px,5vw,44px);
+  border:1px solid var(--border);
+  border-top:4px solid var(--accent);
+  border-radius:var(--radius);
+  background:var(--surface);
+  box-shadow:0 6px 0 -2px var(--border),var(--shadow);
+  backface-visibility:hidden;
+  overflow-wrap:anywhere;
+}
+.flashcard-face .eyebrow{color:var(--accent-text)}
+.flashcard-front{background:linear-gradient(155deg,var(--accent-soft),var(--surface) 55%)}
+.flashcard-front h2,.flashcard-answer-text{font-size:clamp(1.25rem,3.5vw,1.75rem);font-weight:650;line-height:1.3;white-space:pre-line}
+.flashcard-back{transform:rotateY(180deg);background:radial-gradient(ellipse at top left,var(--accent-soft),transparent 65%),var(--surface)}
+.flashcard-answer-text{font-size:clamp(1.55rem,4.5vw,2.5rem);font-weight:700;line-height:1.15}
+.flashcard-details{border-top:1px solid var(--border);margin-top:4px}
+.flashcard-details summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;color:var(--accent-text);font-size:.875rem;font-weight:650}
+.flashcard-details summary::-webkit-details-marker{display:none}
+.flashcard-details:not([open]) .when-open,.flashcard-details[open] .when-closed{display:none}
+.flashcard-details[open] summary .icon{transform:rotate(180deg)}
+.flashcard-details p+p{margin-top:10px}
+.flashcard-explanation{white-space:pre-line;line-height:1.55}
+.flashcard-actions{justify-content:center;padding-top:6px}
+.flashcard-actions .button{min-height:48px}
+@keyframes flashcard-flip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@media(max-width:520px){
+  .flashcards{gap:14px}
+  .flashcard-deck{gap:12px}
+  .flashcard-face{gap:10px}
+  .flashcard-actions{padding-top:2px}
+  .flashcard-actions .button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .flashcard.is-revealed,.flashcard-back{transform:none}
+  .flashcard.is-revealed .flashcard-front{display:none}
+}
 .hero-text{flex:1 1 420px;display:flex;flex-direction:column;gap:12px}.hero-text h1{font-size:clamp(2rem,4vw,2.75rem);letter-spacing:-.035em}
 .hero-progress{display:flex;flex-direction:column;gap:10px;margin-top:6px;max-width:540px}
 .hero-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
@@ -887,6 +944,11 @@ function bindStudyControls({
         event.repeat || event.target.closest('input,select,textarea,[contenteditable]')) return;
 
     const screen = getScreen();
+    if (screen === 'flashcards' && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      onAction('flash-move', event.key === 'ArrowLeft' ? '-1' : '1');
+      return;
+    }
     if (screen === 'chapter' && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       const current = event.target.closest('[data-nav]');
       if (!current) return;
@@ -10764,7 +10826,7 @@ function renderChapters(chapters, questions, progress, {quizCount=0}={}) {
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-function renderChapter(chapter, questions, progress, { quickSize = 10 } = {}) {
+function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0 } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -10776,6 +10838,7 @@ function renderChapter(chapter, questions, progress, { quickSize = 10 } = {}) {
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
+        ${action(`Flashcards · ${plural(pool.length + recallCount, 'card')}`, 'chapter-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
     <div class="row top">
@@ -10787,11 +10850,15 @@ function renderChapter(chapter, questions, progress, { quickSize = 10 } = {}) {
         <section class="card list-card" aria-labelledby="miss-title"><h2 id="miss-title">To review in this chapter</h2>${misses.length ? `<ul class="plain">${misses.slice(0, 5).map(q => `<li class="miss-item"><span class="miss-text"><span class="mono small review-text">${escape(q.topic)} · ${q.id}</span><span>${escape(q.prompt)}</span></span>${action('Retry', 'retry-one', 'outline', q.id, `aria-label="Retry ${q.id}"`)}</li>`).join('')}</ul>` : '<p class="muted empty">Nothing to review here yet.</p>'}</section></div></div></div>`;
 }
 
-function renderChapterKey(chapter, scored, recall) {
-  const entries = [
+function chapterStudyCards(scored, recall) {
+  return [
     ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
     ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
   ];
+}
+
+function renderChapterKey(chapter, scored, recall) {
+  const entries = chapterStudyCards(scored, recall);
   const topics = Map.groupBy(entries, entry => entry.topic);
   const counts = [plural(scored.length, 'scored question'), recall.length && plural(recall.length, 'ungraded recall prompt')].filter(Boolean);
   return `<div class="page chapter-key">
@@ -10808,12 +10875,51 @@ function renderChapterKey(chapter, scored, recall) {
   </div>`;
 }
 
+function renderFlashcards(chapter, round) {
+  const card = round.cards[round.index];
+  const nextLabel = round.index === round.cards.length - 1 ? 'Finish round' : 'Next card';
+  return `<div class="page flashcards">
+    <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
+      <h1 tabindex="-1">${card ? 'Flashcards' : 'Flashcard round complete'}</h1></div>
+      ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
+    ${card ? `<div class="flashcard-deck">
+      <nav class="flashcard-nav" aria-label="Flashcard navigation">
+        <button class="button outline flashcard-arrow flashcard-prev" type="button" data-action="flash-move" data-value="-1" aria-label="Previous card" title="Previous card" aria-keyshortcuts="ArrowLeft"${round.index===0 ? ' disabled' : ''}>${icon('arrow', 20)}</button>
+        <p class="flashcard-position muted small">${round.review ? 'Review round' : 'First pass'} · ${round.index + 1} of ${round.cards.length}</p>
+        <button class="button outline flashcard-arrow" type="button" data-action="flash-move" data-value="1" aria-label="${nextLabel}" title="${nextLabel}" aria-keyshortcuts="ArrowRight">${icon('arrow', 20)}</button>
+      </nav>
+      <progress class="flashcard-progress" value="${round.index + 1}" max="${round.cards.length}" aria-label="Flashcard position"></progress>
+      <div class="flashcard-scene">
+        <div class="flashcard${round.revealed ? ' is-revealed' : ''}">
+          <section class="flashcard-face flashcard-front" aria-labelledby="flashcard-prompt"${round.revealed ? ' inert aria-hidden="true"' : ''}>
+            <p class="eyebrow">${escape(card.topic)} · Ungraded</p>
+            <h2 id="flashcard-prompt" tabindex="-1">${escape(card.prompt)}</h2>
+          </section>
+          ${round.revealed ? `<section class="flashcard-face flashcard-back" aria-labelledby="flashcard-answer">
+            <p class="eyebrow">${escape(card.answerLabel)}</p>
+            <h2 id="flashcard-answer" class="flashcard-answer-text" tabindex="-1">${escape(card.answerText)}</h2>
+            <details class="flashcard-details">
+              <summary><span class="when-closed">Show explanation</span><span class="when-open">Hide explanation</span>${icon('chevron', 16)}</summary>
+              <p class="flashcard-explanation">${escape(card.explanation)}</p>
+              ${card.reference ? `<p class="muted small">${escape(card.reference)}</p>` : ''}
+            </details>
+          </section>` : ''}
+        </div>
+      </div>
+      <div class="actions flashcard-actions">${round.revealed
+        ? action('Got it', 'flash-rate', 'primary', 'got-it') + action('Review again', 'flash-rate', 'outline', 'review')
+        : action('Reveal answer', 'flash-reveal', 'primary')}</div>
+    </div>` : `<p class="muted">${plural(round.cards.length, 'card')} in this round · ${round.marked.size} marked for review</p>
+      ${round.marked.size ? `<div class="actions">${action(`Review ${plural(round.marked.size, 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}`}
+  </div>`;
+}
+
 function chapterCard(c) {
   return `<li><button type="button" class="card chapter-card" data-action="chapter" data-value="${c.number}"><span class="card-top"><span class="mono eyebrow" data-num="${String(c.number).padStart(2, '0')}">Chapter ${c.number}</span><span class="pct">${c.readiness}%</span></span>
     <strong class="card-title">${escape(c.title)}</strong>${bar(c)}<span class="muted small">${summary(c)}</span><span class="small card-note">${escape(c.note)}</span></button></li>`;
 }
 
-return {renderChapters,renderChapter,renderChapterKey};
+return {renderChapters,renderChapter,chapterStudyCards,renderChapterKey,renderFlashcards};
 })();
 __modules["src/views/session.js"] = (() => {
 const { escape, action, plural, icon, mark, bar, ring, address } = __modules["src/views/components.js"];
@@ -11071,7 +11177,7 @@ const { dueList, reviewSummary, weakDrillPool, stagesFor } = __modules["src/logi
 const { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } = __modules["src/logic/storage.js"];
 const { renderStart, renderShell } = __modules["src/views/shell.js"];
 const { renderLibrary, renderHistory, renderProgress } = __modules["src/views/dashboard.js"];
-const { renderChapters, renderChapter, renderChapterKey } = __modules["src/views/chapters.js"];
+const { renderChapters, renderChapter, renderChapterKey, chapterStudyCards, renderFlashcards } = __modules["src/views/chapters.js"];
 const { renderQuiz, renderResults } = __modules["src/views/session.js"];
 const { renderReview, renderMissSheet } = __modules["src/views/review.js"];
 const { renderSettings } = __modules["src/views/settings.js"];
@@ -11082,6 +11188,7 @@ const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
+let flashRound;
 let progress = loaded.progress, screen = 'start', currentChapter = 7, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
@@ -11173,7 +11280,8 @@ dialog.addEventListener('close',()=>{
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
 const scoreOf = session => score(session, bank).correct;
-const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', 'chapter-key':'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
+const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', 'chapter-key':'chapters', flashcards:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
+const chapterRecall = () => quizRecall.filter(q => q.chapter === currentChapter);
 function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
@@ -11183,11 +11291,12 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length}));
   if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size}));
+  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
-    root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),quizRecall.filter(q=>q.chapter===currentChapter)));
+    root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),chapterRecall()));
   }
+  if(screen==='flashcards') root.innerHTML=wrap(renderFlashcards(chapters.find(c=>c.number===currentChapter),flashRound));
   if(screen==='history') root.innerHTML=wrap(renderHistory(scoped, scoreOf));
   if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs,scoreOf}));
   if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt()}));
@@ -11212,6 +11321,15 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
+function moveFlashcard(offset) {
+  if (screen !== 'flashcards') return;
+  const index = flashRound.index + offset;
+  if (index < 0 || index > flashRound.cards.length || !flashRound.cards[flashRound.index]) return;
+  flashRound.index = index;
+  flashRound.revealed = false;
+  if (flashRound.cards[index]) render('#flashcard-prompt');
+  else show('flashcards');
+}
 function options(mock=false) {
   const length=root.querySelector(mock?'#mock-length':'#length')?.value ?? (mock?prefs.mockLength:prefs.length);
   return {size:length==='all'?questions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
@@ -11360,6 +11478,39 @@ function onAction(action, value, button) {
     case 'chapter-key':
       if (s?.mock) say('Submit or end your mock before opening a chapter answer key.');
       else show('chapter-key');
+      break;
+    case 'chapter-flashcards': {
+      if (s?.mock) {
+        say('Submit or end your mock before opening flashcards.');
+        break;
+      }
+      const cards = chapterStudyCards(questions.filter(q=>q.chapter===currentChapter),chapterRecall());
+      flashRound = { cards, index:0, revealed:false, marked:new Set(), review:false };
+      show('flashcards');
+      break;
+    }
+    case 'flash-reveal':
+      if (screen==='flashcards' && flashRound.cards[flashRound.index]) {
+        flashRound.revealed = true;
+        render('#flashcard-answer');
+      }
+      break;
+    case 'flash-rate':
+      if (screen==='flashcards' && flashRound.revealed && ['got-it','review'].includes(value)) {
+        if (value==='review') flashRound.marked.add(flashRound.index);
+        else flashRound.marked.delete(flashRound.index);
+        moveFlashcard(1);
+      }
+      break;
+    case 'flash-move':
+      if (value==='-1' || value==='1') moveFlashcard(Number(value));
+      break;
+    case 'flash-review':
+      if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
+        const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
+        flashRound = { cards, index:0, revealed:false, marked:new Set(), review:true };
+        show('flashcards');
+      }
       break;
     case 'history-list':show('history');break;
     case 'progress':show('progress');break;

@@ -19,6 +19,11 @@ export function bindStudyControls({
         event.repeat || event.target.closest('input,select,textarea,[contenteditable]')) return;
 
     const screen = getScreen();
+    if (screen === 'flashcards' && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      onAction('flash-move', event.key === 'ArrowLeft' ? '-1' : '1');
+      return;
+    }
     if (screen === 'chapter' && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       const current = event.target.closest('[data-nav]');
       if (!current) return;
