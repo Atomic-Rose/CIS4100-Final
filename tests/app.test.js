@@ -493,3 +493,40 @@ test('Chapter 12 practice saves progress and the quiz-bank scope opens its recal
  assert.match(reloaded.root.innerHTML, /Uniform Resource Locator/);
  assert.equal(reloaded.state().active.id, session.id);
 });
+
+test('chapter practice all ignores the length setting and the key preserves saved practice', () => {
+ const app = harness();
+ app.click('library');
+ app.click('chapter', 12);
+ assert.match(app.root.innerHTML, /Quick practice · 10 questions/);
+ assert.match(app.root.innerHTML, /Practice all · 25 questions/);
+ app.click('chapter-practice-all', 12);
+ const expected = questions.filter(q => q.chapter === 12).map(q => q.id).sort();
+ assert.deepEqual(app.state().active.items.map(item => item.id).sort(), expected);
+ checkQuizAnswer(app, true);
+ app.click('exit');
+ app.click('chapter', 12);
+ const saved = app.state();
+ app.click('chapter-key', 12);
+ assert.equal((app.root.innerHTML.match(/class="chapter-key-entry"/g) || []).length, 39);
+ assert.equal((app.root.innerHTML.match(/Model response · Ungraded recall/g) || []).length, 14);
+ assert.match(app.root.innerHTML, /Independently checked study answer/);
+ assert.deepEqual(app.state(), saved);
+ app.click('chapter', 12);
+ assert.match(app.root.innerHTML, /Quick practice · 10 questions/);
+
+ const reloaded = harness(JSON.stringify(saved));
+ reloaded.click('resume');
+ assert.deepEqual(reloaded.state().active, saved.active);
+
+ const mock = harness();
+ mock.click('library');
+ mock.click('mock');
+ mock.click('exit');
+ mock.click('chapter', 12);
+ const activeMock = mock.state().active;
+ mock.click('chapter-key', 12);
+ assert.doesNotMatch(mock.root.innerHTML, /class="chapter-key-entry"/);
+ assert.match(mock.notice.textContent, /Submit or end your mock/);
+ assert.deepEqual(mock.state().active, activeMock);
+});

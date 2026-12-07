@@ -110,6 +110,13 @@ body[data-screen="quiz"] #notice{bottom:auto;top:72px}
 /* Chapter */
 .crumbs ol{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:6px;font-size:.9375rem}
 .chapter-hero{padding:34px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:28px;box-shadow:var(--shadow)}
+.chapter-key .page-head h1{margin-bottom:6px}
+.chapter-key-topic{padding:clamp(16px,4vw,28px);min-width:0;overflow-wrap:anywhere}
+.chapter-key-topic h2{font-size:1.25rem}
+.chapter-key-entry{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+.chapter-key-entry h3{font-size:1rem}
+.chapter-key-entry h3,.chapter-key-entry p{white-space:pre-line}
+.chapter-key-entry p{margin-top:8px}
 .hero-text{flex:1 1 420px;display:flex;flex-direction:column;gap:12px}.hero-text h1{font-size:clamp(2rem,4vw,2.75rem);letter-spacing:-.035em}
 .hero-progress{display:flex;flex-direction:column;gap:10px;margin-top:6px;max-width:540px}
 .hero-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
