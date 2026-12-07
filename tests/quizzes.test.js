@@ -94,6 +94,10 @@ test('Chapter 12 admits all 39 supplied items as objective practice or ungraded 
   assert.match(q.reference, /Independently checked study answer/);
  }
  assert.equal(bank.get('Q12-008').choices[bank.get('Q12-008').answer], 'True');
+ assert.equal(bank.get('Q12-006').choices[bank.get('Q12-006').answer], 'True');
+ assert.equal(bank.get('Q12-010').choices[bank.get('Q12-010').answer], 'True');
  assert.equal(bank.get('Q12-032').choices[bank.get('Q12-032').answer], 'Edge router');
+ assert.equal(recall.find(q => q.number === 14).answer, 'Uniform Resource Locator');
+ assert.equal(recall.find(q => q.number === 22).answer, 'International Organization for Standardization');
  assert.match(recall.find(q => q.number === 37).answer, /435/);
 });
