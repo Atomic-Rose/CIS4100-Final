@@ -10,6 +10,7 @@ const questions=[...extraQuestions,...quizQuestions];
 import {archiveQuestions} from '../src/data/archive.js';
 import {createSession,setDraft,confirmCurrent,finishSession} from '../src/logic/session.js';
 import {freshProgress} from '../src/logic/storage.js';
+import {escape} from '../src/views/components.js';
 const html=await readFile(new URL('../offline/SmartPrep.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function harness(saved=null,{blocked=false,prefs=null,AudioContext}={}){
@@ -529,4 +530,46 @@ test('chapter practice all ignores the length setting and the key preserves save
  assert.doesNotMatch(mock.root.innerHTML, /class="chapter-key-entry"/);
  assert.match(mock.notice.textContent, /Submit or end your mock/);
  assert.deepEqual(mock.state().active, activeMock);
+});
+
+test('chapter flashcards hide answers, review only marked cards, and preserve the saved quiz', () => {
+ const app = harness();
+ app.click('library');
+ app.click('chapter', 7);
+ app.click('chapter-practice', 7);
+ checkQuizAnswer(app, true);
+ app.click('exit');
+ const saved = app.state();
+
+ for (const chapter of [7, 12]) {
+  const scored = questions.filter(q => q.chapter === chapter);
+  const recall = quizRecall.filter(q => q.chapter === chapter);
+  const deck = [...scored, ...recall];
+  app.click('chapter', chapter);
+  assert.ok(app.root.innerHTML.includes(`Flashcards · ${deck.length} cards`));
+  app.click('chapter-flashcards');
+  const mark = [0, deck.length - 1];
+  for (const [index, card] of deck.entries()) {
+   assert.match(app.root.innerHTML, new RegExp(`First pass · ${index + 1} of ${deck.length}`));
+   assert.ok(app.root.innerHTML.includes(escape(card.prompt)));
+   assert.doesNotMatch(app.root.innerHTML, /id="flashcard-answer"|data-action="flash-rate"|data-action="pick"/);
+   app.click('flash-reveal');
+   assert.ok(app.root.innerHTML.includes(escape(card.explanation)));
+   if (chapter === 12 && index === 0) assert.match(app.root.innerHTML, /<strong>False<\/strong>/);
+   app.click('flash-rate', mark.includes(index) ? 'review' : 'got-it');
+  }
+  assert.match(app.root.innerHTML, /Flashcard round complete/);
+  app.click('flash-review');
+  for (const [index, originalIndex] of mark.entries()) {
+   assert.match(app.root.innerHTML, new RegExp(`Review round · ${index + 1} of 2`));
+   assert.ok(app.root.innerHTML.includes(escape(deck[originalIndex].prompt)));
+   app.click('flash-reveal');
+   app.click('flash-rate', 'got-it');
+  }
+  assert.doesNotMatch(app.root.innerHTML, /data-action="flash-review"/);
+  assert.deepEqual(app.state(), saved);
+ }
+ const reloaded = harness(JSON.stringify(saved));
+ reloaded.click('resume');
+ assert.deepEqual(reloaded.state().active, saved.active);
 });

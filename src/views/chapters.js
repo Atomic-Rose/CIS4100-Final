@@ -8,7 +8,7 @@ export function renderChapters(chapters, questions, progress, {quizCount=0}={}) 
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-export function renderChapter(chapter, questions, progress, { quickSize = 10 } = {}) {
+export function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0 } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -20,6 +20,7 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10 } =
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
+        ${action(`Flashcards · ${plural(pool.length + recallCount, 'card')}`, 'chapter-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
     <div class="row top">
@@ -31,11 +32,15 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10 } =
         <section class="card list-card" aria-labelledby="miss-title"><h2 id="miss-title">To review in this chapter</h2>${misses.length ? `<ul class="plain">${misses.slice(0, 5).map(q => `<li class="miss-item"><span class="miss-text"><span class="mono small review-text">${escape(q.topic)} · ${q.id}</span><span>${escape(q.prompt)}</span></span>${action('Retry', 'retry-one', 'outline', q.id, `aria-label="Retry ${q.id}"`)}</li>`).join('')}</ul>` : '<p class="muted empty">Nothing to review here yet.</p>'}</section></div></div></div>`;
 }
 
-export function renderChapterKey(chapter, scored, recall) {
-  const entries = [
+export function chapterStudyCards(scored, recall) {
+  return [
     ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
     ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
   ];
+}
+
+export function renderChapterKey(chapter, scored, recall) {
+  const entries = chapterStudyCards(scored, recall);
   const topics = Map.groupBy(entries, entry => entry.topic);
   const counts = [plural(scored.length, 'scored question'), recall.length && plural(recall.length, 'ungraded recall prompt')].filter(Boolean);
   return `<div class="page chapter-key">
@@ -49,6 +54,27 @@ export function renderChapterKey(chapter, scored, recall) {
         <p>${escape(item.explanation)}</p>
         ${item.reference ? `<p class="muted small">${escape(item.reference)}</p>` : ''}
       </li>`).join('')}</ol></section>`).join('')}
+  </div>`;
+}
+
+export function renderFlashcards(chapter, round) {
+  const card = round.cards[round.index];
+  const progress = card
+    ? `${round.review ? 'Review round' : 'First pass'} · ${round.index + 1} of ${round.cards.length}`
+    : `${plural(round.cards.length, 'card')} finished · ${round.marked.length} marked for review`;
+  return `<div class="page flashcards">
+    <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
+      <h1 tabindex="-1">${card ? 'Flashcards' : 'Flashcard round complete'}</h1><p class="muted">${progress}</p></div>
+      ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
+    ${card ? `<section class="card flashcard">
+      <p class="muted small">${escape(card.topic)} · Ungraded</p>
+      <h2 id="flashcard-prompt" tabindex="-1">${escape(card.prompt)}</h2>
+      ${round.revealed ? `<div class="quiz-model" aria-labelledby="flashcard-answer"><h3 id="flashcard-answer" tabindex="-1">${escape(card.answerLabel)}</h3>
+        <p><strong>${escape(card.answerText)}</strong></p><p>${escape(card.explanation)}</p>
+        ${card.reference ? `<p class="muted small">${escape(card.reference)}</p>` : ''}</div>
+        <div class="actions">${action('Got it', 'flash-rate', 'primary', 'got-it')}${action('Review again', 'flash-rate', 'outline', 'review')}</div>`
+        : `<div class="actions">${action('Reveal answer', 'flash-reveal', 'primary')}</div>`}
+    </section>` : round.marked.length ? `<div class="actions">${action(`Review ${plural(round.marked.length, 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}
   </div>`;
 }
 
