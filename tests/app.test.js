@@ -92,7 +92,8 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  app.click('skip');
  app.confirm();
  assert.equal(app.state().latest[missed.id].correct, true);
- assert.match(app.root.innerHTML, /aria-label="0 of 2 correct"/);
+ assert.match(app.root.innerHTML, /class="score-heading">0 of 2 correct</);
+ assert.match(app.root.innerHTML, /class="score-breakdown muted">1 incorrect · 1 skipped</);
  assert.match(app.root.innerHTML, /You corrected 1 answer on retry\./);
  const reviewButton = /class="button primary large review-missed" data-action="retry"[^>]*>Review missed questions</;
  assert.match(app.root.innerHTML, reviewButton);
@@ -102,7 +103,8 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  reloaded.click('history', original.id);
  assert.match(reloaded.root.innerHTML, reviewButton);
  assert.match(reloaded.root.innerHTML, /You corrected 1 answer on retry\./);
- assert.match(reloaded.root.innerHTML, /aria-label="0 of 2 correct"/);
+ assert.match(reloaded.root.innerHTML, /class="score-heading">0 of 2 correct</);
+ assert.match(reloaded.root.innerHTML, /class="score-breakdown muted">1 incorrect · 1 skipped</);
  reloaded.click('retry');
  assert.deepEqual(reloaded.state().active.items.map(item => item.id), [missed.id]);
  assert.deepEqual(reloaded.state().history, app.state().history);
@@ -114,6 +116,36 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  assert.doesNotMatch(reloaded.root.innerHTML, /data-action="retry"/);
  assert.doesNotMatch(reloaded.root.innerHTML, /You corrected|0 fixed/);
  assert.match(reloaded.root.innerHTML, /data-action="mixed"[^>]*>Practice another 10</);
+ assert.match(reloaded.root.innerHTML, /class="score-breakdown muted">All answers correct</);
+});
+
+test('partial results distinguish scored misses, skips, and unanswered questions after reload', () => {
+ const mock = harness();
+ mock.click('library');
+ mock.click('mock');
+ checkQuizAnswer(mock, false);
+ mock.click('submit');
+ mock.confirm();
+ assert.match(mock.root.innerHTML, /class="score-heading">0 of 20 correct</);
+ assert.match(mock.root.innerHTML, /class="score-breakdown muted">1 incorrect · 19 unanswered</);
+
+ const practice = harness();
+ practice.click('library');
+ practice.controls['#length'].value = '3';
+ practice.click('chapter-practice', 7);
+ checkQuizAnswer(practice, true);
+ practice.click('next');
+ practice.click('skip');
+ practice.click('submit');
+ practice.confirm();
+ const summary = /class="score-breakdown muted">1 skipped · 1 unanswered</;
+ assert.match(practice.root.innerHTML, summary);
+ assert.doesNotMatch(practice.root.innerHTML, /All answers correct|data-action="retry"/);
+ const saved = practice.state();
+ const reloaded = harness(JSON.stringify(saved));
+ reloaded.click('history', saved.history[0].id);
+ assert.match(reloaded.root.innerHTML, /class="score-heading">1 of 3 correct</);
+ assert.match(reloaded.root.innerHTML, summary);
 });
 
 const missPrompt = 'Take a moment to read why, then try the next one.';
@@ -317,7 +349,7 @@ test('learner: audit case — one correct answer, end early, empty mock creates 
  const h=harness();h.click('library');h.click('chapter',7);h.click('chapter-practice',7);const s=h.state().active,q=questions.find(q=>q.id===s.items[0].id);
  h.click('pick',q.answer);h.click('next');h.click('next');h.click('mock');h.confirm();h.click('submit');h.confirm();
  const p=h.state();assert.deepEqual(Object.keys(p.latest),[q.id]);assert.deepEqual(Object.keys(p.first),[q.id]);assert.equal(p.latest[q.id].correct,true);assert.equal(p.history.length,2);
- assert.ok(h.root.innerHTML.includes('Nothing was answered'));h.click('library');assert.ok(h.root.innerHTML.includes('· 0 to review ·'));assert.ok(!h.root.innerHTML.includes('data-action="retry-one"'));assert.match(h.root.innerHTML,/class="button primary large" data-action="today"/);
+ assert.match(h.root.innerHTML, /class="score-heading">0 of 20 correct</);assert.match(h.root.innerHTML, /class="score-breakdown muted">20 unanswered</);h.click('library');assert.ok(h.root.innerHTML.includes('· 0 to review ·'));assert.ok(!h.root.innerHTML.includes('data-action="retry-one"'));assert.match(h.root.innerHTML,/class="button primary large" data-action="today"/);
 });
 test('learner: legacy save — unanswered records stop counting, real answers are recovered from history',()=>{
  const dma=questions.filter(q=>q.chapter===9&&q.topic==='DMA'),[a,b]=dma,archive=archiveQuestions[0];
