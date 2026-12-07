@@ -179,6 +179,13 @@ body[data-screen="quiz"] #notice{bottom:auto;top:72px}
 /* Chapter */
 .crumbs ol{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:6px;font-size:.9375rem}
 .chapter-hero{padding:34px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:28px;box-shadow:var(--shadow)}
+.chapter-key .page-head h1{margin-bottom:6px}
+.chapter-key-topic{padding:clamp(16px,4vw,28px);min-width:0;overflow-wrap:anywhere}
+.chapter-key-topic h2{font-size:1.25rem}
+.chapter-key-entry{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+.chapter-key-entry h3{font-size:1rem}
+.chapter-key-entry h3,.chapter-key-entry p{white-space:pre-line}
+.chapter-key-entry p{margin-top:8px}
 .hero-text{flex:1 1 420px;display:flex;flex-direction:column;gap:12px}.hero-text h1{font-size:clamp(2rem,4vw,2.75rem);letter-spacing:-.035em}
 .hero-progress{display:flex;flex-direction:column;gap:10px;margin-top:6px;max-width:540px}
 .hero-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
@@ -10757,7 +10764,7 @@ function renderChapters(chapters, questions, progress, {quizCount=0}={}) {
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-function renderChapter(chapter, questions, progress) {
+function renderChapter(chapter, questions, progress, { quickSize = 10 } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -10767,7 +10774,10 @@ function renderChapter(chapter, questions, progress) {
   return `<div class="page chapter-page"><nav class="crumbs" aria-label="Breadcrumb"><ol><li>${action('Chapters', 'chapters', 'link')}</li><li aria-hidden="true">/</li><li><span aria-current="page">Chapter ${chapter.number}</span></li></ol></nav>
     <header class="card chapter-hero"><div class="hero-text"><p class="eyebrow mono">Chapter ${chapter.number} · ${plural(card.total, 'question')} · ${plural(card.topics.length, 'topic')}</p><h1 tabindex="-1">${escape(chapter.title)}</h1><p class="lede">${escape(chapter.subtitle || '')}</p>
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
-      <div class="actions">${action(`Practice chapter · ${Math.min(10, card.total)}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
+      <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
+        ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
+        ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
+        ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
     <div class="row top">
       <section class="card topics-card" aria-labelledby="topics-title"><div class="block-head pad"><h2 id="topics-title">Topics</h2><span class="muted small">Weakest first</span></div>
         <ul class="plain topics">${topics.map(t => `<li class="topic-row"><span class="topic-main"><strong>${escape(t.topic)}</strong><span class="muted small">${summary(t)}</span></span>${bar(t)}${action(`Practice ${t.total}`, 'topic', 'outline', `${chapter.number}:${t.topic}`, `data-nav aria-label="Practice ${escape(t.topic)}, ${plural(t.total, 'question')}"`)}</li>`).join('')}</ul></section>
@@ -10777,12 +10787,33 @@ function renderChapter(chapter, questions, progress) {
         <section class="card list-card" aria-labelledby="miss-title"><h2 id="miss-title">To review in this chapter</h2>${misses.length ? `<ul class="plain">${misses.slice(0, 5).map(q => `<li class="miss-item"><span class="miss-text"><span class="mono small review-text">${escape(q.topic)} · ${q.id}</span><span>${escape(q.prompt)}</span></span>${action('Retry', 'retry-one', 'outline', q.id, `aria-label="Retry ${q.id}"`)}</li>`).join('')}</ul>` : '<p class="muted empty">Nothing to review here yet.</p>'}</section></div></div></div>`;
 }
 
+function renderChapterKey(chapter, scored, recall) {
+  const entries = [
+    ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
+    ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
+  ];
+  const topics = Map.groupBy(entries, entry => entry.topic);
+  const counts = [plural(scored.length, 'scored question'), recall.length && plural(recall.length, 'ungraded recall prompt')].filter(Boolean);
+  return `<div class="page chapter-key">
+    <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
+      <h1 tabindex="-1">Chapter answer key</h1><p class="muted">${counts.join(' · ')}</p></div>
+      ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
+    ${[...topics].map(([topic, items]) => `<section class="card chapter-key-topic"><h2>${escape(topic)}</h2>
+      <ol class="plain">${items.map(item => `<li class="chapter-key-entry">
+        <h3>${escape(item.prompt)}</h3>
+        <p><strong>${item.answerLabel}</strong> · ${escape(item.answerText)}</p>
+        <p>${escape(item.explanation)}</p>
+        ${item.reference ? `<p class="muted small">${escape(item.reference)}</p>` : ''}
+      </li>`).join('')}</ol></section>`).join('')}
+  </div>`;
+}
+
 function chapterCard(c) {
   return `<li><button type="button" class="card chapter-card" data-action="chapter" data-value="${c.number}"><span class="card-top"><span class="mono eyebrow" data-num="${String(c.number).padStart(2, '0')}">Chapter ${c.number}</span><span class="pct">${c.readiness}%</span></span>
     <strong class="card-title">${escape(c.title)}</strong>${bar(c)}<span class="muted small">${summary(c)}</span><span class="small card-note">${escape(c.note)}</span></button></li>`;
 }
 
-return {renderChapters,renderChapter};
+return {renderChapters,renderChapter,renderChapterKey};
 })();
 __modules["src/views/session.js"] = (() => {
 const { escape, action, plural, icon, mark, bar, ring, address } = __modules["src/views/components.js"];
@@ -11040,7 +11071,7 @@ const { dueList, reviewSummary, weakDrillPool, stagesFor } = __modules["src/logi
 const { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } = __modules["src/logic/storage.js"];
 const { renderStart, renderShell } = __modules["src/views/shell.js"];
 const { renderLibrary, renderHistory, renderProgress } = __modules["src/views/dashboard.js"];
-const { renderChapters, renderChapter } = __modules["src/views/chapters.js"];
+const { renderChapters, renderChapter, renderChapterKey } = __modules["src/views/chapters.js"];
 const { renderQuiz, renderResults } = __modules["src/views/session.js"];
 const { renderReview, renderMissSheet } = __modules["src/views/review.js"];
 const { renderSettings } = __modules["src/views/settings.js"];
@@ -11142,7 +11173,7 @@ dialog.addEventListener('close',()=>{
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
 function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
 const scoreOf = session => score(session, bank).correct;
-const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
+const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', 'chapter-key':'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
 function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
@@ -11152,7 +11183,11 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length}));
   if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped));
+  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size}));
+  if(screen==='chapter-key') {
+    const chapter = chapters.find(c=>c.number===currentChapter);
+    root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),quizRecall.filter(q=>q.chapter===currentChapter)));
+  }
   if(screen==='history') root.innerHTML=wrap(renderHistory(scoped, scoreOf));
   if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs,scoreOf}));
   if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt()}));
@@ -11322,6 +11357,10 @@ function onAction(action, value, button) {
     case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;
     case 'chapter':if(chapters.some(c=>c.number===Number(value))){currentChapter=Number(value);show('chapter');}break;
     case 'chapters':show('chapters');break;
+    case 'chapter-key':
+      if (s?.mock) say('Submit or end your mock before opening a chapter answer key.');
+      else show('chapter-key');
+      break;
     case 'history-list':show('history');break;
     case 'progress':show('progress');break;
     case 'review-list':show('review');break;
@@ -11354,6 +11393,7 @@ function onAction(action, value, button) {
     case 'print-now':window.print?.();break;
     case 'retry-one':{const q=bank.get(value);if(q&&isFinals(q))start([q],{label:`Retry · ${q.topic}`});break;}
     case 'chapter-practice':start(questions.filter(q=>q.chapter===Number(value)),{...options(),label:`Chapter ${value} practice`});break;
+    case 'chapter-practice-all':start(questions.filter(q=>q.chapter===Number(value)),{label:`Chapter ${value} · Practice all`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
     case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice':'Mixed practice'});break;}

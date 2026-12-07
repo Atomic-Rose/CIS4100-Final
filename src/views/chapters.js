@@ -8,7 +8,7 @@ export function renderChapters(chapters, questions, progress, {quizCount=0}={}) 
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-export function renderChapter(chapter, questions, progress) {
+export function renderChapter(chapter, questions, progress, { quickSize = 10 } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -18,7 +18,10 @@ export function renderChapter(chapter, questions, progress) {
   return `<div class="page chapter-page"><nav class="crumbs" aria-label="Breadcrumb"><ol><li>${action('Chapters', 'chapters', 'link')}</li><li aria-hidden="true">/</li><li><span aria-current="page">Chapter ${chapter.number}</span></li></ol></nav>
     <header class="card chapter-hero"><div class="hero-text"><p class="eyebrow mono">Chapter ${chapter.number} · ${plural(card.total, 'question')} · ${plural(card.topics.length, 'topic')}</p><h1 tabindex="-1">${escape(chapter.title)}</h1><p class="lede">${escape(chapter.subtitle || '')}</p>
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
-      <div class="actions">${action(`Practice chapter · ${Math.min(10, card.total)}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
+      <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
+        ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
+        ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
+        ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
     <div class="row top">
       <section class="card topics-card" aria-labelledby="topics-title"><div class="block-head pad"><h2 id="topics-title">Topics</h2><span class="muted small">Weakest first</span></div>
         <ul class="plain topics">${topics.map(t => `<li class="topic-row"><span class="topic-main"><strong>${escape(t.topic)}</strong><span class="muted small">${summary(t)}</span></span>${bar(t)}${action(`Practice ${t.total}`, 'topic', 'outline', `${chapter.number}:${t.topic}`, `data-nav aria-label="Practice ${escape(t.topic)}, ${plural(t.total, 'question')}"`)}</li>`).join('')}</ul></section>
@@ -26,6 +29,27 @@ export function renderChapter(chapter, questions, progress) {
         ${card.topics.map(t => `<div class="map-topic"><span class="mono muted small">${escape(t.topic)}</span><div class="qgrid" role="img" aria-label="${escape(t.topic)}: ${summary(t)}">${pool.filter(q => q.topic === t.topic).map(cell).join('')}</div></div>`).join('')}
         <p class="legend"><span><span class="swatch s-correct"></span>Correct</span><span><span class="swatch s-review"></span>To review</span><span><span class="swatch s-unseen"></span>Unseen</span><span><span class="swatch s-unseen flag-dot"></span>Flagged</span></p></section>
         <section class="card list-card" aria-labelledby="miss-title"><h2 id="miss-title">To review in this chapter</h2>${misses.length ? `<ul class="plain">${misses.slice(0, 5).map(q => `<li class="miss-item"><span class="miss-text"><span class="mono small review-text">${escape(q.topic)} · ${q.id}</span><span>${escape(q.prompt)}</span></span>${action('Retry', 'retry-one', 'outline', q.id, `aria-label="Retry ${q.id}"`)}</li>`).join('')}</ul>` : '<p class="muted empty">Nothing to review here yet.</p>'}</section></div></div></div>`;
+}
+
+export function renderChapterKey(chapter, scored, recall) {
+  const entries = [
+    ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
+    ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
+  ];
+  const topics = Map.groupBy(entries, entry => entry.topic);
+  const counts = [plural(scored.length, 'scored question'), recall.length && plural(recall.length, 'ungraded recall prompt')].filter(Boolean);
+  return `<div class="page chapter-key">
+    <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
+      <h1 tabindex="-1">Chapter answer key</h1><p class="muted">${counts.join(' · ')}</p></div>
+      ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
+    ${[...topics].map(([topic, items]) => `<section class="card chapter-key-topic"><h2>${escape(topic)}</h2>
+      <ol class="plain">${items.map(item => `<li class="chapter-key-entry">
+        <h3>${escape(item.prompt)}</h3>
+        <p><strong>${item.answerLabel}</strong> · ${escape(item.answerText)}</p>
+        <p>${escape(item.explanation)}</p>
+        ${item.reference ? `<p class="muted small">${escape(item.reference)}</p>` : ''}
+      </li>`).join('')}</ol></section>`).join('')}
+  </div>`;
 }
 
 function chapterCard(c) {
