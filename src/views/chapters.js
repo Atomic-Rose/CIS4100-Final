@@ -59,22 +59,40 @@ export function renderChapterKey(chapter, scored, recall) {
 
 export function renderFlashcards(chapter, round) {
   const card = round.cards[round.index];
-  const progress = card
-    ? `${round.review ? 'Review round' : 'First pass'} · ${round.index + 1} of ${round.cards.length}`
-    : `${plural(round.cards.length, 'card')} finished · ${round.marked.length} marked for review`;
+  const nextLabel = round.index === round.cards.length - 1 ? 'Finish round' : 'Next card';
   return `<div class="page flashcards">
     <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
-      <h1 tabindex="-1">${card ? 'Flashcards' : 'Flashcard round complete'}</h1><p class="muted">${progress}</p></div>
+      <h1 tabindex="-1">${card ? 'Flashcards' : 'Flashcard round complete'}</h1></div>
       ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
-    ${card ? `<section class="card flashcard">
-      <p class="muted small">${escape(card.topic)} · Ungraded</p>
-      <h2 id="flashcard-prompt" tabindex="-1">${escape(card.prompt)}</h2>
-      ${round.revealed ? `<div class="quiz-model" aria-labelledby="flashcard-answer"><h3 id="flashcard-answer" tabindex="-1">${escape(card.answerLabel)}</h3>
-        <p><strong>${escape(card.answerText)}</strong></p><p>${escape(card.explanation)}</p>
-        ${card.reference ? `<p class="muted small">${escape(card.reference)}</p>` : ''}</div>
-        <div class="actions">${action('Got it', 'flash-rate', 'primary', 'got-it')}${action('Review again', 'flash-rate', 'outline', 'review')}</div>`
-        : `<div class="actions">${action('Reveal answer', 'flash-reveal', 'primary')}</div>`}
-    </section>` : round.marked.length ? `<div class="actions">${action(`Review ${plural(round.marked.length, 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}
+    ${card ? `<div class="flashcard-deck">
+      <nav class="flashcard-nav" aria-label="Flashcard navigation">
+        <button class="button outline flashcard-arrow flashcard-prev" type="button" data-action="flash-move" data-value="-1" aria-label="Previous card" title="Previous card" aria-keyshortcuts="ArrowLeft"${round.index===0 ? ' disabled' : ''}>${icon('arrow', 20)}</button>
+        <p class="flashcard-position muted small">${round.review ? 'Review round' : 'First pass'} · ${round.index + 1} of ${round.cards.length}</p>
+        <button class="button outline flashcard-arrow" type="button" data-action="flash-move" data-value="1" aria-label="${nextLabel}" title="${nextLabel}" aria-keyshortcuts="ArrowRight">${icon('arrow', 20)}</button>
+      </nav>
+      <progress class="flashcard-progress" value="${round.index + 1}" max="${round.cards.length}" aria-label="Flashcard position"></progress>
+      <div class="flashcard-scene">
+        <div class="flashcard${round.revealed ? ' is-revealed' : ''}">
+          <section class="flashcard-face flashcard-front" aria-labelledby="flashcard-prompt"${round.revealed ? ' inert aria-hidden="true"' : ''}>
+            <p class="eyebrow">${escape(card.topic)} · Ungraded</p>
+            <h2 id="flashcard-prompt" tabindex="-1">${escape(card.prompt)}</h2>
+          </section>
+          ${round.revealed ? `<section class="flashcard-face flashcard-back" aria-labelledby="flashcard-answer">
+            <p class="eyebrow">${escape(card.answerLabel)}</p>
+            <h2 id="flashcard-answer" class="flashcard-answer-text" tabindex="-1">${escape(card.answerText)}</h2>
+            <details class="flashcard-details">
+              <summary><span class="when-closed">Show explanation</span><span class="when-open">Hide explanation</span>${icon('chevron', 16)}</summary>
+              <p class="flashcard-explanation">${escape(card.explanation)}</p>
+              ${card.reference ? `<p class="muted small">${escape(card.reference)}</p>` : ''}
+            </details>
+          </section>` : ''}
+        </div>
+      </div>
+      <div class="actions flashcard-actions">${round.revealed
+        ? action('Got it', 'flash-rate', 'primary', 'got-it') + action('Review again', 'flash-rate', 'outline', 'review')
+        : action('Reveal answer', 'flash-reveal', 'primary')}</div>
+    </div>` : `<p class="muted">${plural(round.cards.length, 'card')} in this round · ${round.marked.size} marked for review</p>
+      ${round.marked.size ? `<div class="actions">${action(`Review ${plural(round.marked.size, 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}`}
   </div>`;
 }
 

@@ -154,6 +154,15 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
+function moveFlashcard(offset) {
+  if (screen !== 'flashcards') return;
+  const index = flashRound.index + offset;
+  if (index < 0 || index > flashRound.cards.length || !flashRound.cards[flashRound.index]) return;
+  flashRound.index = index;
+  flashRound.revealed = false;
+  if (flashRound.cards[index]) render('#flashcard-prompt');
+  else show('flashcards');
+}
 function options(mock=false) {
   const length=root.querySelector(mock?'#mock-length':'#length')?.value ?? (mock?prefs.mockLength:prefs.length);
   return {size:length==='all'?questions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
@@ -309,7 +318,7 @@ function onAction(action, value, button) {
         break;
       }
       const cards = chapterStudyCards(questions.filter(q=>q.chapter===currentChapter),chapterRecall());
-      flashRound = { cards, index:0, revealed:false, marked:[], review:false };
+      flashRound = { cards, index:0, revealed:false, marked:new Set(), review:false };
       show('flashcards');
       break;
     }
@@ -321,16 +330,18 @@ function onAction(action, value, button) {
       break;
     case 'flash-rate':
       if (screen==='flashcards' && flashRound.revealed && ['got-it','review'].includes(value)) {
-        if (value==='review') flashRound.marked.push(flashRound.cards[flashRound.index]);
-        flashRound.index++;
-        flashRound.revealed = false;
-        if (flashRound.cards[flashRound.index]) render('#flashcard-prompt');
-        else show('flashcards');
+        if (value==='review') flashRound.marked.add(flashRound.index);
+        else flashRound.marked.delete(flashRound.index);
+        moveFlashcard(1);
       }
       break;
+    case 'flash-move':
+      if (value==='-1' || value==='1') moveFlashcard(Number(value));
+      break;
     case 'flash-review':
-      if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.length) {
-        flashRound = { cards:flashRound.marked, index:0, revealed:false, marked:[], review:true };
+      if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
+        const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
+        flashRound = { cards, index:0, revealed:false, marked:new Set(), review:true };
         show('flashcards');
       }
       break;

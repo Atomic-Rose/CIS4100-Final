@@ -548,6 +548,10 @@ test('chapter flashcards hide answers, review only marked cards, and preserve th
   app.click('chapter', chapter);
   assert.ok(app.root.innerHTML.includes(`Flashcards · ${deck.length} cards`));
   app.click('chapter-flashcards');
+  app.key('ArrowRight');
+  assert.match(app.root.innerHTML, /First pass · 2 of /);
+  app.click('flash-move', '-1');
+  assert.match(app.root.innerHTML, /First pass · 1 of /);
   const mark = [0, deck.length - 1];
   for (const [index, card] of deck.entries()) {
    assert.match(app.root.innerHTML, new RegExp(`First pass · ${index + 1} of ${deck.length}`));
@@ -555,7 +559,8 @@ test('chapter flashcards hide answers, review only marked cards, and preserve th
    assert.doesNotMatch(app.root.innerHTML, /id="flashcard-answer"|data-action="flash-rate"|data-action="pick"/);
    app.click('flash-reveal');
    assert.ok(app.root.innerHTML.includes(escape(card.explanation)));
-   if (chapter === 12 && index === 0) assert.match(app.root.innerHTML, /<strong>False<\/strong>/);
+   assert.match(app.root.innerHTML, /<details class="flashcard-details">/);
+   if (chapter === 12 && index === 0) assert.match(app.root.innerHTML, /class="flashcard-answer-text" tabindex="-1">False<\/h2>/);
    app.click('flash-rate', mark.includes(index) ? 'review' : 'got-it');
   }
   assert.match(app.root.innerHTML, /Flashcard round complete/);
