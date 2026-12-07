@@ -17,7 +17,7 @@ test('bank integrity: stable IDs, canonical zero, two formats, provenance and ba
  assert.ok(questions.some(q=>q.answer===0));
 });
 test('balanced selection includes all pools without duplicates and handles sparse chapters',()=>{
- for(const n of [1,10,20,40,500]){const sample=balancedSample(questions,n);assert.equal(sample.length,Math.min(n,questions.length));assert.equal(new Set(sample.map(q=>q.id)).size,sample.length);if(n<=40){const counts=chapters.map(c=>sample.filter(q=>q.chapter===c.number).length);assert.ok(Math.max(...counts)-Math.min(...counts)<=1);}}
+ for(const n of [1,10,20,40,500]){const sample=balancedSample(questions,n);assert.equal(sample.length,Math.min(n,questions.length));assert.equal(new Set(sample.map(q=>q.id)).size,sample.length);if(n<=40){const counts=[...new Set(questions.map(q=>q.chapter))].map(chapter=>sample.filter(q=>q.chapter===chapter).length);assert.ok(Math.max(...counts)-Math.min(...counts)<=1);}}
  const sparse=[...questions.filter(q=>q.chapter===7).slice(0,1),...questions.filter(q=>q.chapter===8).slice(0,15)];assert.equal(balancedSample(sparse,20).length,16);
  assert.equal(createSession([],{}),null);
 });

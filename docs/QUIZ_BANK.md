@@ -1,6 +1,6 @@
-# Original quiz bank — December 4, 2026
+# Original quiz bank
 
-142 numbered items were imported from the four user-provided quiz text files. Only original prompts and choices enter the runtime catalog; scores, learner responses, and long answer-key annotations are omitted. Imports trim whitespace; two missing formulas are separately and explicitly restored from the older Assignment 10 PDF, page 6.
+Chapters 8–11 contain 142 numbered items from four text exports. Chapter 12 adds 39 numbered items from a separate quiz transcription. Only original prompts and choices enter the runtime catalog; scores, learner responses, and long answer-key annotations are omitted. Imports trim whitespace; two missing formulas are separately and explicitly restored from the older Assignment 10 PDF, page 6.
 
 ## Inventory
 
@@ -10,11 +10,13 @@
 | 9 | 36 | 16 | 14 | 6 |
 | 10 | 36 | 13 | 15 | 8 |
 | 11 | 35 | 10 | 12 | 13 |
+| 12 | 39 | 25 | 14 | 0 |
 
 ## Meaning of the checks
 
 - **Original quiz match:** chapter/question number, prompt and choices are retained from the supplied text. The import fixture tests these separately from the app’s existing rewritten bank.
 - **Slide checked:** a cited slide passage or inspected diagram/table supports the tested answer or concept. This does not mean every clause appears verbatim on a slide, nor that an official Canvas key was visible.
+- **Chapter 12:** answers are independently prepared and checked against networking references, including Irv Englander’s *The Architecture of Computer Hardware, Systems Software, and Networking*, 5th ed., chapter 12. No marked key was supplied.
 - **Objective keys:** most copied True/False and MC items lose selection markings. “Correct answer”/points do not identify the selected choice. Answers are independently adjudicated from the provided course material.
 - **Recall:** the original fill-in/written prompt is preserved and the model response is independently authored. Pending student work is not promoted to an official key. Self-checks are not automatically graded or added to scored progress.
 - **Held:** ambiguous/conflicting wording or missing support stays outside scored practice and recall. It remains visible in the source-review disclosure.
@@ -27,7 +29,7 @@ The embedded Chapter 9 slide 6 table was inspected: keyboard type Character/data
 
 ## Records
 
-| ID | Format/use | Slide match or hold reason |
+| ID | Format/use | Evidence or hold reason |
 | --- | --- | --- |
 | Q8-001 | true-false / Scored original | Ch 8, slide(s) 3: The architecture-family list explicitly includes IBM mainframes. |
 | Q8-002 | true-false / Scored original | Ch 8, slide(s) 3: The architecture list explicitly includes IBM POWER/PowerPC. |
@@ -171,6 +173,45 @@ The embedded Chapter 9 slide 6 table was inspected: keyboard type Character/data
 | Q11-033 | written / Recall, ungraded | Ch 11, slide(s) 13, 15: The generalized configuration explicitly separates memory and I/O bridges. |
 | Q11-034 | written / Held: missing-slide | USB packet timing is present, but the complete PCIe/USB network-protocol comparison and PCIe switch behavior are not established in the supplied slide text. |
 | Q11-035 | written / Recall, ungraded | Ch 11, slide(s) 15, 16: The interface lists include USB, SCSI and SATA, with Thunderbolt in the I/O hierarchy examples. |
+| Q12-001 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-002 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-003 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-004 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-005 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-006 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-007 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-008 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-009 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-010 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-011 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-012 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-013 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-014 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-015 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-016 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-017 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-018 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-019 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-020 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-021 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-022 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-023 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-024 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-025 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-026 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-027 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-028 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-029 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-030 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-031 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-032 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-033 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-034 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-035 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
+| Q12-036 | written / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-037 | written / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-038 | written / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-039 | written / Recall, ungraded | Independently checked study answer. No marked key supplied. |
 
 ## Source fingerprints
 
