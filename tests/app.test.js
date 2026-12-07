@@ -119,6 +119,46 @@ test('reopened results prioritize the scored miss even after a correct unscored 
  assert.match(reloaded.root.innerHTML, /class="score-breakdown muted">All answers correct</);
 });
 
+test('results return to Today, the quiz bank, or the list that opened them', () => {
+ const app = harness();
+ app.click('library');
+ app.click('mock');
+ checkQuizAnswer(app, false);
+ app.click('submit');
+ app.confirm();
+ const regular = app.state();
+ assert.match(app.root.innerHTML, /<header class="results-header">.*data-action="library"[^>]*>Back to Today</);
+ assert.match(app.root.innerHTML, /data-action="retry"[^>]*>Review missed questions</);
+ app.click('library');
+ assert.deepEqual(app.state(), regular);
+
+ app.click('quizzes');
+ app.click('quiz-scope', 12);
+ app.click('quiz-practice');
+ checkQuizAnswer(app, true);
+ app.click('submit');
+ app.confirm();
+ const completed = app.state();
+ const originalQuizId = completed.history.at(-1).id;
+ assert.match(app.root.innerHTML, /<header class="results-header">.*data-action="quizzes"[^>]*>Back to quiz bank</);
+ app.click('quizzes');
+ assert.match(app.root.innerHTML, /25 questions ready to practice/);
+ assert.deepEqual(app.state(), completed);
+
+ const reloaded = harness(JSON.stringify(completed));
+ reloaded.click('progress');
+ reloaded.click('history', originalQuizId);
+ assert.match(reloaded.root.innerHTML, /<header class="results-header">.*data-action="progress"[^>]*>Back to Progress</);
+ reloaded.click('progress');
+ assert.match(reloaded.root.innerHTML, /Recent sessions/);
+ reloaded.click('history-list');
+ reloaded.click('history', originalQuizId);
+ assert.match(reloaded.root.innerHTML, /<header class="results-header">.*data-action="history-list"[^>]*>Back to History</);
+ reloaded.click('history-list');
+ assert.match(reloaded.root.innerHTML, /<h1 tabindex="-1">History<\/h1>/);
+ assert.deepEqual(reloaded.state(), completed);
+});
+
 test('partial results distinguish scored misses, skips, and unanswered questions after reload', () => {
  const mock = harness();
  mock.click('library');
