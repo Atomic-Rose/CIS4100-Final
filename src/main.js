@@ -21,7 +21,7 @@ const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank);
-let progress = loaded.progress, screen = 'start', currentChapter = 7, result, recommendation, resultLabel, resultSession, pending, originFocus, lastQuestionKey = '';
+let progress = loaded.progress, screen = 'start', currentChapter = 7, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
 const prefsKey = `${key}.prefs`;
@@ -137,7 +137,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
-    const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession});
+    const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession,backAction:resultBackAction});
     root.innerHTML=quiz?html:wrap(html);
   }
   if(focus==='feedback') { root.querySelector('.feedback')?.focus({preventScroll:true}); }
@@ -165,9 +165,11 @@ function start(pool, settings={}) {
   if(progress.active) ask('End this session and start another?','The current session will be saved in history. Questions you did not answer stay unseen on your map; they are not counted as misses.','End & start',()=>{finishSession(progress,bank,'ended early');begin();});
   else begin();
 }
-function showResult(sc,label,session) {
+function showResult(sc,label,session,backAction) {
   result=sc; resultLabel=label; resultSession=session;
-  recommendation=recommend(result.entries,result.entries.every(e=>e.question.origin==='quiz')?quizQuestions:questions,answeredIds());
+  const originalQuiz = isQuizSession(session);
+  resultBackAction = backAction ?? (originalQuiz ? 'quizzes' : 'library');
+  recommendation=recommend(result.entries,originalQuiz?quizQuestions:questions,answeredIds());
   show('results');
 }
 function finish(reason='submitted') {
@@ -345,7 +347,11 @@ function onAction(action, value, button) {
     case 'goto':navigate(s,Number(value));save();render();root.querySelector('.navigator').open=true;break;
     case 'previous':case 'skip':case 'next':step(action);break;
     case 'submit':submit();break;
-    case 'history':{const old=scopeProgress(progress,bank).history.find(s=>s.id===value);if(old) showResult(score(old,bank),old.label,old);break;}
+    case 'history': {
+      const old = scopeProgress(progress,bank).history.find(s=>s.id===value);
+      if (old) showResult(score(old,bank),old.label,old,screen==='history'?'history-list':'progress');
+      break;
+    }
     case 'export':exportProgress();break;
     case 'export-backup':{try{const text=localStorage.getItem(value);if(text){download(text,`${value.replace(/[^\w.-]/g,'_')}.json`);say('Copy exported.');}}catch{say('That copy could not be read.');}break;}
     case 'retry-storage':

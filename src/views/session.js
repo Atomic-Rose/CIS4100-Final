@@ -86,7 +86,14 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
     ${bottom}</section>`;
 }
 
-export function renderResults(result, recommendation, label = 'Session complete', { progress = null, chapters = [], questions = [], session = null } = {}) {
+const resultsBackLabels = {
+  library: 'Back to Today',
+  quizzes: 'Back to quiz bank',
+  'history-list': 'Back to History',
+  progress: 'Back to Progress',
+};
+
+export function renderResults(result, recommendation, label = 'Session complete', { progress = null, chapters = [], questions = [], session = null, backAction = 'library' } = {}) {
   const missed = result.entries.filter(e => e.status === 'answered' && !e.correct), answered = result.entries.filter(e => e.status === 'answered');
   const unanswered = result.entries.filter(e => e.status === 'unanswered').length;
   const breakdown = [
@@ -137,10 +144,10 @@ export function renderResults(result, recommendation, label = 'Session complete'
   const review = result.entries.map(({ question: q, pick, correct, status }, n) => `<li><details${!correct && pick !== null && missed.length <= 3 ? ' open' : ''}><summary><span class="verdict-dot ${correct ? 'ok' : pick === null ? 'none' : 'bad'}" aria-hidden="true">${correct ? icon('check', 15) : pick === null ? '' : icon('close', 15)}</span><span class="review-head"><span class="mono muted small">Q${n + 1} · Ch ${q.chapter} · ${escape(q.topic)} · ${correct ? 'Correct' : pick === null ? status === 'skipped' ? 'Skipped' : 'Unanswered' : 'Incorrect'}</span><strong>${escape(q.prompt)}</strong></span></summary>
       <div class="review-body"><dl class="answer-comparison">${pick !== null && !correct ? `<div><dt>Your answer</dt><dd>${escape(q.choices[pick])}</dd></div>` : ''}<div><dt>Correct answer</dt><dd>${escape(q.choices[q.answer])}</dd></div></dl>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}<p>${escape(q.explanation)}</p><p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
   return `<div class="page results">
-      <section class="card score-card" aria-labelledby="score-title">${scoreRing}<div class="score-text"><p class="eyebrow">${escape(label)}</p><h1 id="score-title" class="visually-hidden" tabindex="-1">Session results</h1><h2 class="score-heading">${result.correct} of ${result.total} correct</h2>
+      <header class="results-header"><h1 tabindex="-1">Session results</h1>${action(resultsBackLabels[backAction], backAction, 'outline')}</header>
+      <section class="card score-card" aria-labelledby="score-title">${scoreRing}<div class="score-text"><p class="eyebrow">${escape(label)}</p><h2 id="score-title" class="score-heading">${result.correct} of ${result.total} correct</h2>
         ${summary ? `<p class="score-breakdown muted">${summary}</p>` : ''}${scoreAction}${recovery}${strip}${follows}</div></section>
     ${next ? `<section class="card next-card" aria-labelledby="next-title">${next}</section>` : ''}
     ${change}
-    <section class="card review-card" aria-labelledby="review-title"><div class="block-head pad"><h2 id="review-title">Review all ${result.total} answers</h2><span class="muted small">${missed.length} missed</span></div><ol class="plain answer-review">${review}</ol></section>
-    <div class="actions">${action('Back to Today', 'library', 'ghost')}</div></div>`;
+    <section class="card review-card" aria-labelledby="review-title"><div class="block-head pad"><h2 id="review-title">Review all ${result.total} answers</h2><span class="muted small">${missed.length} missed</span></div><ol class="plain answer-review">${review}</ol></section></div>`;
 }

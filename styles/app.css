@@ -411,6 +411,9 @@ details[open]>summary .chev-down{transform:rotate(180deg)}
 
 /* Results */
 .results{gap:18px}
+.results-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.results-header h1{font-size:clamp(1.25rem,3vw,1.75rem)}
+.results-header .button{padding-inline:12px}
 .results .score-card,.results .ready-change,.results .next-text{min-width:0;flex-basis:auto;overflow-wrap:anywhere}
 .results .score-card{background:var(--surface)}
 .results .score-ring{flex-shrink:0}
