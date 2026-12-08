@@ -704,3 +704,61 @@ test('chapter flashcards hide answers, review only marked cards, and preserve th
  reloaded.click('resume');
  assert.deepEqual(reloaded.state().active, saved.active);
 });
+
+test('adaptive flashcards repeat misses and prioritize saved ratings without changing quiz saves', () => {
+ const values = new Map();
+ const app = harness(null, {seedValues:values});
+ app.click('mixed');
+ app.click('exit');
+ const quizSave = values.get('smartprep-finals-v1');
+ const deck = questions.filter(q => q.chapter === 7);
+ const ratingsKey = 'smartprep-finals-v1.flash-ratings';
+ app.click('chapter', 7);
+ assert.match(app.root.innerHTML, /Adaptive flashcards/);
+ app.click('adaptive-flashcards');
+ assert.doesNotMatch(app.root.innerHTML, /I got it wrong/);
+ for (const [index, card] of deck.entries()) {
+  assert.ok(app.root.innerHTML.includes(escape(card.prompt)));
+  if (index === 2) {
+   app.click('flash-move', 1);
+   continue;
+  }
+  app.click('flash-reveal');
+  assert.match(app.root.innerHTML, /I got it right/);
+  assert.match(app.root.innerHTML, /I got it wrong/);
+  app.click('flash-rate', index === 1 ? 'review' : 'got-it');
+ }
+ assert.match(app.root.innerHTML, new RegExp(`${deck.length - 2} right · 1 wrong`));
+ assert.match(app.root.innerHTML, /Review 1 missed card/);
+ app.click('flash-review');
+ assert.match(app.root.innerHTML, /Review round · 1 of 1/);
+ assert.ok(app.root.innerHTML.includes(escape(deck[1].prompt)));
+
+ const reloaded = harness(null, {seedValues:values});
+ reloaded.click('chapter', 7);
+ reloaded.click('adaptive-flashcards');
+ assert.ok(reloaded.root.innerHTML.includes(escape(deck[1].prompt)));
+ reloaded.click('flash-reveal');
+ reloaded.click('flash-rate', 'got-it');
+ assert.ok(reloaded.root.innerHTML.includes(escape(deck[2].prompt)));
+
+ const savedRatings = values.get(ratingsKey);
+ reloaded.click('chapter', 7);
+ reloaded.click('chapter-flashcards');
+ assert.ok(reloaded.root.innerHTML.includes(escape(deck[0].prompt)));
+ reloaded.click('flash-reveal');
+ reloaded.click('flash-rate', 'review');
+ assert.equal(values.get(ratingsKey), savedRatings);
+ assert.equal(values.get('smartprep-finals-v1'), quizSave);
+ assert.equal(JSON.parse(savedRatings)[deck[1].id], true);
+
+ reloaded.switchCourse('cis3050');
+ const sql = harness(null, {seedValues:values});
+ sql.click('chapter', 1);
+ sql.click('adaptive-flashcards');
+ sql.click('flash-reveal');
+ sql.click('flash-rate', 'review');
+ const [firstSql] = sqlQuestions.filter(q => q.chapter === 1);
+ assert.deepEqual(JSON.parse(values.get('smartprep-cis3050-v1.flash-ratings')), {[firstSql.id]:false});
+ assert.equal(values.get(ratingsKey), savedRatings);
+});

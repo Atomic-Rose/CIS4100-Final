@@ -10982,6 +10982,7 @@ function renderChapter(chapter, questions, progress, { quickSize = 10, recallCou
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
         ${action(`Flashcards · ${plural(pool.length + recallCount, 'card')}`, 'chapter-flashcards', 'outline large', chapter.number, 'data-nav')}
+        ${action('Adaptive flashcards', 'adaptive-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
     <div class="row top">
@@ -11023,7 +11024,8 @@ function renderFlashcards(chapter, round) {
   const nextLabel = round.index === round.cards.length - 1 ? 'Finish round' : 'Next card';
   return `<div class="page flashcards">
     <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
-      <h1 tabindex="-1">${card ? 'Flashcards' : 'Flashcard round complete'}</h1></div>
+      <h1 tabindex="-1">${card ? (round.adaptive ? 'Adaptive flashcards' : 'Flashcards') : 'Flashcard round complete'}</h1>
+      ${card && round.adaptive ? '<p class="muted small">Rate each answer. Cards you miss come first next time.</p>' : ''}</div>
       ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
     ${card ? `<div class="flashcard-deck">
       <nav class="flashcard-nav" aria-label="Flashcard navigation">
@@ -11050,10 +11052,12 @@ function renderFlashcards(chapter, round) {
         </div>
       </div>
       <div class="actions flashcard-actions">${round.revealed
-        ? action('Got it', 'flash-rate', 'primary', 'got-it') + action('Review again', 'flash-rate', 'outline', 'review')
+        ? action(round.adaptive ? 'I got it right' : 'Got it', 'flash-rate', 'primary', 'got-it') + action(round.adaptive ? 'I got it wrong' : 'Review again', 'flash-rate', 'outline', 'review')
         : action('Reveal answer', 'flash-reveal', 'primary')}</div>
-    </div>` : `<p class="muted">${plural(round.cards.length, 'card')} in this round · ${round.marked.size} marked for review</p>
-      ${round.marked.size ? `<div class="actions">${action(`Review ${plural(round.marked.size, 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}`}
+    </div>` : `<p class="muted">${plural(round.cards.length, 'card')} in this round · ${round.adaptive
+      ? `${round.rated.size - round.marked.size} right · ${round.marked.size} wrong`
+      : `${round.marked.size} marked for review`}</p>
+      ${round.marked.size ? `<div class="actions">${action(`Review ${plural(round.marked.size, round.adaptive ? 'missed card' : 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}`}
   </div>`;
 }
 
@@ -11746,6 +11750,14 @@ const root = document.querySelector('#main'), banner = document.querySelector('#
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank, storage);
 let flashRound;
+const flashRatingsKey = `${key}.flash-ratings`;
+const flashRatings = new Map();
+try {
+  const saved = JSON.parse(storage.getItem(flashRatingsKey) || '{}');
+  for (const [id, correct] of Object.entries(saved)) {
+    if (typeof correct === 'boolean') flashRatings.set(id, correct);
+  }
+} catch {}
 let progress = loaded.progress, screen = 'start', currentChapter = chapters[0].number, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
@@ -11879,6 +11891,10 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
+function startFlashRound(cards, adaptive, review = false) {
+  flashRound = { cards, adaptive, index:0, revealed:false, marked:new Set(), rated:new Set(), review };
+  show('flashcards');
+}
 function moveFlashcard(offset) {
   if (screen !== 'flashcards') return;
   const index = flashRound.index + offset;
@@ -12098,14 +12114,19 @@ function onAction(action, value, button) {
       if (s?.mock) say('Submit or end your mock before opening a chapter answer key.');
       else show('chapter-key');
       break;
-    case 'chapter-flashcards': {
+    case 'chapter-flashcards':
+    case 'adaptive-flashcards': {
       if (s?.mock) {
         say('Submit or end your mock before opening flashcards.');
         break;
       }
       const cards = chapterStudyCards(questions.filter(q=>q.chapter===currentChapter),chapterRecall());
-      flashRound = { cards, index:0, revealed:false, marked:new Set(), review:false };
-      show('flashcards');
+      const adaptive = action === 'adaptive-flashcards';
+      if (adaptive) {
+        const priority = card => flashRatings.get(card.id) === false ? 0 : flashRatings.has(card.id) ? 2 : 1;
+        cards.sort((a, b) => priority(a) - priority(b));
+      }
+      startFlashRound(cards, adaptive);
       break;
     }
     case 'flash-reveal':
@@ -12116,8 +12137,20 @@ function onAction(action, value, button) {
       break;
     case 'flash-rate':
       if (screen==='flashcards' && flashRound.revealed && ['got-it','review'].includes(value)) {
-        if (value==='review') flashRound.marked.add(flashRound.index);
-        else flashRound.marked.delete(flashRound.index);
+        const correct = value === 'got-it';
+        if (correct) flashRound.marked.delete(flashRound.index);
+        else flashRound.marked.add(flashRound.index);
+        if (flashRound.adaptive) {
+          flashRound.rated.add(flashRound.index);
+          const card = flashRound.cards[flashRound.index];
+          flashRatings.set(card.id, correct);
+          try { storage.setItem(flashRatingsKey, JSON.stringify(Object.fromEntries(flashRatings))); }
+          catch {
+            moveFlashcard(1);
+            say('Your flashcard ratings are available for this visit. Browser storage is unavailable.');
+            break;
+          }
+        }
         moveFlashcard(1);
       }
       break;
@@ -12127,8 +12160,7 @@ function onAction(action, value, button) {
     case 'flash-review':
       if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
         const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
-        flashRound = { cards, index:0, revealed:false, marked:new Set(), review:true };
-        show('flashcards');
+        startFlashRound(cards, flashRound.adaptive, true);
       }
       break;
     case 'history-list':show('history');break;

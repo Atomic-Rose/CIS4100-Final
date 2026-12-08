@@ -21,6 +21,7 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10, re
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
         ${action(`Flashcards · ${plural(pool.length + recallCount, 'card')}`, 'chapter-flashcards', 'outline large', chapter.number, 'data-nav')}
+        ${action('Adaptive flashcards', 'adaptive-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
     <div class="row top">
@@ -62,7 +63,8 @@ export function renderFlashcards(chapter, round) {
   const nextLabel = round.index === round.cards.length - 1 ? 'Finish round' : 'Next card';
   return `<div class="page flashcards">
     <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
-      <h1 tabindex="-1">${card ? 'Flashcards' : 'Flashcard round complete'}</h1></div>
+      <h1 tabindex="-1">${card ? (round.adaptive ? 'Adaptive flashcards' : 'Flashcards') : 'Flashcard round complete'}</h1>
+      ${card && round.adaptive ? '<p class="muted small">Rate each answer. Cards you miss come first next time.</p>' : ''}</div>
       ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
     ${card ? `<div class="flashcard-deck">
       <nav class="flashcard-nav" aria-label="Flashcard navigation">
@@ -89,10 +91,12 @@ export function renderFlashcards(chapter, round) {
         </div>
       </div>
       <div class="actions flashcard-actions">${round.revealed
-        ? action('Got it', 'flash-rate', 'primary', 'got-it') + action('Review again', 'flash-rate', 'outline', 'review')
+        ? action(round.adaptive ? 'I got it right' : 'Got it', 'flash-rate', 'primary', 'got-it') + action(round.adaptive ? 'I got it wrong' : 'Review again', 'flash-rate', 'outline', 'review')
         : action('Reveal answer', 'flash-reveal', 'primary')}</div>
-    </div>` : `<p class="muted">${plural(round.cards.length, 'card')} in this round · ${round.marked.size} marked for review</p>
-      ${round.marked.size ? `<div class="actions">${action(`Review ${plural(round.marked.size, 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}`}
+    </div>` : `<p class="muted">${plural(round.cards.length, 'card')} in this round · ${round.adaptive
+      ? `${round.rated.size - round.marked.size} right · ${round.marked.size} wrong`
+      : `${round.marked.size} marked for review`}</p>
+      ${round.marked.size ? `<div class="actions">${action(`Review ${plural(round.marked.size, round.adaptive ? 'missed card' : 'marked card')}`, 'flash-review', 'primary')}</div>` : ''}`}
   </div>`;
 }
 
