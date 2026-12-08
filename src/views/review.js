@@ -33,12 +33,12 @@ export function renderReview(questions, progress, { now = Date.now(), examAt = n
 }
 
 // Printable miss sheet: every question you have missed and not yet made solid, with the answer, your last wrong pick and why.
-export function renderMissSheet(chapters, questions, progress, { now = Date.now(), examAt = null } = {}) {
+export function renderMissSheet(chapters, questions, progress, { now = Date.now(), examAt = null, course = {code:'CIS 4100'} } = {}) {
   const states = reviewStates(questions, progress, now, examAt);
   const missed = questions.filter(q => { const s = states.get(q.id); return s.lapses > 0 && s.stage !== 'solid'; });
   const lastWrong = q => [...(progress.attempts?.[q.id] || [])].reverse().find(a => !a.correct && Number.isInteger(a.pick));
   const groups = [...Map.groupBy(missed, q => q.chapter)].sort((a, b) => a[0] - b[0]);
-  return `<div class="page miss-sheet"><header class="sheet-head"><div><p class="eyebrow">CIS 4100 · final review</p><h1 tabindex="-1">Miss sheet</h1><p class="muted">${plural(missed.length, 'question')} you have missed and not yet made solid · ${new Date(now).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
+  return `<div class="page miss-sheet"><header class="sheet-head"><div><p class="eyebrow">${escape(course.code)} · final review</p><h1 tabindex="-1">Miss sheet</h1><p class="muted">${plural(missed.length, 'question')} you have missed and not yet made solid · ${new Date(now).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
       <div class="actions no-print">${action('Print', 'print-now', 'primary')}${action('Back to Review', 'review-list', 'outline')}</div></header>
     ${missed.length ? groups.map(([ch, qs]) => `<section class="sheet-chapter"><h2>Chapter ${ch} · ${escape(chapters.find(c => c.number === ch)?.title || '')}</h2><ol class="sheet-list">${qs.map(q => { const w = lastWrong(q); return `<li><p class="sheet-meta mono">${q.id} · ${escape(q.topic)} · missed ${states.get(q.id).lapses}×</p><p class="sheet-q">${escape(q.prompt)}</p>
         <p><strong>Answer:</strong> ${escape(q.choices[q.answer])}</p>${w ? `<p><strong>You chose:</strong> ${escape(q.choices[w.pick])}${q.whyNot?.[w.pick] ? ` — ${escape(q.whyNot[w.pick])}` : ''}</p>` : ''}<p class="sheet-why">${escape(q.explanation)}</p><p class="sheet-ref mono">${escape(q.reference)}</p></li>`; }).join('')}</ol></section>`).join('')

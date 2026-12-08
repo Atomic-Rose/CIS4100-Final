@@ -1,6 +1,6 @@
 import { finalExamDate } from '../data/chapters.js';
 // The final's date as words, e.g. "December 11" or "Friday, December 11".
-export const examWords = opts => new Date(`${finalExamDate}T12:00:00`).toLocaleDateString(undefined, opts);
+export const examWords = (opts, date = finalExamDate) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, opts);
 
 export function escape(text) {
   return String(text).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));

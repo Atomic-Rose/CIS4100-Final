@@ -11,10 +11,11 @@ import {archiveQuestions} from '../src/data/archive.js';
 import {createSession,setDraft,confirmCurrent,finishSession} from '../src/logic/session.js';
 import {freshProgress} from '../src/logic/storage.js';
 import {escape} from '../src/views/components.js';
+import {sqlQuestions} from '../src/data/oracle-sql.js';
 const html=await readFile(new URL('../offline/SmartPrep.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-function harness(saved=null,{blocked=false,prefs=null,AudioContext}={}){
- const events={},rootEvents={},dialogEvents={},values=new Map(saved?[['smartprep-finals-v1',saved]]:[]),intervals=[];
+function harness(saved=null,{blocked=false,prefs=null,AudioContext,seedValues}={}){
+ const events={},rootEvents={},dialogEvents={},values=seedValues ?? new Map(saved?[['smartprep-finals-v1',saved]]:[]),intervals=[];
  if(prefs)values.set('smartprep-finals-v1.prefs',JSON.stringify(prefs));
  const element=()=>({hidden:false,innerHTML:'',textContent:'',disabled:false,open:false,focus(){},setAttribute(k,v){this[k]=v;},addEventListener(){}});
  const root=element(),warning=element(),notice=element(),dialog=element(),heading=element(),feedback=element(),next=element(),flag=element(),navigator=element(),timer=element();
@@ -27,7 +28,8 @@ function harness(saved=null,{blocked=false,prefs=null,AudioContext}={}){
  dialog.showModal=()=>{dialog.open=true};
  dialog.close=value=>{dialog.returnValue=value;dialog.open=false;dialogEvents.close?.()};
  const document={activeElement:null,body:{dataset:{}},querySelector(selector){return {'#main':root,'#storage-status':warning,'#notice':notice,'#confirm-dialog':dialog}[selector]||misc.get(selector)|| (misc.set(selector,element()),misc.get(selector));},addEventListener:(type,fn)=>events[type]=fn,createElement:()=>({click(){}})};
- const context=vm.createContext({document,navigator:{},AudioContext,window:{scrollTo(){}},structuredClone,console,Date,Math,Map,Set,Blob,URL,Option:function(text,value){this.text=text;this.value=value;},localStorage:{getItem(k){if(blocked)throw Error('blocked');return values.get(k)},setItem(k,v){if(blocked)throw Error('blocked');values.set(k,v);}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout:()=>{}});
+ let reloads = 0;
+ const context=vm.createContext({document,navigator:{},AudioContext,window:{scrollTo(){},location:{reload(){reloads++;}}},structuredClone,console,Date,Math,Map,Set,Blob,URL,Option:function(text,value){this.text=text;this.value=value;},localStorage:{get length(){return values.size;},key(i){return [...values.keys()][i];},getItem(k){if(blocked)throw Error('blocked');return values.get(k)},setItem(k,v){if(blocked)throw Error('blocked');values.set(k,v);}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout:()=>{}});
  vm.runInContext(script,context,{timeout:3000});
  const click=(action,value='')=>rootEvents.click({target:{closest:()=>({dataset:{action,value:String(value)},setAttribute(){},textContent:''})}});
  const key=(key)=>events.keydown({key,target:{closest:()=>null},preventDefault(){}});
@@ -35,8 +37,63 @@ function harness(saved=null,{blocked=false,prefs=null,AudioContext}={}){
    rootEvents.change({target:{id:legacy?'import-legacy':'import-progress',files:[{size:100,text:async()=>typeof raw==='string'?raw:JSON.stringify(raw)}]}});
    await new Promise(setImmediate);
  };
- return {root,warning,notice,dialog,controls,values,intervals,click,key,importFile,confirm:()=>dialog.close('confirm'),cancel:()=>dialog.close('cancel'),state:()=>JSON.parse(values.get('smartprep-finals-v1'))};
+ const switchCourse = value => rootEvents.change({target:{id:'course-selector',value}});
+ return {root,warning,notice,dialog,controls,values,intervals,click,key,importFile,switchCourse,reloads:()=>reloads,confirm:()=>dialog.close('confirm'),cancel:()=>dialog.close('cancel'),state:()=>JSON.parse(values.get('smartprep-finals-v1'))};
 }
+
+test('courses resume independent sessions and isolate mixed practice, review, backups and reset', async () => {
+ const legacy = freshProgress();
+ const co = extraQuestions.find(q => q.chapter === 7);
+ legacy.active = createSession([co]);
+ setDraft(legacy.active, co.answer);
+ const coSave = JSON.stringify({version:3,...legacy});
+ const values = new Map([
+  ['smartprep-finals-v1',coSave],
+  ['smartprep-finals-v1.backup-100','{}'],
+  ['smartprep-cis3050-v1.backup-200','{}'],
+ ]);
+ const open = () => harness(null,{seedValues:values});
+ let app = open();
+ app.click('resume');
+ assert.match(app.root.innerHTML, /Chapter 7/);
+ app.click('exit');
+ const original = values.get('smartprep-finals-v1');
+ app.switchCourse('cis3050');
+ assert.equal(app.reloads(),1);
+ app = open();
+ assert.match(app.root.innerHTML,/CIS 3050 · Oracle SQL/);
+ app.click('settings');
+ assert.match(app.root.innerHTML,/5–7 p.m./);
+ assert.match(app.root.innerHTML,/smartprep-finals-v1.backup-200/);
+ assert.doesNotMatch(app.root.innerHTML,/smartprep-finals-v1.backup-100/);
+ await app.importFile(JSON.parse(coSave));
+ assert.match(app.notice.textContent,/different course/);
+ app.click('mixed');
+ const sqlState = () => JSON.parse(values.get('smartprep-cis3050-v1'));
+ assert.ok(sqlState().active.items.every(i => i.id.startsWith('SQL3050-')));
+ const q = sqlQuestions.find(q => q.id === sqlState().active.items[0].id);
+ app.click('pick',(q.answer+1)%q.choices.length);
+ app.click('next');
+ app.click('exit');
+ const sqlActive = sqlState().active;
+ app.switchCourse('cis4100');
+ app = open();
+ assert.deepEqual(app.state().active,legacy.active);
+ assert.equal(values.get('smartprep-finals-v1'),original);
+ app.switchCourse('cis3050');
+ app = open();
+ app.click('resume');
+ assert.deepEqual(sqlState().active,sqlActive);
+ app.click('exit');
+ app.click('review-due');
+ app.confirm();
+ assert.deepEqual(sqlState().active.items.map(i=>i.id),[q.id]);
+ app.click('reset');
+ app.confirm();
+ assert.equal(sqlState().active,null);
+ assert.deepEqual(sqlState().latest,{});
+ assert.equal(values.get('smartprep-finals-v1'),original);
+});
 test('offline file contains all local data and no runtime external dependencies',()=>{
  assert.ok(html.includes('C1-001'));assert.ok(html.includes('C11-'));assert.ok(!/<script[^>]+src=|<link[^>]+rel="stylesheet"/.test(html));assert.ok(!/\bimport\s*\{/.test(script));
 });
