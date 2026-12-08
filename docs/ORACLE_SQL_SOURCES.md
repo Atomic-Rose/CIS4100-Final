@@ -1,18 +1,30 @@
 # CIS 3050 Oracle SQL source map
 
-**Final-Exam-Format.docx** lists an in-person final on Monday, December 14, 5–7 p.m. The course uses December 14, 2026. The guide specifies 35 questions, objective formats and written queries. Its printed ranges both include Question 23. The 22 objective / 13 written split follows the stated weights and is provisional. This starter does not simulate that mixed-format exam.
+**Final-Exam-Format.docx** lists an in-person final on Monday, December 14, 5–7 p.m. The course uses December 14, 2026. The guide specifies 35 questions, objective formats and written queries. Its printed ranges both include Question 23. The proposed 22 objective / 13 written split follows the stated weights and is provisional. The bank contains source-based practice and independent study answers. The exact final questions and the boundary at Question 23 are unconfirmed.
 
-| Exam topic | Supplied material | Starter coverage |
-| --- | --- | --- |
-| SQL statement types | SQL Commands slides and Home Assignment 9 answer sheets | DDL and DML |
-| Data types and creating tables | Data Types and Tables slides and Home Assignments 9-1 and 9-2 | VARCHAR2, NUMBER, DATE, primary keys, CREATE TABLE and ALTER TABLE |
-| SQL commands | SQL Commands slides and Home Assignments 10-1 and 10-2 | SELECT, WHERE, INSERT, UPDATE and DELETE |
-| Comparison operators | Comparison Operators slides, Home Assignment 11 and Class Assignment 12 | Inequality, IN, IS NULL and ORDER BY |
-| LIKE | Oracle Like Operator slides and both Assignment 13 RTF answer sheets | Percent and underscore wildcards, compound filters |
-| Scalar functions | Oracle SQL Functions slides and both Assignment 14 answer sheets | DUAL, ABS, POWER, ROUND, LOWER, UPPER, LENGTH, LAST_DAY |
-| Aggregates | Oracle Aggregate Functions slides, including the Employee examples | COUNT, SUM, AVG, MIN and GROUP BY |
+## Quiz and recall coverage
 
-Class Assignment 12 alternates between `id` and `stud_id`. Each adapted exercise supplies the schema or input rows it needs and uses those names consistently. Example rows are independently written where needed. The starter items are adaptations, with independently written explanations and model answers. The supplied assignment solutions serve as references. No graded quiz export or official final key was supplied.
+IDs below omit the shared `SQL3050-` prefix. Each new item cites a slide or assignment item in its answer explanation or chapter answer key. Prediction questions supply their own synthetic rows.
+
+| Exam topic | Sources | Existing questions and recall | Additions |
+| --- | --- | --- | --- |
+| SQL statement types | SQL and Different types Of SQL Statements, slides 9–19, and Home 9-2 | ALTER versus UPDATE and targeted DELETE (1-1–2) | TRUNCATE/DELETE/DROP and rollback (1-3–4), DDL and DML recall (1-5–6) |
+| Data types and tables | Data Types and Tables, slides 11–22, and Home 9-1/9-2 | VARCHAR2, DATE, primary keys, and CREATE TABLE recall (2-1–4) | Unquoted identifiers and 12.1/12.2 limits (2-5–7), DESCRIBE and ALTER forms (2-8–12), UNIQUE and foreign keys (2-13–14), DESC recall (2-15) |
+| SQL commands | SQL Commands, slides 7–16, and Home 10-1/10-2 | UPDATE SET, positional INSERT, DELETE without WHERE, and department lookup recall (3-1–4) | INSERT ALL, value types, statement effects, and space versus NULL (3-5–9), INSERT ALL recall (3-10) |
+| Comparison operators | Comparison Operators, slides 5–14, Home 11, and Class 12 | IS NULL, IN, DESC, and inequality/ordering recall (4-1–4) | Equivalent inequality operators, default ascending order, NOT IN with NULL, and IS NOT NULL (4-5–8), ASC recall (4-9) |
+| LIKE and compound filters | Oracle Like Operator, slides 5–13, and Home/Class 13 | Prefix pattern, underscore meaning, and AND prediction recall (5-1–3) | Suffix, contains, second-character and second-to-last patterns, and AND/OR grouping (5-4–9), pattern recall (5-10) |
+| Scalar functions | Oracle SQL Functions, slides 3–25, and Home/Class 14 | ABS, LOWER, LAST_DAY, and UPPER/POWER/DUAL prediction recall (6-1–4) | INITCAP, LENGTH/LENGTHB, ROUND, POWER, GREATEST/LEAST, DUAL, clock and type distinctions, and fixed-date LAST_DAY (6-5–13), DUAL and LENGTHB recall (6-14–15) |
+| Aggregates | Oracle Aggregate Functions, slides 5–16 | COUNT(*), grouping, MIN, and grouped counts recall (7-1–4) | DISTINCT over one or two columns, NULL handling, SUM/AVG/MAX, and grouped results (7-5–9), DISTINCT recall (7-10) |
+
+## Source conflicts and assumptions
+
+- **Identifier limits.** Data Types and Tables slide 11 describes the limits in characters. Oracle measures ordinary table names in bytes. The new questions explicitly name Oracle 12.1 or Oracle 12.2 with `COMPATIBLE=12.2`. [Oracle object naming rules](https://docs.oracle.com/en/database/oracle/oracle-database/12.2/sqlrf/Database-Object-Names-and-Qualifiers.html)
+- **DDL.** Home 9-2 multiple choice 8 permits both DELETE and TRUNCATE if the only criterion is keeping the table. The adapted item specifies DDL and removal of every row. Data Types and Tables slide 21 parenthesizes a single-column drop after `DROP COLUMN`. The exercise follows slide 19’s valid `DROP COLUMN phone` form and shows the distinct multi-column syntax. [Oracle TRUNCATE TABLE](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/TRUNCATE-TABLE.html) · [Oracle ALTER TABLE](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html)
+- **Missing text.** Home 10-2 items 7–8 and Class 12 item 2 use a single space to clear fields. A space is a character. Oracle currently treats a zero-length character value as NULL. The adaptations use explicit `NULL` or `IS NULL` where missing data is intended. Home 10-1 item 12 includes trailing whitespace in its literal without specifying the column type, so the new bank avoids grading that example. [Oracle nulls](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Nulls.html)
+- **Query references.** Class 12 alternates between `id` and `stud_id`. Home 13 item 1 likewise mixes `emp_no` and `empno` and does not specify result ordering. Each adapted question defines its own columns, rows, and ordering when needed. Comparison Operators slide 9’s prose says “greater” for `<=`, although the heading and example SQL use “less than or equal to.” Home 11 describes sorting as grouping in its ORDER BY question. The adaptations use `<=` for the inclusive upper bound and ORDER BY for sorting.
+- **Text and numeric functions.** Oracle SQL Functions slide 17 labels LENGTH output as bytes. LENGTH counts characters and LENGTHB counts bytes. Slide 10’s POWER prose is confusing about argument order, while its examples correctly use base first. Class 14 item 10 omits the quotes around its INITCAP input, so the new example supplies a quoted string. [Oracle LENGTH](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/LENGTH.html) · [Oracle POWER](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/POWER.html)
+- **Date and time.** Home 14 attributes the server clock to CURRENT_TIMESTAMP. Oracle uses the session time zone and returns TIMESTAMP WITH TIME ZONE for CURRENT_TIMESTAMP. SYSDATE normally reads the server clock and returns DATE, while CURRENT_DATE returns DATE in the session time zone. The LAST_DAY item uses an ANSI date literal and specifies the Gregorian calendar. [Oracle CURRENT_TIMESTAMP](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CURRENT_TIMESTAMP.html) · [Oracle SYSDATE](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/SYSDATE.html) · [Oracle LAST_DAY](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/LAST_DAY.html)
+- **Aggregate scope.** Oracle Aggregate Functions slide 14 says to always use GROUP BY for multiple aggregates. Multiple aggregates over the entire result are valid without GROUP BY. DISTINCT rows can include NULL, while COUNT(DISTINCT expression) excludes it. [Oracle aggregate functions](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Aggregate-Functions.html)
 
 ## Write SQL drill
 
