@@ -1,13 +1,13 @@
 import { createQuizAudio } from './ui/quiz-audio.js';
 import { bindStudyControls } from './ui/study-controls.js';
-import { chapters as finalsChapters, finalExamDate } from './data/chapters.js';
+import { chapters as finalsChapters } from './data/chapters.js';
 import { questions as finalsQuestions } from './data/questions.js';
 import { archiveQuestions } from './data/archive.js';
-import { quizCatalog, quizQuestions, quizRecall, quizChapterNumbers } from './data/quiz-bank.js';
-import { renderQuizzes, renderQuizRecall } from './views/quizzes.js';
+import { quizCatalog as cisQuizCatalog, quizQuestions as cisQuizQuestions, quizRecall as cisQuizRecall, quizChapterNumbers as cisQuizChapterNumbers } from './data/quiz-bank.js';
+import { renderQuizzes, renderQuizRecall, renderSqlRecallLibrary } from './views/quizzes.js';
 import { createSession, confirmCurrent, setDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat } from './logic/session.js';
 import { dueList, reviewSummary, weakDrillPool, stagesFor } from './logic/review.js';
-import { loadProgress, saveProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
+import { loadProgress, saveProgress, freshProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
 import { renderStart, renderShell } from './views/shell.js';
 import { renderLibrary, renderHistory, renderProgress } from './views/dashboard.js';
 import { renderChapters, renderChapter, renderChapterKey, chapterStudyCards, renderFlashcards } from './views/chapters.js';
@@ -15,20 +15,39 @@ import { renderQuiz, renderResults } from './views/session.js';
 import { renderReview, renderMissSheet } from './views/review.js';
 import { renderSettings } from './views/settings.js';
 import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
-import { isFinals, isFinalsSession, parkArchiveSession, scopeProgress, resetFinalsProgress } from './logic/finals.js';
-const chapters = finalsChapters, questions = [...finalsQuestions, ...quizQuestions];
-const bank = new Map([...questions,...archiveQuestions].map(q=>[q.id,q]));
+import { isFinals as isComputerFinal, isFinalsSession as isComputerSession, parkArchiveSession, scopeProgress as scopeComputerProgress, resetFinalsProgress } from './logic/finals.js';
+import { courses, selectedCourseKey } from './data/courses.js';
+import { sqlChapters, sqlQuestions, sqlRecall } from './data/oracle-sql.js';
+import { courseStorage } from './logic/course-storage.js';
+
+let selected;
+try { selected = localStorage.getItem(selectedCourseKey); } catch {}
+const course = courses.find(item => item.id === selected) ?? courses[0];
+const sql = course.id === 'cis3050';
+const storage = courseStorage(course.id);
+const chapters = sql ? sqlChapters : finalsChapters;
+const questions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const quizQuestions = sql ? [] : cisQuizQuestions;
+const quizRecall = sql ? sqlRecall : cisQuizRecall;
+const quizCatalog = sql ? [] : cisQuizCatalog;
+const quizChapterNumbers = sql ? chapters.map(ch => ch.number) : cisQuizChapterNumbers;
+const bank = new Map((sql ? questions : [...questions, ...archiveQuestions]).map(q => [q.id, q]));
+const isFinals = q => sql ? q && bank.has(q.id) : isComputerFinal(q);
+const isFinalsSession = (session, index) => sql
+  ? !!session?.items.length && session.items.every(item => index.has(item.id))
+  : isComputerSession(session, index);
+const scopeProgress = (progress, index) => sql ? progress : scopeComputerProgress(progress, index);
 const root = document.querySelector('#main'), banner = document.querySelector('#storage-status');
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
-const loaded = loadProgress(bank);
+const loaded = loadProgress(bank, storage);
 let flashRound;
-let progress = loaded.progress, screen = 'start', currentChapter = 7, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
+let progress = loaded.progress, screen = 'start', currentChapter = chapters[0].number, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
 const prefsKey = `${key}.prefs`;
 let prefs = { length: 10, mockLength: 20, minutes: 0, keyHints: true, celebrate: true, vibrate: false, sound: false };
 let lastSavedAt = null, whyOpen = false, toastTimer = null;
-try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(prefsKey) || '{}') }; } catch {}
+try { prefs = { ...prefs, ...JSON.parse(storage.getItem(prefsKey) || '{}') }; } catch {}
 const audio = createQuizAudio();
 audio.setEnabled(prefs.sound === true);
 let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
@@ -38,8 +57,9 @@ const sessionPool = session => isQuizSession(session) ? quizQuestions : question
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
 const scopedRecall = () => quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
-prefs.examDate = finalExamDate; // fixed by the course, not a user setting
-const parkedArchive = parkArchiveSession(progress, bank);
+prefs.examDate = course.examDate; // fixed by the course, not a user setting
+prefs.examTime = course.examTime;
+const parkedArchive = !sql && parkArchiveSession(progress, bank);
 const answeredIds = () => new Set(Object.entries(progress.latest).filter(([,r]) => r.status === 'answered').map(([id]) => id));
 
 function savedAgo() {
@@ -68,7 +88,7 @@ function renderBanner() {
 function save() {
   dirty = true;
   if (canWrite) {
-    if (saveProgress(progress)) { dirty = false; lastSavedAt = Date.now(); if (writeFailed) { writeFailed = false; say('Saved. Your progress is back in this browser.'); } }
+    if (saveProgress(progress, storage)) { dirty = false; lastSavedAt = Date.now(); if (writeFailed) { writeFailed = false; say('Saved. Your progress is back in this browser.'); } }
     else { writeFailed = true; clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (writeFailed) save(); }, 4000); }
   }
   renderBanner();
@@ -111,19 +131,19 @@ dialog.addEventListener('close',()=>{
 });
 // Theme: 'system' follows the device; 'light'/'dark' are stored per browser.
 function applyTheme() { const html=document.documentElement; if(html?.dataset){ if(prefs.theme==='light'||prefs.theme==='dark') html.dataset.theme=prefs.theme; else delete html.dataset.theme; } }
-function savePrefs() { try{localStorage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
+function savePrefs() { try{storage.setItem(prefsKey,JSON.stringify(prefs));}catch{} }
 const scoreOf = session => score(session, bank).correct;
 const shellFor = { library:'today', chapters:'chapters', chapter:'chapters', 'chapter-key':'chapters', flashcards:'chapters', progress:'progress', history:'progress', results:'progress', review:'review', sheet:'review', settings:'settings' };
 const chapterRecall = () => quizRecall.filter(q => q.chapter === currentChapter);
 function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
-  const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt()).due,theme:prefs.theme||'system'});
-  if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system'});
-  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(),quizCount:quizQuestions.length}));
-  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length}));
-  if(screen==='quizzes') root.innerHTML=renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
-  if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}); }
+  const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
+  if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
+  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql}));
+  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql}));
+  if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(quizRecall)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
+  if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
   if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
@@ -132,9 +152,9 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='flashcards') root.innerHTML=wrap(renderFlashcards(chapters.find(c=>c.number===currentChapter),flashRound));
   if(screen==='history') root.innerHTML=wrap(renderHistory(scoped, scoreOf));
   if(screen==='progress') root.innerHTML=wrap(renderProgress(chapters,questions,scoped,{prefs,scoreOf}));
-  if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt()}));
-  if(screen==='sheet') root.innerHTML=wrap(renderMissSheet(chapters,questions,scoped,{examAt:examAt()}));
-  if(screen==='settings') root.innerHTML=wrap(renderSettings({progress:scoped,questions,storage:storageInfo(),prefs,backups:listBackups(),archived:(progress.archivedSessions||[]).length,canVibrate:canVibrate()}));
+  if(screen==='review') root.innerHTML=wrap(renderReview(questions,scoped,{examAt:examAt(course.examDate)}));
+  if(screen==='sheet') root.innerHTML=wrap(renderMissSheet(chapters,questions,scoped,{examAt:examAt(course.examDate),course}));
+  if(screen==='settings') root.innerHTML=wrap(renderSettings({progress:scoped,questions,storage:storageInfo(),prefs,course,backups:listBackups(storage),archived:(progress.archivedSessions||[]).length,canVibrate:canVibrate()}));
   if(screen==='quiz') {
     const item=currentItem(session), q=bank.get(item.id), questionKey=`${session.id}:${session.index}:${session.followUp?.id||''}`;
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
@@ -144,7 +164,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   }
   if(screen==='results') {
     const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
-    const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession,backAction:resultBackAction});
+    const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession,backAction:resultBackAction,sql});
     root.innerHTML=quiz?html:wrap(html);
   }
   if(focus==='feedback') { root.querySelector('.feedback')?.focus({preventScroll:true}); }
@@ -176,7 +196,7 @@ function start(pool, settings={}) {
     // Start the optional clock when the session actually opens, after replacement confirmation.
     const duration=session.deadline===null?null:session.deadline-session.started;
     session.started=Date.now();session.deadline=duration===null?null:session.started+duration;
-    session.items[0].shown=true;session.before={...snapshot(sessionPool(session)===quizQuestions?quizChapters:chapters,sessionPool(session),scopeProgress(progress,bank)),stages:stagesFor(session.items.map(i=>i.id),progress,Date.now(),examAt())};progress.active=session;save();show('quiz');
+    session.items[0].shown=true;session.before={...snapshot(sessionPool(session)===quizQuestions?quizChapters:chapters,sessionPool(session),scopeProgress(progress,bank)),stages:stagesFor(session.items.map(i=>i.id),progress,Date.now(),examAt(course.examDate))};progress.active=session;save();show('quiz');
   };
   if(progress.active) ask('End this session and start another?','The current session will be saved in history. Questions you did not answer stay unseen on your map; they are not counted as misses.','End & start',()=>{finishSession(progress,bank,'ended early');begin();});
   else begin();
@@ -261,11 +281,11 @@ function download(text, name) {
   const a=document.createElement('a');a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function exportProgress() { download(JSON.stringify({version:3,...progress},null,2),'finals-progress.json'); say('Progress exported. Keep the JSON file as your backup.'); }
+function exportProgress() { download(JSON.stringify({version:3,course:course.id,...progress},null,2),`${course.id}-progress.json`); say('Progress exported. Keep the JSON file as your backup.'); }
 // Explicit replacement (import, reset, new save) never destroys an unreadable save: it is copied aside first.
 function makeWritable() {
   if (canWrite) return true;
-  if (storageStatus === 'unreadable') { const copy = adoptUnreadable(); if (!copy) return false; }
+  if (storageStatus === 'unreadable') { const copy = adoptUnreadable(storage); if (!copy) return false; }
   else if (storageStatus === 'blocked') return false;
   canWrite = true; storageStatus = 'ok'; return true;
 }
@@ -273,9 +293,11 @@ async function importProgress(file,legacy) {
   if(!file) return;
   try {
     if(file.size>12000000) throw new Error('Backup exceeds 12 MB.');
-    const raw=JSON.parse(await file.text()), candidate=legacy?importLegacy(raw,bank):validateProgress(raw,bank);
+    const raw = JSON.parse(await file.text());
+    if ((raw?.course ?? 'cis4100') !== course.id || (legacy && sql)) throw new Error('This backup is for a different course.');
+    const candidate = legacy ? importLegacy(raw,bank) : validateProgress(raw,bank);
     ask('Replace current progress?',`${candidate.history.length} completed sessions${candidate.active?' and a resumable session':''} will be imported. Export current progress first if you want to keep it.`,'Replace progress',()=>{
-      progress=candidate;parkArchiveSession(progress,bank);
+      progress=candidate;if(!sql) parkArchiveSession(progress,bank);
       if(!makeWritable()) say('Imported for this visit only: storage is not available, so the import is in memory.');
       save();show('library');if(canWrite)say('Progress imported.');
     });
@@ -284,6 +306,16 @@ async function importProgress(file,legacy) {
 root.addEventListener('input',event=>{if(event.target.id==='quiz-recall-draft'){prefs.quizCard={id:recallItem().id,open:prefs.quizCard?.open===true,draft:event.target.value.slice(0,4000)};savePrefs();}});
 root.addEventListener('change',event=>{
   const target=event.target;
+  if (target.id === 'course-selector') {
+    const next = target.value;
+    target.value = course.id;
+    if (next === course.id || !courses.some(item => item.id === next)) return;
+    if (dirty) { say('Export or save your current progress before switching courses.'); return; }
+    try { localStorage.setItem(selectedCourseKey, next); }
+    catch { say('Browser storage is unavailable. Your current course is still open.'); return; }
+    window.location.reload();
+    return;
+  }
   if(target.id==='import-progress'||target.id==='import-legacy') importProgress(target.files[0],target.id==='import-legacy');
   if(target.dataset&&'pref' in target.dataset) {
     const name={length:'length','mock-length':'mockLength',minutes:'minutes'}[target.id];
@@ -300,7 +332,15 @@ function onAction(action, value, button) {
     case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
     case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
     case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
-    case 'quiz-recall':{const item=recallItem();if(!item){say('No recall cards in this chapter.');break;}if(prefs.quizCard?.id!==item.id)prefs.quizCard={id:item.id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
+    case 'quiz-recall': {
+      if (sql && s?.mock) { say('Submit or end your mock before opening query practice.'); break; }
+      const item = recallItem();
+      if (!item) { say('No recall cards in this chapter.'); break; }
+      if (prefs.quizCard?.id!==item.id) prefs.quizCard={id:item.id,open:false,draft:''};
+      savePrefs();
+      show('quiz-recall');
+      break;
+    }
     case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
     case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
     case 'settings':show('settings');break;
@@ -369,10 +409,10 @@ function onAction(action, value, button) {
     }
     case 'read-why':setWhy(true, true);break;
     case 'why':setWhy(!whyOpen);break;
-    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
+    case 'today':{const plan=todayPlan(chapters,questions,scopeProgress(progress,bank),10,examAt(course.examDate));const pool=pickPlan(plan);if(pool.length)start(pool,{label:'Today’s session',size:pool.length,ordered:true});else start(questions,{...options(),label:'Mixed practice'});break;}
     case 'conf':{const item=currentItem(s);if(!item||item.checked)break;item.conf=item.conf===value?undefined:value;if(!item.conf)delete item.conf;save();render(`[data-action="conf"][data-value="${value}"]`);break;}
-    case 'review-due':{const due=dueList(questions,scopeProgress(progress,bank),Date.now(),examAt()).map(d=>d.question);if(due.length)start(due,{label:'Smart review',size:Math.min(20,due.length),ordered:true});else say('Nothing is due right now.');break;}
-    case 'drill':{const {pool}=weakDrillPool(questions,scopeProgress(progress,bank),Date.now(),examAt());if(pool.length)start(pool,{label:'Weak-spot drill',size:pool.length,ordered:true});else say('No weak spots yet. Miss a question first.');break;}
+    case 'review-due':{const due=dueList(questions,scopeProgress(progress,bank),Date.now(),examAt(course.examDate)).map(d=>d.question);if(due.length)start(due,{label:'Smart review',size:Math.min(20,due.length),ordered:true});else say('Nothing is due right now.');break;}
+    case 'drill':{const {pool}=weakDrillPool(questions,scopeProgress(progress,bank),Date.now(),examAt(course.examDate));if(pool.length)start(pool,{label:'Weak-spot drill',size:pool.length,ordered:true});else say('No weak spots yet. Miss a question first.');break;}
     case 'print-sheet':show('sheet');break;
     case 'print-now':window.print?.();break;
     case 'retry-one':{const q=bank.get(value);if(q&&isFinals(q))start([q],{label:`Retry · ${q.topic}`});break;}
@@ -381,7 +421,7 @@ function onAction(action, value, button) {
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
     case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice':'Mixed practice'});break;}
-    case 'mock':start(questions,{...options(true),label:'Mock test',mock:true});break;
+    case 'mock':start(questions,{...options(true),label:sql?'Oracle SQL objective mock':'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
     case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
@@ -407,13 +447,13 @@ function onAction(action, value, button) {
       break;
     }
     case 'export':exportProgress();break;
-    case 'export-backup':{try{const text=localStorage.getItem(value);if(text){download(text,`${value.replace(/[^\w.-]/g,'_')}.json`);say('Copy exported.');}}catch{say('That copy could not be read.');}break;}
+    case 'export-backup':{try{if(!value.startsWith(`${key}.backup-`))break;const text=storage.getItem(value);if(text){let payload=text;try{const raw=JSON.parse(text);if(raw && typeof raw==='object' && !Array.isArray(raw))payload=JSON.stringify({...raw,course:course.id});}catch{}download(payload,`${value.replace(/[^\w.-]/g,'_')}.json`);say('Copy exported.');}}catch{say('That copy could not be read.');}break;}
     case 'retry-storage':
-      if(storageStatus==='blocked'){try{localStorage.getItem(key);say('Storage is available again. Export this visit first if you need it, then reload to load your saved progress.');}catch{say('Storage is still blocked for this page.');}}
+      if(storageStatus==='blocked'){try{storage.getItem(key);say('Storage is available again. Export this visit first if you need it, then reload to load your saved progress.');}catch{say('Storage is still blocked for this page.');}}
       else{save();if(!writeFailed)say('Saved.');}
       if(screen==='settings')render('none');break;
     case 'adopt':ask('Start a new save?','The unreadable data is copied to Preserved copies first. Then progress from this visit becomes your saved progress.','Start new save',()=>{if(makeWritable()){save();say('New save started. The unreadable data is kept as a copy.');}else say('A copy of the unreadable data could not be made, so nothing was changed.');render('none');});break;
-    case 'reset':ask('Reset finals progress?','This clears finals answers, sessions, and flags. Archived midterm data is kept. Export a backup first to keep your finals progress.','Reset finals',()=>{progress=resetFinalsProgress(progress,bank);makeWritable();save();show('library');say('Finals progress reset.');});break;
+    case 'reset':ask('Reset finals progress?',`This clears answers, sessions, and flags for ${course.code}. Export a backup first to keep this course’s progress.`,'Reset finals',()=>{progress=sql?freshProgress():resetFinalsProgress(progress,bank);makeWritable();save();show('library');say('Finals progress reset.');});break;
   }
 }
 bindStudyControls({
@@ -437,7 +477,7 @@ window.addEventListener?.('beforeunload',event=>{if(dirty&&(!canWrite||writeFail
 if(parkedArchive||loaded.migrated||storageStatus==='recovered')save();
 applyTheme();
 // First visit opens on the welcome screen; anyone with finals progress lands on Today.
-{const scoped=scopeProgress(progress,bank);if(scoped.active||Object.keys(scoped.latest).length)screen='library';}
+{const scoped=scopeProgress(progress,bank);if(sql||scoped.active||Object.keys(scoped.latest).length)screen='library';}
 renderBanner();render();
 if(loaded.migrated&&loaded.status==='ok')say('Your saved progress was updated: unanswered and skipped questions no longer count as misses. Session history is unchanged.');
 if(storageStatus==='recovered')say(storageInfo().summary);

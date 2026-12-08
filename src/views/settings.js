@@ -1,7 +1,7 @@
 import { examWords, escape, action, icon } from './components.js';
 
 // Settings as grouped rows: one line per setting, value on the right, changes apply instantly (main.js shows a toast with Undo).
-export function renderSettings({ progress, questions, storage, prefs, backups = [], archived = 0, canVibrate = false }) {
+export function renderSettings({ progress, questions, storage, prefs, backups = [], archived = 0, canVibrate = false, course = null }) {
   const select = (id, label, value, options) => `<li class="set-row"><label for="${id}">${label}</label><span class="set-control"><select id="${id}" data-pref>${options.map(([v, t]) => `<option value="${v}"${String(v) === String(value) ? ' selected' : ''}>${t}</option>`).join('')}</select></span></li>`;
   const toggle = (key, label) => { const on = key === 'vibrate' ? prefs.vibrate === true : prefs[key] !== false; return `<li class="set-row"><button type="button" class="switch-row" role="switch" aria-checked="${on}" data-action="toggle-pref" data-value="${key}"><span class="set-text"><span>${label}</span></span><span class="switch" aria-hidden="true"><span></span></span></button></li>`; };
   const theme = prefs.theme || 'system';
@@ -14,7 +14,7 @@ export function renderSettings({ progress, questions, storage, prefs, backups = 
       ${select('length', 'Practice length', prefs.length, [[10, '10 questions'], [20, '20 questions'], [40, '40 questions'], ['all', 'All available']])}
       ${select('mock-length', 'Mock length', prefs.mockLength, [[20, '20 questions'], [40, '40 questions'], ['all', 'All available']])}
       ${select('minutes', 'Mock timer', prefs.minutes, [[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '60 minutes']])}
-      <li class="set-row"><span class="set-label">Final exam</span><span class="muted">${escape(examWords({ weekday: 'long', month: 'long', day: 'numeric' }))}</span></li></ul></section>
+      <li class="set-row"><span class="set-label">Final exam</span><span class="muted">${escape(examWords({ weekday: 'long', month: 'long', day: 'numeric' }, course?.examDate))}${course?.examTime ? ` · ${escape(course.examTime)}` : ''}</span></li></ul></section>
     <section class="set-group" aria-labelledby="g-look"><h2 id="g-look">Appearance</h2><div class="card theme-picker" role="radiogroup" aria-labelledby="g-look">${swatch('system', 'Auto')}${swatch('light', 'Light')}${swatch('dark', 'Dark')}</div></section>
     <section class="set-group" aria-labelledby="g-answer"><h2 id="g-answer">While answering</h2><ul class="plain card set-list">
       <li class="set-row"><button type="button" class="switch-row" role="switch" aria-checked="${prefs.sound === true}" data-action="sound"><span class="set-text"><span>Quiz sound</span></span><span class="switch" aria-hidden="true"><span></span></span></button></li>
@@ -28,5 +28,5 @@ export function renderSettings({ progress, questions, storage, prefs, backups = 
         <ul class="plain copy-list">${backups.map(b => `<li><span>${escape(when(b.at))}<span class="muted small"> · ${Math.max(1, Math.round(b.size / 1024))} KB</span></span>${action('Export', 'export-backup', 'link', b.name, `aria-label="Export copy from ${escape(when(b.at))}"`)}</li>`).join('')}</ul></details>` : ''}
       ${archived ? `<div class="data-row"><span class="set-text"><strong>Midterm archive</strong><span class="muted small">${archived} earlier ${archived === 1 ? 'session is' : 'sessions are'} kept in your backups.</span></span></div>` : ''}
     </div></section>
-    <section class="set-group" aria-labelledby="g-reset"><h2 id="g-reset">Reset</h2><div class="card data-card"><div class="data-row"><span class="set-text"><strong>Reset finals progress</strong><span class="muted small">Clears answers, sessions and flags in this browser.</span></span>${action('Reset…', 'reset', 'danger')}</div></div></section></div>`;
+    <section class="set-group" aria-labelledby="g-reset"><h2 id="g-reset">Reset</h2><div class="card data-card"><div class="data-row"><span class="set-text"><strong>Reset finals progress</strong><span class="muted small">Clears answers, sessions and flags for the selected course in this browser.</span></span>${action('Reset…', 'reset', 'danger')}</div></div></section></div>`;
 }

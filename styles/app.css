@@ -594,4 +594,9 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 .quiz-recall textarea {display:block;width:100%;max-width:100%;font:inherit;margin-top:8px;padding:12px;color:var(--ink);background:var(--canvas);border:1px solid var(--line);border-radius:8px}
 .quiz-model {margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.quiz-model p {margin-top:12px;white-space:pre-line}
 .quiz-recall label+.button {margin-top:18px}
+.course-select{min-width:0;max-width:100%}
+.course-select select{max-width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.875rem}
+.sql-prompt,.sql-example{white-space:pre-wrap;overflow-wrap:anywhere}
+.sql-example{margin-top:12px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm)}
+.topbar-inner,.welcome-top{flex-wrap:wrap}
 @media(max-width:560px){.quiz-entry{flex-direction:column;align-items:stretch}.quiz-panel{padding:18px}.quiz-library>.page-head,.quiz-recall>.page-head{gap:16px;flex-wrap:wrap}}

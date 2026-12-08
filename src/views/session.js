@@ -93,7 +93,7 @@ const resultsBackLabels = {
   progress: 'Back to Progress',
 };
 
-export function renderResults(result, recommendation, label = 'Session complete', { progress = null, chapters = [], questions = [], session = null, backAction = 'library' } = {}) {
+export function renderResults(result, recommendation, label = 'Session complete', { progress = null, chapters = [], questions = [], session = null, backAction = 'library', sql = false } = {}) {
   const missed = result.entries.filter(e => e.status === 'answered' && !e.correct), answered = result.entries.filter(e => e.status === 'answered');
   const unanswered = result.entries.filter(e => e.status === 'unanswered').length;
   const breakdown = [
@@ -133,7 +133,7 @@ export function renderResults(result, recommendation, label = 'Session complete'
         ${secondary ? `<div class="actions">${secondary}</div>` : ''}`;
     }
   }
-  else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>Try a fresh mix across Chapters 7–12.</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
+  else if (answered.length) next = `<div class="next-text"><h2 id="next-title">Keep it going</h2><p>${sql ? 'Try a fresh mix across Oracle SQL topics.' : 'Try a fresh mix across Chapters 7–12.'}</p></div><div class="actions">${action('Practice another 10', 'mixed', 'primary large')}</div>`;
   else next = `<div class="next-text"><h2 id="next-title">Start with a short mix</h2><p>Unanswered questions stay unseen on your map. They do not count as misses.</p></div><div class="actions">${action('Start mixed practice', 'mixed', 'primary large')}</div>`;
   const before = session?.before, touched = progress ? chapters.filter(ch => result.entries.some(e => e.question.chapter === ch.number)) : [];
   const overall = progress ? counts(questions, progress) : null;
