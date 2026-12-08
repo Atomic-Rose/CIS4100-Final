@@ -18,6 +18,8 @@ import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
 import { isFinals as isComputerFinal, isFinalsSession as isComputerSession, parkArchiveSession, scopeProgress as scopeComputerProgress, resetFinalsProgress } from './logic/finals.js';
 import { courses, selectedCourseKey } from './data/courses.js';
 import { sqlChapters, sqlQuestions, sqlRecall } from './data/oracle-sql.js';
+import { practiceSqlFiles } from './data/sql-practice-schema.js';
+import { sqlWriting } from './data/sql-writing.js';
 import { courseStorage } from './logic/course-storage.js';
 
 let selected;
@@ -55,7 +57,7 @@ const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number))
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
 const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
-const scopedRecall = () => quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
+const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
 prefs.examDate = course.examDate; // fixed by the course, not a user setting
 prefs.examTime = course.examTime;
@@ -142,7 +144,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
   if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql}));
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql}));
-  if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(quizRecall)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
+  if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
   if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
   if(screen==='chapter-key') {
@@ -276,10 +278,30 @@ function step(action) {
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}
   navigate(s,s.index+1);if(!s.mock)startNextRepeat(s,true);save();render();
 }
-function download(text, name) {
-  const blob=new Blob([text],{type:'application/json'}), url=URL.createObjectURL(blob);
+function download(text, name, type = 'application/json') {
+  const blob=new Blob([text],{type}), url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function copySqlQuery(which) {
+  if (!sql || screen !== 'quiz-recall') return;
+  const field = root.querySelector(which === 'model' ? '#sql-copy-model' : '#quiz-recall-draft');
+  if (!field) return;
+  if (!field.value.trim()) {
+    say('Write a query before copying.');
+    field.focus();
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(field.value);
+    if (field.isConnected) say('Query copied.');
+  } catch {
+    if (!field.isConnected) return;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    say('Query selected. Use your device’s Copy command.');
+  }
 }
 function exportProgress() { download(JSON.stringify({version:3,course:course.id,...progress},null,2),`${course.id}-progress.json`); say('Progress exported. Keep the JSON file as your backup.'); }
 // Explicit replacement (import, reset, new save) never destroys an unreadable save: it is copied aside first.
@@ -303,7 +325,13 @@ async function importProgress(file,legacy) {
     });
   } catch(error) {say(`Import rejected; current progress was kept. ${error.message}`,{duration:10000});}
 }
-root.addEventListener('input',event=>{if(event.target.id==='quiz-recall-draft'){prefs.quizCard={id:recallItem().id,open:prefs.quizCard?.open===true,draft:event.target.value.slice(0,4000)};savePrefs();}});
+root.addEventListener('input',event=>{
+  if (event.target.id !== 'quiz-recall-draft') return;
+  const {id} = recallItem(), draft = event.target.value.slice(0,4000);
+  prefs.quizCard = {id, open:prefs.quizCard?.open === true, draft};
+  if (sql) (prefs.sqlDrafts ??= {})[id] = draft;
+  savePrefs();
+});
 root.addEventListener('change',event=>{
   const target=event.target;
   if (target.id === 'course-selector') {
@@ -333,16 +361,31 @@ function onAction(action, value, button) {
     case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
     case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
     case 'quiz-recall': {
-      if (sql && s?.mock) { say('Submit or end your mock before opening query practice.'); break; }
+      if (sql && s?.mock) { say('Submit or end your mock before opening Write SQL.'); break; }
       const item = recallItem();
       if (!item) { say('No recall cards in this chapter.'); break; }
-      if (prefs.quizCard?.id!==item.id) prefs.quizCard={id:item.id,open:false,draft:''};
+      if (prefs.quizCard?.id!==item.id) prefs.quizCard={id:item.id,open:false,draft:sql ? prefs.sqlDrafts?.[item.id] ?? '' : ''};
       savePrefs();
       show('quiz-recall');
       break;
     }
-    case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
-    case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
+    case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render(sql ? '#sql-model' : 'none');break;
+    case 'quiz-card': {
+      const pool = scopedRecall(), next = pool[pool.indexOf(recallItem()) + Number(value)];
+      if (!next) break;
+      prefs.quizCard = {id:next.id, open:false, draft:sql ? prefs.sqlDrafts?.[next.id] ?? '' : ''};
+      savePrefs();
+      show('quiz-recall');
+      break;
+    }
+    case 'sql-copy': void copySqlQuery(value); break;
+    case 'sql-download': {
+      if (sql && (value === 'setup' || value === 'reset')) {
+        const file = practiceSqlFiles[value];
+        download(file.text, file.name, 'text/plain');
+      }
+      break;
+    }
     case 'settings':show('settings');break;
     case 'exit':save();show('library');break;
     case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;

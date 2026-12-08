@@ -666,6 +666,18 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 .course-select{min-width:0;max-width:100%}
 .course-select select{max-width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.875rem}
 .sql-prompt,.sql-example{white-space:pre-wrap;overflow-wrap:anywhere}
+.sql-writing-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sql-writing-grid .quiz-panel {margin:0;min-width:0}
+@media (min-width: 780px) {
+  .sql-writing-grid:has(> section + section) {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+}
+.sql-writing .actions {margin-top:12px}
+.sql-writing textarea {font-family:var(--mono,monospace);resize:vertical}
+.sql-writing textarea[hidden] {display:none}
+.sql-table-scroll {overflow-x:auto;margin-block:12px}
+.sql-table-scroll table {width:100%;border-collapse:collapse;font-size:.875rem}
+.sql-table-scroll caption {text-align:left;font-weight:700;padding-bottom:6px}
+.sql-table-scroll th,.sql-table-scroll td {padding:8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sql-example{margin-top:12px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm)}
 .topbar-inner,.welcome-top{flex-wrap:wrap}
 @media(max-width:560px){.quiz-entry{flex-direction:column;align-items:stretch}.quiz-panel{padding:18px}.quiz-library>.page-head,.quiz-recall>.page-head{gap:16px;flex-wrap:wrap}}
@@ -10238,9 +10250,72 @@ const themeSwitch = theme => `<div class="theme-switch" role="group" aria-label=
 
 return {examWords,escape,action,address,plural,icon,mark,bar,summary,ring,legend,themeSwitch};
 })();
+__modules["src/data/sql-practice-schema.js"] = (() => {
+const practiceTables = {
+  DEPT_PRACTICE: {
+    columns: [
+      ['dept_id', 'NUMBER(3) PRIMARY KEY'],
+      ['dept_name', 'VARCHAR2(30) NOT NULL'],
+    ],
+    rows: [[10, 'Sales'], [20, 'Engineering'], [40, 'Support']],
+  },
+  EMP_PRACTICE: {
+    columns: [
+      ['emp_id', 'NUMBER(4) PRIMARY KEY'],
+      ['emp_name', 'VARCHAR2(40) NOT NULL'],
+      ['dept_id', 'NUMBER(3) NOT NULL REFERENCES DEPT_PRACTICE(dept_id)'],
+      ['salary', 'NUMBER(8,2)'],
+      ['phone', 'VARCHAR2(20)'],
+    ],
+    rows: [
+      [101, 'Rita', 20, 4000, '555-0101'],
+      [102, 'Ravi', 20, 3000, '555-0102'],
+      [103, 'Ana', 20, null, null],
+      [104, 'Rina', 10, 4000, null],
+      [105, 'Pam', 10, 4000, '555-0105'],
+      [106, 'Leo', 40, 2500, null],
+      [107, 'Maya', 20, 3000, '555-0107'],
+    ],
+  },
+  STUD_PRACTICE: {
+    columns: [
+      ['stud_id', 'NUMBER(4) PRIMARY KEY'],
+      ['stud_name', 'VARCHAR2(40) NOT NULL'],
+      ['zip', 'VARCHAR2(5)'],
+      ['phone', 'VARCHAR2(20)'],
+    ],
+    rows: [
+      [109, 'Marty', '91006', null],
+      [110, 'Sam', '91006', '555-0110'],
+      [203, 'Jo', '91001', '555-0203'],
+    ],
+  },
+};
+
+const tables = Object.entries(practiceTables);
+const sqlLiteral = value => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${value.replaceAll("'", "''")}'`;
+const seedStatements = tables.flatMap(([name, table]) => table.rows.map(row =>
+  `INSERT INTO ${name} (${table.columns.map(([column]) => column).join(', ')}) VALUES (${row.map(sqlLiteral).join(', ')});`));
+const createStatements = tables.map(([name, table]) =>
+  `CREATE TABLE ${name} (\n  ${table.columns.map(column => column.join(' ')).join(',\n  ')}\n);`);
+const deleteStatements = [...tables].reverse().map(([name]) => `DELETE FROM ${name};`);
+const practiceSqlFiles = {
+  setup: {
+    name: 'oracle-practice-setup.sql',
+    text: ['-- Run once in your Oracle practice schema.', ...createStatements, ...seedStatements, 'COMMIT;', ''].join('\n'),
+  },
+  reset: {
+    name: 'oracle-practice-reset.sql',
+    text: ['-- Replaces the sample rows in the three SmartPrep practice tables only.', ...deleteStatements, ...seedStatements, 'COMMIT;', ''].join('\n'),
+  },
+};
+
+return {practiceTables,practiceSqlFiles};
+})();
 __modules["src/views/quizzes.js"] = (() => {
 const { action, escape } = __modules["src/views/components.js"];
 const { isSupportedQuizItem, quizChapterNumbers } = __modules["src/data/quiz-bank.js"];
+const { practiceTables } = __modules["src/data/sql-practice-schema.js"];
 function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const scoped=items=>items.filter(q=>!chapter||q.chapter===chapter);
  const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>!isSupportedQuizItem(q));
@@ -10258,18 +10333,57 @@ function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  </div>`;
 }
 function renderSqlRecallLibrary(cards) {
- return `<div class="page"><header class="page-head"><div><p class="eyebrow">CIS 3050 · Oracle SQL</p><h1 tabindex="-1">Query practice</h1></div>${action('Back to Today','library','outline')}</header>
-   <section class="card quiz-panel"><h2>${cards.length} ungraded exercises</h2><p>Write SQL or predict the result, then compare your draft with a model response. The exercises are adapted from course slides and assignments.</p><div class="actions">${action('Start query practice','quiz-recall','primary')}</div></section></div>`;
+ return `<div class="page"><header class="page-head"><div><p class="eyebrow">CIS 3050 · Oracle SQL</p><h1 tabindex="-1">Write SQL</h1></div>${action('Back to Today','library','outline')}</header>
+   <section class="card quiz-panel"><h2>${cards.length} ungraded exercises</h2><p>Draft a query and compare it with a model answer and the expected result. The exercises work offline and leave your quiz progress intact.</p><div class="actions">${action('Open drill','quiz-recall','primary')}</div></section>
+   <details class="card quiz-panel"><summary>Run queries in Oracle (optional)</summary>
+     <ol><li>In a practice schema, open Oracle APEX SQL Workshop → SQL Scripts. Upload the setup script and run it once.</li>
+     <li>Run your draft or a model query in SQL Commands. In Oracle FreeSQL, you can paste the setup script and run it in your worksheet.</li>
+     <li>Run the reset script between data-change exercises to restore the three sample tables. If you created STUD_CONTACT_PRACTICE for the CREATE TABLE exercise, drop that table separately before repeating it.</li></ol>
+     <div class="actions">${action('Download setup script','sql-download','outline','setup')}${action('Download reset script','sql-download','outline','reset')}</div>
+   </details></div>`;
+}
+function sqlTable(label, columns, rows) {
+ return `<div class="sql-table-scroll" role="region" aria-label="${escape(label)}" tabindex="0"><table>
+   <caption>${escape(label)}</caption><thead><tr>${columns.map(name => `<th scope="col">${escape(name)}</th>`).join('')}</tr></thead>
+   <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${escape(value ?? 'NULL')}</td>`).join('')}</tr>`).join('')}</tbody>
+ </table></div>`;
+}
+function renderSqlWriting(item, position, total, {open, draft}) {
+ const {label, columns, rows} = item.result;
+ return `<div class="page quiz-recall sql-writing"><header class="page-head"><div><p class="eyebrow">Write SQL · Exercise ${position+1} of ${total}</p><h1 tabindex="-1">${escape(item.topic)}</h1></div>${action('Back to Write SQL','quizzes','outline')}</header>
+   <div class="sql-writing-grid">
+     <section class="card quiz-panel"><p class="quiz-recall-prompt">${escape(item.prompt)}</p>
+       <label for="quiz-recall-draft" class="muted small">Your query (optional, ungraded)</label>
+       <textarea id="quiz-recall-draft" rows="6" maxlength="4000" spellcheck="false" autocapitalize="off" autocomplete="off">${escape(draft)}</textarea>
+       <div class="actions">${open?'':action('Reveal model query','quiz-reveal','primary')}${action('Copy query','sql-copy','outline','draft')}</div>
+     </section>
+     ${item.tables.map(name => {
+       const table = practiceTables[name];
+       return `<section class="card quiz-panel"><h2>${escape(name)}</h2>
+         <pre class="sql-example">${escape(table.columns.map(([column, spec]) => `${column} ${spec}`).join('\n'))}</pre>
+         ${sqlTable('Sample rows', table.columns.map(([column]) => column), table.rows)}
+       </section>`;
+     }).join('')}
+   </div>
+   ${open?`<section class="card quiz-panel"><h2 id="sql-model" tabindex="-1">Model query</h2>
+     <pre class="sql-example">${escape(item.answer)}</pre>
+     ${action('Copy model query','sql-copy','outline','model')}
+     <textarea id="sql-copy-model" aria-label="Model query for manual copying" rows="5" readonly hidden>${escape(item.answer)}</textarea>
+     <p>${escape(item.explanation)}</p>${sqlTable(label, columns, rows)}
+     <p class="muted small">Equivalent Oracle queries may also be valid.</p>
+   </section>`:''}
+   <div class="actions">${position?action('Previous exercise','quiz-card','outline',-1):''}${position<total-1?action('Next exercise','quiz-card',open?'primary':'outline',1):action('Finish drill','quizzes','primary')}</div>
+   <p class="mono muted small">${escape(item.reference)}</p>
+ </div>`;
 }
 function renderQuizRecall(item,position,total,{open=false,draft=''}={}, {sql=false}={}) {
- const back = sql ? 'Back to query practice' : 'Back to quiz bank';
- const title = sql ? item.topic : `Chapter ${item.chapter} · Question ${item.number}`;
- const modelAnswer = sql ? `<pre class="sql-example">${escape(item.answer)}</pre>` : `<p>${escape(item.answer)}</p>`;
- return `<div class="page quiz-recall"><header class="page-head"><div><p class="eyebrow">${sql?'Oracle SQL':'Original quiz'} · self-check · ${position+1} / ${total}</p><h1 tabindex="-1">${escape(title)}</h1></div>${action(back,'quizzes','outline')}</header>
-   <section class="card quiz-panel"><p class="quiz-recall-prompt${sql?' sql-prompt':''}">${escape(item.prompt)}</p><label for="quiz-recall-draft" class="muted small">${sql?'Your answer (optional, ungraded)':'Your recall (optional; not graded)'}<textarea id="quiz-recall-draft" rows="4" maxlength="4000" ${sql?'spellcheck="false"':''}>${escape(draft)}</textarea></label>
-     ${open?`<div class="quiz-model"><h2>Model response</h2>${modelAnswer}<p class="muted">${escape(item.explanation)}</p><p class="mono muted small">${escape(item.reference)}</p></div>`:action('Reveal model response','quiz-reveal','primary')}
+ if (sql) return renderSqlWriting(item, position, total, {open, draft});
+ const back = 'Back to quiz bank';
+ return `<div class="page quiz-recall"><header class="page-head"><div><p class="eyebrow">Original quiz · self-check · ${position+1} / ${total}</p><h1 tabindex="-1">Chapter ${item.chapter} · Question ${item.number}</h1></div>${action(back,'quizzes','outline')}</header>
+   <section class="card quiz-panel"><p class="quiz-recall-prompt">${escape(item.prompt)}</p><label for="quiz-recall-draft" class="muted small">Your recall (optional; not graded)<textarea id="quiz-recall-draft" rows="4" maxlength="4000">${escape(draft)}</textarea></label>
+     ${open?`<div class="quiz-model"><h2>Model response</h2><p>${escape(item.answer)}</p><p class="muted">${escape(item.explanation)}</p><p class="mono muted small">${escape(item.reference)}</p></div>`:action('Reveal model response','quiz-reveal','primary')}
    </section><div class="actions">${position?action('Previous','quiz-card','outline',-1):''}${position<total-1?action('Next prompt','quiz-card',open?'primary':'outline',1):action(back,'quizzes',open?'primary':'outline')}</div>
-   <p class="muted small">${sql?'Equivalent SQL queries may also be valid. This self-check leaves your scored session available to resume.':'Model responses are independently written using course or networking references. Pending grades or copied student submissions are not treated as official model answers. Your original scored session, if any, stays saved.'}</p></div>`;
+   <p class="muted small">Model responses are independently written using course or networking references. Pending grades or copied student submissions are not treated as official model answers. Your original scored session, if any, stays saved.</p></div>`;
 }
 
 return {renderQuizzes,renderSqlRecallLibrary,renderQuizRecall};
@@ -10808,7 +10922,7 @@ function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.n
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${sql ? `<section class="card quiz-entry"><div><strong>SQL query practice</strong><p class="muted small">Write a query or predict its result before revealing the model answer.</p></div>${action('Query practice','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+      ${sql ? `<section class="card quiz-entry"><div><strong>Oracle query drills</strong><p class="muted small">Draft a query using sample data, then self-check against a model answer.</p></div>${action('Write SQL','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', sql ? Math.min(20, questions.length) : 20, 'chip-plain', sql ? 'Objective mock' : 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -11279,6 +11393,96 @@ const sqlRecall = [
 
 return {sqlChapters,sqlQuestions,sqlRecall};
 })();
+__modules["src/data/sql-writing.js"] = (() => {
+function drill(number, topic, tables, prompt, answer, explanation, result, source) {
+  return { id:`SQL-WRITE-${number}`, topic, tables, prompt, answer, explanation, result,
+    reference:`Adapted from ${source} · Independent Oracle SQL model` };
+}
+const grid = (label, columns, rows) => ({ label, columns, rows });
+
+const sqlWriting = [
+  drill(1, 'Compound WHERE and LIKE', ['EMP_PRACTICE'],
+    'Return emp_id and emp_name for employees in department 20 whose name starts with R or whose phone is missing. Sort by emp_id.',
+    `SELECT emp_id, emp_name
+FROM EMP_PRACTICE
+WHERE dept_id = 20
+  AND (emp_name LIKE 'R%' OR phone IS NULL)
+ORDER BY emp_id;`,
+    'Group the two alternatives so the department filter applies to both. Without parentheses, the OR also admits Rina and Leo because their phones are NULL.',
+    grid('Expected rows', ['EMP_ID','EMP_NAME'], [[101,'Rita'],[102,'Ravi'],[103,'Ana']]),
+    'Oracle Like Operator slides and Assignments 11 and 13'),
+  drill(2, 'SELECT and WHERE', ['DEPT_PRACTICE'],
+    'Return all columns for department 40.',
+    'SELECT * FROM DEPT_PRACTICE WHERE dept_id = 40;',
+    'The asterisk selects every column. The WHERE clause limits the result to department 40.',
+    grid('Expected rows', ['DEPT_ID','DEPT_NAME'], [[40,'Support']]),
+    'Home Assignment 10-2'),
+  drill(3, 'Comparison and ordering', ['STUD_PRACTICE'],
+    'Return stud_name and zip for students other than student 110. Sort in ascending order by stud_id.',
+    `SELECT stud_name, zip
+FROM STUD_PRACTICE
+WHERE stud_id <> 110
+ORDER BY stud_id;`,
+    'The inequality excludes student 110. Oracle can sort by stud_id even when it is not part of this SELECT list.',
+    grid('Expected rows', ['STUD_NAME','ZIP'], [['Marty','91006'],['Jo','91001']]),
+    'Comparison Operators slides and Class Assignment 12'),
+  drill(4, 'Targeted UPDATE', ['STUD_PRACTICE'],
+    'Change only student 203’s ZIP code to 91007 and remove their phone number. Write the UPDATE statement.',
+    `UPDATE STUD_PRACTICE
+SET zip = '91007', phone = NULL
+WHERE stud_id = 203;`,
+    'The primary key in WHERE limits the change to one row. The missing phone is NULL. The ZIP code is text in this schema.',
+    grid('One row updated', ['STUD_ID','FIELD','BEFORE','AFTER'], [[203,'ZIP','91001','91007'],[203,'PHONE','555-0203',null]]),
+    'SQL Commands slides and Class Assignment 12'),
+  drill(5, 'Targeted DELETE', ['EMP_PRACTICE'],
+    'Delete employees in department 40 who have no phone number. Leave employees in other departments alone.',
+    `DELETE FROM EMP_PRACTICE
+WHERE dept_id = 40 AND phone IS NULL;`,
+    'Both conditions must be true. Use IS NULL for a missing phone. Only Leo satisfies both conditions.',
+    grid('One row deleted', ['EMP_ID','EMP_NAME','DEPT_ID','PHONE','AFTER'], [[106,'Leo',40,null,'Row removed']]),
+    'SQL Commands and Comparison Operators slides'),
+  drill(6, 'INSERT', ['STUD_PRACTICE'],
+    'Add student 204, Mei, ZIP 91007, with no phone number.',
+    `INSERT INTO STUD_PRACTICE (stud_id, stud_name, zip, phone)
+VALUES (204, 'Mei', '91007', NULL);`,
+    'List the columns explicitly so each value has a clear destination. Student 204 is a new primary key.',
+    grid('One row inserted', ['STUD_ID','STUD_NAME','ZIP','PHONE'], [[204,'Mei','91007',null]]),
+    'SQL Commands slides and Home Assignment 10'),
+  drill(7, 'CREATE TABLE',
+    [], 'Create an empty STUD_CONTACT_PRACTICE table. Use a numeric stud_id with up to four digits as the primary key, a required stud_name up to 40 characters, and an optional stud_dob date.',
+    `CREATE TABLE STUD_CONTACT_PRACTICE (
+  stud_id NUMBER(4) PRIMARY KEY,
+  stud_name VARCHAR2(40) NOT NULL,
+  stud_dob DATE
+);`,
+    'The primary key is unique and cannot be NULL. NOT NULL makes the name required. The date is optional. This creates a separate table and does not change STUD_PRACTICE.',
+    grid('Expected columns and constraints', ['COLUMN','TYPE','CONSTRAINT'], [
+      ['STUD_ID','NUMBER(4)','PRIMARY KEY'],['STUD_NAME','VARCHAR2(40)','NOT NULL'],['STUD_DOB','DATE','Nullable'],
+    ]),
+    'Data Types and Tables slides and Home Assignment 9-1'),
+  drill(8, 'Predict scalar function results', [],
+    `Write a query on DUAL returning UPPER('Pam') as NAME, POWER(5, 3) as VALUE, and the last day of February 2025 as MONTH_END in YYYY-MM-DD format. Predict its one output row.`,
+    `SELECT UPPER('Pam') AS name,
+       POWER(5, 3) AS value,
+       TO_CHAR(LAST_DAY(DATE '2025-02-10'), 'YYYY-MM-DD') AS month_end
+FROM DUAL;`,
+    'DUAL supplies one row. The date literal keeps the result independent of today’s date. The expected output assumes the Gregorian calendar.',
+    grid('Expected row', ['NAME','VALUE','MONTH_END'], [['PAM',125,'2025-02-28']]),
+    'Oracle SQL Functions slides and Assignment 14'),
+  drill(9, 'Predict grouped results', ['EMP_PRACTICE'],
+    'Write a query returning one row per dept_id with a row count, count of non-NULL salaries, and total salary. Order by dept_id and predict the results.',
+    `SELECT dept_id, COUNT(*) AS row_count,
+       COUNT(salary) AS salary_count, SUM(salary) AS total_salary
+FROM EMP_PRACTICE
+GROUP BY dept_id
+ORDER BY dept_id;`,
+    'COUNT(*) includes Ana even though her salary is missing. COUNT(salary) and SUM(salary) ignore NULL, and equal salary values still count separately.',
+    grid('Expected rows', ['DEPT_ID','ROW_COUNT','SALARY_COUNT','TOTAL_SALARY'], [[10,2,2,8000],[20,4,3,10000],[40,1,1,2500]]),
+    'Oracle Aggregate Functions slides and Employee examples'),
+];
+
+return {sqlWriting};
+})();
 __modules["src/logic/course-storage.js"] = (() => {
 const { key, backupPrefix } = __modules["src/logic/storage.js"];
 
@@ -11321,6 +11525,8 @@ const { todayPlan, pickPlan, snapshot, examAt } = __modules["src/logic/dashboard
 const { isFinals: isComputerFinal, isFinalsSession: isComputerSession, parkArchiveSession, scopeProgress: scopeComputerProgress, resetFinalsProgress } = __modules["src/logic/finals.js"];
 const { courses, selectedCourseKey } = __modules["src/data/courses.js"];
 const { sqlChapters, sqlQuestions, sqlRecall } = __modules["src/data/oracle-sql.js"];
+const { practiceSqlFiles } = __modules["src/data/sql-practice-schema.js"];
+const { sqlWriting } = __modules["src/data/sql-writing.js"];
 const { courseStorage } = __modules["src/logic/course-storage.js"];
 
 let selected;
@@ -11358,7 +11564,7 @@ const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number))
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
 const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
-const scopedRecall = () => quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
+const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
 prefs.examDate = course.examDate; // fixed by the course, not a user setting
 prefs.examTime = course.examTime;
@@ -11445,7 +11651,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
   if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql}));
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql}));
-  if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(quizRecall)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
+  if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
   if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
   if(screen==='chapter-key') {
@@ -11579,10 +11785,30 @@ function step(action) {
   if(s.index===s.items.length-1) {if(!s.mock&&startNextRepeat(s))return;save();render('none');submit();return;}
   navigate(s,s.index+1);if(!s.mock)startNextRepeat(s,true);save();render();
 }
-function download(text, name) {
-  const blob=new Blob([text],{type:'application/json'}), url=URL.createObjectURL(blob);
+function download(text, name, type = 'application/json') {
+  const blob=new Blob([text],{type}), url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function copySqlQuery(which) {
+  if (!sql || screen !== 'quiz-recall') return;
+  const field = root.querySelector(which === 'model' ? '#sql-copy-model' : '#quiz-recall-draft');
+  if (!field) return;
+  if (!field.value.trim()) {
+    say('Write a query before copying.');
+    field.focus();
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(field.value);
+    if (field.isConnected) say('Query copied.');
+  } catch {
+    if (!field.isConnected) return;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    say('Query selected. Use your device’s Copy command.');
+  }
 }
 function exportProgress() { download(JSON.stringify({version:3,course:course.id,...progress},null,2),`${course.id}-progress.json`); say('Progress exported. Keep the JSON file as your backup.'); }
 // Explicit replacement (import, reset, new save) never destroys an unreadable save: it is copied aside first.
@@ -11606,7 +11832,13 @@ async function importProgress(file,legacy) {
     });
   } catch(error) {say(`Import rejected; current progress was kept. ${error.message}`,{duration:10000});}
 }
-root.addEventListener('input',event=>{if(event.target.id==='quiz-recall-draft'){prefs.quizCard={id:recallItem().id,open:prefs.quizCard?.open===true,draft:event.target.value.slice(0,4000)};savePrefs();}});
+root.addEventListener('input',event=>{
+  if (event.target.id !== 'quiz-recall-draft') return;
+  const {id} = recallItem(), draft = event.target.value.slice(0,4000);
+  prefs.quizCard = {id, open:prefs.quizCard?.open === true, draft};
+  if (sql) (prefs.sqlDrafts ??= {})[id] = draft;
+  savePrefs();
+});
 root.addEventListener('change',event=>{
   const target=event.target;
   if (target.id === 'course-selector') {
@@ -11636,16 +11868,31 @@ function onAction(action, value, button) {
     case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
     case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
     case 'quiz-recall': {
-      if (sql && s?.mock) { say('Submit or end your mock before opening query practice.'); break; }
+      if (sql && s?.mock) { say('Submit or end your mock before opening Write SQL.'); break; }
       const item = recallItem();
       if (!item) { say('No recall cards in this chapter.'); break; }
-      if (prefs.quizCard?.id!==item.id) prefs.quizCard={id:item.id,open:false,draft:''};
+      if (prefs.quizCard?.id!==item.id) prefs.quizCard={id:item.id,open:false,draft:sql ? prefs.sqlDrafts?.[item.id] ?? '' : ''};
       savePrefs();
       show('quiz-recall');
       break;
     }
-    case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render('none');break;
-    case 'quiz-card':{const pool=scopedRecall(),index=pool.indexOf(recallItem())+Number(value);if(!Number.isInteger(index)||!pool[index])break;prefs.quizCard={id:pool[index].id,open:false,draft:''};savePrefs();show('quiz-recall');break;}
+    case 'quiz-reveal':prefs.quizCard={id:recallItem().id,draft:prefs.quizCard?.draft||'',open:true};savePrefs();render(sql ? '#sql-model' : 'none');break;
+    case 'quiz-card': {
+      const pool = scopedRecall(), next = pool[pool.indexOf(recallItem()) + Number(value)];
+      if (!next) break;
+      prefs.quizCard = {id:next.id, open:false, draft:sql ? prefs.sqlDrafts?.[next.id] ?? '' : ''};
+      savePrefs();
+      show('quiz-recall');
+      break;
+    }
+    case 'sql-copy': void copySqlQuery(value); break;
+    case 'sql-download': {
+      if (sql && (value === 'setup' || value === 'reset')) {
+        const file = practiceSqlFiles[value];
+        download(file.text, file.name, 'text/plain');
+      }
+      break;
+    }
     case 'settings':show('settings');break;
     case 'exit':save();show('library');break;
     case 'resume':if(isFinalsSession(progress.active,bank)){prefs.studySource=isQuizSession(progress.active)?'quiz':'extra';savePrefs();lastQuestionKey='';show('quiz');}else show('library');break;

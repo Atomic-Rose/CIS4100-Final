@@ -597,6 +597,18 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 .course-select{min-width:0;max-width:100%}
 .course-select select{max-width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.875rem}
 .sql-prompt,.sql-example{white-space:pre-wrap;overflow-wrap:anywhere}
+.sql-writing-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sql-writing-grid .quiz-panel {margin:0;min-width:0}
+@media (min-width: 780px) {
+  .sql-writing-grid:has(> section + section) {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+}
+.sql-writing .actions {margin-top:12px}
+.sql-writing textarea {font-family:var(--mono,monospace);resize:vertical}
+.sql-writing textarea[hidden] {display:none}
+.sql-table-scroll {overflow-x:auto;margin-block:12px}
+.sql-table-scroll table {width:100%;border-collapse:collapse;font-size:.875rem}
+.sql-table-scroll caption {text-align:left;font-weight:700;padding-bottom:6px}
+.sql-table-scroll th,.sql-table-scroll td {padding:8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sql-example{margin-top:12px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm)}
 .topbar-inner,.welcome-top{flex-wrap:wrap}
 @media(max-width:560px){.quiz-entry{flex-direction:column;align-items:stretch}.quiz-panel{padding:18px}.quiz-library>.page-head,.quiz-recall>.page-head{gap:16px;flex-wrap:wrap}}
