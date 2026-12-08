@@ -43,6 +43,14 @@ const root = document.querySelector('#main'), banner = document.querySelector('#
 const dialog = document.querySelector('#confirm-dialog'), notice = document.querySelector('#notice');
 const loaded = loadProgress(bank, storage);
 let flashRound;
+const flashRatingsKey = `${key}.flash-ratings`;
+const flashRatings = new Map();
+try {
+  const saved = JSON.parse(storage.getItem(flashRatingsKey) || '{}');
+  for (const [id, correct] of Object.entries(saved)) {
+    if (typeof correct === 'boolean') flashRatings.set(id, correct);
+  }
+} catch {}
 let progress = loaded.progress, screen = 'start', currentChapter = chapters[0].number, result, recommendation, resultLabel, resultSession, resultBackAction, pending, originFocus, lastQuestionKey = '';
 // Storage state. canWrite=false means writing could destroy something we could not read (or storage is blocked).
 let storageStatus = loaded.status, canWrite = loaded.writable, writeFailed = false, dirty = false, retryTimer = null;
@@ -176,6 +184,10 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
+function startFlashRound(cards, adaptive, review = false) {
+  flashRound = { cards, adaptive, index:0, revealed:false, marked:new Set(), rated:new Set(), review };
+  show('flashcards');
+}
 function moveFlashcard(offset) {
   if (screen !== 'flashcards') return;
   const index = flashRound.index + offset;
@@ -395,14 +407,19 @@ function onAction(action, value, button) {
       if (s?.mock) say('Submit or end your mock before opening a chapter answer key.');
       else show('chapter-key');
       break;
-    case 'chapter-flashcards': {
+    case 'chapter-flashcards':
+    case 'adaptive-flashcards': {
       if (s?.mock) {
         say('Submit or end your mock before opening flashcards.');
         break;
       }
       const cards = chapterStudyCards(questions.filter(q=>q.chapter===currentChapter),chapterRecall());
-      flashRound = { cards, index:0, revealed:false, marked:new Set(), review:false };
-      show('flashcards');
+      const adaptive = action === 'adaptive-flashcards';
+      if (adaptive) {
+        const priority = card => flashRatings.get(card.id) === false ? 0 : flashRatings.has(card.id) ? 2 : 1;
+        cards.sort((a, b) => priority(a) - priority(b));
+      }
+      startFlashRound(cards, adaptive);
       break;
     }
     case 'flash-reveal':
@@ -413,8 +430,20 @@ function onAction(action, value, button) {
       break;
     case 'flash-rate':
       if (screen==='flashcards' && flashRound.revealed && ['got-it','review'].includes(value)) {
-        if (value==='review') flashRound.marked.add(flashRound.index);
-        else flashRound.marked.delete(flashRound.index);
+        const correct = value === 'got-it';
+        if (correct) flashRound.marked.delete(flashRound.index);
+        else flashRound.marked.add(flashRound.index);
+        if (flashRound.adaptive) {
+          flashRound.rated.add(flashRound.index);
+          const card = flashRound.cards[flashRound.index];
+          flashRatings.set(card.id, correct);
+          try { storage.setItem(flashRatingsKey, JSON.stringify(Object.fromEntries(flashRatings))); }
+          catch {
+            moveFlashcard(1);
+            say('Your flashcard ratings are available for this visit. Browser storage is unavailable.');
+            break;
+          }
+        }
         moveFlashcard(1);
       }
       break;
@@ -424,8 +453,7 @@ function onAction(action, value, button) {
     case 'flash-review':
       if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
         const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
-        flashRound = { cards, index:0, revealed:false, marked:new Set(), review:true };
-        show('flashcards');
+        startFlashRound(cards, flashRound.adaptive, true);
       }
       break;
     case 'history-list':show('history');break;
