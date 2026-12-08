@@ -38,8 +38,44 @@ function harness(saved=null,{blocked=false,prefs=null,AudioContext,seedValues}={
    await new Promise(setImmediate);
  };
  const switchCourse = value => rootEvents.change({target:{id:'course-selector',value}});
- return {root,warning,notice,dialog,controls,values,intervals,click,key,importFile,switchCourse,reloads:()=>reloads,confirm:()=>dialog.close('confirm'),cancel:()=>dialog.close('cancel'),state:()=>JSON.parse(values.get('smartprep-finals-v1'))};
+ const draftSql = value => rootEvents.input({target:{id:'quiz-recall-draft',value}});
+ return {root,warning,notice,dialog,controls,values,intervals,click,key,importFile,switchCourse,draftSql,reloads:()=>reloads,confirm:()=>dialog.close('confirm'),cancel:()=>dialog.close('cancel'),state:()=>JSON.parse(values.get('smartprep-finals-v1'))};
 }
+
+test('Write SQL hides solutions until reveal and preserves drafts and both course saves', () => {
+ const values = new Map();
+ const app = harness(null, {seedValues:values});
+ app.click('library');
+ assert.doesNotMatch(app.root.innerHTML, />Write SQL</);
+ app.click('mixed');
+ app.click('exit');
+ app.switchCourse('cis3050');
+ const sql = harness(null, {seedValues:values});
+ sql.click('mixed');
+ sql.click('exit');
+ const saveKeys = ['smartprep-finals-v1','smartprep-cis3050-v1'];
+ const saves = saveKeys.map(key => values.get(key));
+ assert.ok(saves.every(Boolean));
+ assert.match(sql.root.innerHTML, />Write SQL</);
+ sql.click('quizzes');
+ assert.match(sql.root.innerHTML, /9 ungraded exercises/);
+ sql.click('quiz-recall');
+ assert.match(sql.root.innerHTML, /Sample rows/);
+ assert.doesNotMatch(sql.root.innerHTML, /SELECT emp_id, emp_name/);
+ sql.draftSql('SELECT * FROM EMP_PRACTICE;');
+ sql.click('quiz-reveal');
+ assert.match(sql.root.innerHTML, /SELECT emp_id, emp_name/);
+ assert.match(sql.root.innerHTML, /Expected rows/);
+ sql.click('quiz-card',1);
+ assert.doesNotMatch(sql.root.innerHTML, /SELECT \* FROM EMP_PRACTICE/);
+ const reopened = harness(null, {seedValues:values});
+ reopened.click('quizzes');
+ reopened.click('quiz-recall');
+ reopened.click('quiz-card',-1);
+ assert.match(reopened.root.innerHTML, /SELECT \* FROM EMP_PRACTICE/);
+ assert.doesNotMatch(reopened.root.innerHTML, /SELECT emp_id, emp_name/);
+ assert.deepEqual(saveKeys.map(key => values.get(key)),saves);
+});
 
 test('courses resume independent sessions and isolate mixed practice, review, backups and reset', async () => {
  const legacy = freshProgress();

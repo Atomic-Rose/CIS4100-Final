@@ -1,5 +1,6 @@
 import { action, escape } from './components.js';
 import { isSupportedQuizItem, quizChapterNumbers } from '../data/quiz-bank.js';
+import { practiceTables } from '../data/sql-practice-schema.js';
 export function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const scoped=items=>items.filter(q=>!chapter||q.chapter===chapter);
  const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>!isSupportedQuizItem(q));
@@ -17,16 +18,55 @@ export function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  </div>`;
 }
 export function renderSqlRecallLibrary(cards) {
- return `<div class="page"><header class="page-head"><div><p class="eyebrow">CIS 3050 · Oracle SQL</p><h1 tabindex="-1">Query practice</h1></div>${action('Back to Today','library','outline')}</header>
-   <section class="card quiz-panel"><h2>${cards.length} ungraded exercises</h2><p>Write SQL or predict the result, then compare your draft with a model response. The exercises are adapted from course slides and assignments.</p><div class="actions">${action('Start query practice','quiz-recall','primary')}</div></section></div>`;
+ return `<div class="page"><header class="page-head"><div><p class="eyebrow">CIS 3050 · Oracle SQL</p><h1 tabindex="-1">Write SQL</h1></div>${action('Back to Today','library','outline')}</header>
+   <section class="card quiz-panel"><h2>${cards.length} ungraded exercises</h2><p>Draft a query and compare it with a model answer and the expected result. The exercises work offline and leave your quiz progress intact.</p><div class="actions">${action('Open drill','quiz-recall','primary')}</div></section>
+   <details class="card quiz-panel"><summary>Run queries in Oracle (optional)</summary>
+     <ol><li>In a practice schema, open Oracle APEX SQL Workshop → SQL Scripts. Upload the setup script and run it once.</li>
+     <li>Run your draft or a model query in SQL Commands. In Oracle FreeSQL, you can paste the setup script and run it in your worksheet.</li>
+     <li>Run the reset script between data-change exercises to restore the three sample tables. If you created STUD_CONTACT_PRACTICE for the CREATE TABLE exercise, drop that table separately before repeating it.</li></ol>
+     <div class="actions">${action('Download setup script','sql-download','outline','setup')}${action('Download reset script','sql-download','outline','reset')}</div>
+   </details></div>`;
+}
+function sqlTable(label, columns, rows) {
+ return `<div class="sql-table-scroll" role="region" aria-label="${escape(label)}" tabindex="0"><table>
+   <caption>${escape(label)}</caption><thead><tr>${columns.map(name => `<th scope="col">${escape(name)}</th>`).join('')}</tr></thead>
+   <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${escape(value ?? 'NULL')}</td>`).join('')}</tr>`).join('')}</tbody>
+ </table></div>`;
+}
+function renderSqlWriting(item, position, total, {open, draft}) {
+ const {label, columns, rows} = item.result;
+ return `<div class="page quiz-recall sql-writing"><header class="page-head"><div><p class="eyebrow">Write SQL · Exercise ${position+1} of ${total}</p><h1 tabindex="-1">${escape(item.topic)}</h1></div>${action('Back to Write SQL','quizzes','outline')}</header>
+   <div class="sql-writing-grid">
+     <section class="card quiz-panel"><p class="quiz-recall-prompt">${escape(item.prompt)}</p>
+       <label for="quiz-recall-draft" class="muted small">Your query (optional, ungraded)</label>
+       <textarea id="quiz-recall-draft" rows="6" maxlength="4000" spellcheck="false" autocapitalize="off" autocomplete="off">${escape(draft)}</textarea>
+       <div class="actions">${open?'':action('Reveal model query','quiz-reveal','primary')}${action('Copy query','sql-copy','outline','draft')}</div>
+     </section>
+     ${item.tables.map(name => {
+       const table = practiceTables[name];
+       return `<section class="card quiz-panel"><h2>${escape(name)}</h2>
+         <pre class="sql-example">${escape(table.columns.map(([column, spec]) => `${column} ${spec}`).join('\n'))}</pre>
+         ${sqlTable('Sample rows', table.columns.map(([column]) => column), table.rows)}
+       </section>`;
+     }).join('')}
+   </div>
+   ${open?`<section class="card quiz-panel"><h2 id="sql-model" tabindex="-1">Model query</h2>
+     <pre class="sql-example">${escape(item.answer)}</pre>
+     ${action('Copy model query','sql-copy','outline','model')}
+     <textarea id="sql-copy-model" aria-label="Model query for manual copying" rows="5" readonly hidden>${escape(item.answer)}</textarea>
+     <p>${escape(item.explanation)}</p>${sqlTable(label, columns, rows)}
+     <p class="muted small">Equivalent Oracle queries may also be valid.</p>
+   </section>`:''}
+   <div class="actions">${position?action('Previous exercise','quiz-card','outline',-1):''}${position<total-1?action('Next exercise','quiz-card',open?'primary':'outline',1):action('Finish drill','quizzes','primary')}</div>
+   <p class="mono muted small">${escape(item.reference)}</p>
+ </div>`;
 }
 export function renderQuizRecall(item,position,total,{open=false,draft=''}={}, {sql=false}={}) {
- const back = sql ? 'Back to query practice' : 'Back to quiz bank';
- const title = sql ? item.topic : `Chapter ${item.chapter} · Question ${item.number}`;
- const modelAnswer = sql ? `<pre class="sql-example">${escape(item.answer)}</pre>` : `<p>${escape(item.answer)}</p>`;
- return `<div class="page quiz-recall"><header class="page-head"><div><p class="eyebrow">${sql?'Oracle SQL':'Original quiz'} · self-check · ${position+1} / ${total}</p><h1 tabindex="-1">${escape(title)}</h1></div>${action(back,'quizzes','outline')}</header>
-   <section class="card quiz-panel"><p class="quiz-recall-prompt${sql?' sql-prompt':''}">${escape(item.prompt)}</p><label for="quiz-recall-draft" class="muted small">${sql?'Your answer (optional, ungraded)':'Your recall (optional; not graded)'}<textarea id="quiz-recall-draft" rows="4" maxlength="4000" ${sql?'spellcheck="false"':''}>${escape(draft)}</textarea></label>
-     ${open?`<div class="quiz-model"><h2>Model response</h2>${modelAnswer}<p class="muted">${escape(item.explanation)}</p><p class="mono muted small">${escape(item.reference)}</p></div>`:action('Reveal model response','quiz-reveal','primary')}
+ if (sql) return renderSqlWriting(item, position, total, {open, draft});
+ const back = 'Back to quiz bank';
+ return `<div class="page quiz-recall"><header class="page-head"><div><p class="eyebrow">Original quiz · self-check · ${position+1} / ${total}</p><h1 tabindex="-1">Chapter ${item.chapter} · Question ${item.number}</h1></div>${action(back,'quizzes','outline')}</header>
+   <section class="card quiz-panel"><p class="quiz-recall-prompt">${escape(item.prompt)}</p><label for="quiz-recall-draft" class="muted small">Your recall (optional; not graded)<textarea id="quiz-recall-draft" rows="4" maxlength="4000">${escape(draft)}</textarea></label>
+     ${open?`<div class="quiz-model"><h2>Model response</h2><p>${escape(item.answer)}</p><p class="muted">${escape(item.explanation)}</p><p class="mono muted small">${escape(item.reference)}</p></div>`:action('Reveal model response','quiz-reveal','primary')}
    </section><div class="actions">${position?action('Previous','quiz-card','outline',-1):''}${position<total-1?action('Next prompt','quiz-card',open?'primary':'outline',1):action(back,'quizzes',open?'primary':'outline')}</div>
-   <p class="muted small">${sql?'Equivalent SQL queries may also be valid. This self-check leaves your scored session available to resume.':'Model responses are independently written using course or networking references. Pending grades or copied student submissions are not treated as official model answers. Your original scored session, if any, stays saved.'}</p></div>`;
+   <p class="muted small">Model responses are independently written using course or networking references. Pending grades or copied student submissions are not treated as official model answers. Your original scored session, if any, stays saved.</p></div>`;
 }
