@@ -11,7 +11,7 @@ import {archiveQuestions} from '../src/data/archive.js';
 import {createSession,setDraft,confirmCurrent,finishSession} from '../src/logic/session.js';
 import {freshProgress} from '../src/logic/storage.js';
 import {escape} from '../src/views/components.js';
-import {sqlQuestions} from '../src/data/oracle-sql.js';
+import {sqlQuestions,sqlRecall} from '../src/data/oracle-sql.js';
 const html=await readFile(new URL('../offline/SmartPrep.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function harness(saved=null,{blocked=false,prefs=null,AudioContext,seedValues}={}){
@@ -75,6 +75,39 @@ test('Write SQL hides solutions until reveal and preserves drafts and both cours
  assert.match(reopened.root.innerHTML, /SELECT \* FROM EMP_PRACTICE/);
  assert.doesNotMatch(reopened.root.innerHTML, /SELECT emp_id, emp_name/);
  assert.deepEqual(saveKeys.map(key => values.get(key)),saves);
+});
+
+test('Oracle chapter practice grades both objective formats and keeps short recall ungraded', () => {
+ const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
+ const pool = sqlQuestions.filter(q=>q.chapter===2);
+ const recall = sqlRecall.filter(q=>q.chapter===2);
+ app.click('chapter',2);
+ assert.match(app.root.innerHTML,new RegExp(`Practice all · ${pool.length} questions`));
+ app.click('chapter-practice-all',2);
+ const state = () => JSON.parse(app.values.get('smartprep-cis3050-v1'));
+ const session = state().active;
+ assert.deepEqual(session.items.map(item=>item.id).sort(),pool.map(q=>q.id).sort());
+ for (const item of session.items) {
+   const q = pool.find(q=>q.id===item.id);
+   assert.ok(app.root.innerHTML.includes(escape(q.prompt)));
+   app.key(q.type==='true-false' ? q.choices[q.answer][0] : String(item.order.indexOf(q.answer)+1));
+   app.key('Enter');
+   assert.equal(state().latest[q.id].correct,true);
+   if (item!==session.items.at(-1)) app.click('next');
+ }
+ app.click('exit');
+ const saved = app.values.get('smartprep-cis3050-v1');
+ app.click('chapter',2);
+ app.click('chapter-flashcards',2);
+ const shortItem = recall.find(q=>q.format==='abbreviation');
+ assert.ok(shortItem);
+ for(let i=0;i<pool.length+recall.indexOf(shortItem);i++) app.click('flash-move',1);
+ assert.ok(app.root.innerHTML.includes(escape(shortItem.prompt)));
+ assert.doesNotMatch(app.root.innerHTML,/Model response · Ungraded recall/);
+ app.click('flash-reveal');
+ assert.match(app.root.innerHTML,/Model response · Ungraded recall/);
+ assert.ok(app.root.innerHTML.includes(escape(shortItem.answer)));
+ assert.equal(app.values.get('smartprep-cis3050-v1'),saved);
 });
 
 test('courses resume independent sessions and isolate mixed practice, review, backups and reset', async () => {
