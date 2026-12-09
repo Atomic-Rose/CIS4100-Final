@@ -1,14 +1,14 @@
-import { escape, action, plural, bar, summary, icon } from './components.js';
+import { escape, action, plural, bar, summary, icon, studyPoolAction } from './components.js';
 import { cellState } from '../logic/finals.js';
 import { chapterCards } from '../logic/dashboard.js';
 
-export function renderChapters(chapters, questions, progress, {quizCount=0,sql=false}={}) {
+export function renderChapters(chapters, questions, progress, {quizCount=0,sql=false,extraPractice=false}={}) {
   return `<div class="page"><header class="page-head"><div><p class="eyebrow">${sql ? 'Oracle SQL' : 'Chapters 7–12'}</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
-    ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions are included</strong><p class="muted small">Chapter practice favors original quiz questions automatically. Chapter 7 uses extra practice until its quiz is available.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+    ${quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes additional study questions.':'Chapter 7 uses the written assignment. Chapters 8–12 use the past quizzes.'}</p></div>${studyPoolAction(extraPractice)}</section>`:''}
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-export function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0 } = {}) {
+export function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0, sql = false, extraPractice = false, quizCoverage = null } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -17,6 +17,7 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10, re
   const cell = q => { const s = cellState(q, progress), f = progress.flags.includes(q.id); return `<span class="qcell q-${s}${f ? ' flagged' : ''}" title="${q.id} · ${label[s]}${f ? ' · Flagged' : ''}"></span>`; };
   return `<div class="page chapter-page"><nav class="crumbs" aria-label="Breadcrumb"><ol><li>${action('Chapters', 'chapters', 'link')}</li><li aria-hidden="true">/</li><li><span aria-current="page">Chapter ${chapter.number}</span></li></ol></nav>
     <header class="card chapter-hero"><div class="hero-text"><p class="eyebrow mono">Chapter ${chapter.number} · ${plural(card.total, 'question')} · ${plural(card.topics.length, 'topic')}</p><h1 tabindex="-1">${escape(chapter.title)}</h1><p class="lede">${escape(chapter.subtitle || '')}</p>
+      ${quizCoverage ? `<p class="muted small">${quizCoverage.total} Canvas items · ${quizCoverage.scored} scored · ${recallCount} ungraded recall · ${quizCoverage.total - quizCoverage.scored - recallCount} held</p>` : ''}
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
@@ -24,6 +25,7 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10, re
         ${action('Adaptive flashcards', 'adaptive-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
+    ${sql?'':`<section class="card quiz-entry"><strong>${extraPractice?'Extra practice':chapter.number===7?'Chapter 7 assignment practice':'Past quiz questions'}</strong>${studyPoolAction(extraPractice)}</section>`}
     <div class="row top">
       <section class="card topics-card" aria-labelledby="topics-title"><div class="block-head pad"><h2 id="topics-title">Topics</h2><span class="muted small">Weakest first</span></div>
         <ul class="plain topics">${topics.map(t => `<li class="topic-row"><span class="topic-main"><strong>${escape(t.topic)}</strong><span class="muted small">${summary(t)}</span></span>${bar(t)}${action(`Practice ${t.total}`, 'topic', 'outline', `${chapter.number}:${t.topic}`, `data-nav aria-label="Practice ${escape(t.topic)}, ${plural(t.total, 'question')}"`)}</li>`).join('')}</ul></section>
@@ -35,7 +37,9 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10, re
 
 export function chapterStudyCards(scored, recall) {
   return [
-    ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
+    ...scored.map(q => q.quizSource?.recallAnswer
+      ? { ...q, prompt:q.quizSource.originalPrompt, answerText:q.quizSource.recallAnswer, answerLabel:'Correct answer' }
+      : { ...q, answerText:q.choices[q.answer], answerLabel:'Correct answer' }),
     ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
   ];
 }

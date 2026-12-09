@@ -9896,21 +9896,26 @@ function checked(chapter, number, slides, topic, answer, explanation, evidence, 
 function hold(chapter, number, status, reason) {
   reviews[`Q${chapter}-${String(number).padStart(3,'0')}`] = { status, reason };
 }
+function assignment(chapter, number, page, topic, answer, explanation, recallOnly = false) {
+  reviews[`Q${chapter}-${String(number).padStart(3,'0')}`] = {
+    status: 'assignment-supported', assignmentPage: page, topic, answer, explanation, recallOnly,
+  };
+}
 checked(8,1,[3],'CPU architecture',true,'IBM mainframes are one of the processor architecture families identified in this historical classification. An architecture family describes the processor’s instruction-set lineage, rather than an I/O interface or a memory technology.','The architecture-family list explicitly includes IBM mainframes.');
 checked(8,2,[3],'CPU architecture',true,'POWER/PowerPC is a processor architecture family. This is a family-level classification, not a claim that every member uses the same internal implementation.','The architecture list explicitly includes IBM POWER/PowerPC.');
 checked(8,3,[3],'CPU architecture',true,'ARM is a processor architecture family. An architecture describes the instruction interface and major processor characteristics, while implementations can differ internally.','ARM appears in the architecture-family list.');
 checked(8,4,[3,4],'CPU architecture',true,'CISC and RISC are broad instruction-set design categories. They help compare complexity, formats, registers, and decoding; actual implementations can combine techniques.','The traditional design categories are CISC and RISC.');
-hold(8,5,'missing-slide','The timing material says instructions can need multiple steps, but it does not establish a definite step count or the meaning of “small” for this statement.');
+assignment(8,5,2,'Clock timing',false,'Canvas marked False. Integer division and floating-point arithmetic can take multiple execution steps. The actual cost varies with the operation and CPU implementation.');
 checked(8,6,[5,6],'Clock timing',true,'Execution time depends on how long the required steps take and how efficiently work is organized. Faster steps or useful overlap can improve performance, although clock rate alone does not determine instruction throughput.','Instruction-cycle timing and pipeline/parallel enhancements are discussed together.');
 checked(8,7,[7,15],'Fetch and execute',true,'Fetch/decode identifies instructions and operands, and execution combines or transfers values held in registers. Register dependencies and conflicts matter precisely because instructions read and update those values.','Fetch/decode roles and data/register dependencies support the register-transfer interpretation.');
-hold(8,8,'conflict','The supplied text explicitly says False, but the statement’s wording does not explain whether it means the clock runs only during program execution. The timing material does not establish that interpretation. Preserve the quiz wording and seek clarification rather than invent a rationale.');
+assignment(8,8,2,'Clock timing','False', 'Canvas expected False. Clock activity and program execution are different things. The wording leaves the relationship unclear, so use the Canvas answer here as a self-check.',true);
 checked(8,9,[9,12,13],'Pipelining',false,'The misconception is confusing throughput with the latency of one instruction. Overlapping instructions can increase completions per unit time without increasing an individual instruction’s required stages. The statement does not describe the intended throughput benefit.','Pipelining overlaps instruction cycles; superscalar resources execute instructions in parallel.');
 checked(8,10,[12,15],'Superscalar execution',true,'Different execution units can finish operations at different times, including out of program order. The processor must handle dependencies and preserve the correct architectural results; “wrong order” here means completion order, not permission to produce an incorrect result.','Out-of-order processing and dependency hazards are explicitly listed.');
 checked(8,11,[3,4],'CPU architecture',2,'Instruction set architecture describes the instruction interface and programmer-visible processor characteristics. Structural organization concerns how an implementation realizes those features.','Architecture categories are distinguished by instruction sets, register use, and formats.');
-hold(8,12,'conflict','Every offered factor can affect execution or the number of steps, including word width. The timing material explicitly says data word width can require multiple steps, so no uniquely supported NOT answer is established.');
+assignment(8,12,3,'Clock timing','Word size','Canvas accepted Word size. In practice, operand width can affect how many steps an operation needs, so the expected answer is specific to this quiz wording.',true);
 checked(8,13,[9],'Pipelining',1,'Pipelining overlaps stages from multiple instruction cycles. One instruction can execute while another is being fetched or decoded; this is the named technique rather than merely an analogy to a conveyor or assembly line.','Instruction pipelining is defined as overlap of fetch-execute cycles.');
 checked(8,14,[12,13],'Superscalar execution',2,'Parallel execution units can execute suitable instructions simultaneously. This requires dependencies and resource conflicts to be handled; reordering does not make every pair independent.','Multiple units permit simultaneous execution of several instructions.');
-hold(8,15,'missing-slide','The material discusses look-ahead, dependency handling and superscalar execution, but gives no support for the exact historical number of instructions in these four choices.');
+assignment(8,15,4,'Superscalar execution',2,'Canvas accepted twenty to thirty instructions in this historical example. Modern CPUs differ in how many instructions they can examine for independent work.');
 checked(8,16,[15],'Pipelining',1,'A branch history table records previous branch behavior to help predict the next outcome. A prediction can still be wrong, requiring a change to the correct instruction path.','Branch History Table is explicitly named as a branch-prediction aid.');
 checked(8,17,[16],'Memory performance',0,'In this comparison, main-memory access is slow relative to internal CPU work. This motivates caches, wider memory paths, and interleaving; incrementing an instruction pointer is not the memory bottleneck being described.','Memory is described as slow compared with CPU processing.');
 checked(8,18,[16],'Memory performance',3,'Memory latency is the delay before an access is fulfilled. The CPU can run many cycles while waiting for DRAM, so cheaper or larger DRAM does not by itself remove that waiting time.','The example contrasts a 0.5 ns CPU cycle with a 70 ns DRAM access.');
@@ -9922,7 +9927,7 @@ checked(8,23,[24,25],'Multiprocessing',0,'Under the stated ideal conditions, pro
 checked(8,24,[24],'Multiprocessing',1,'The intended answer describes program work that can execute concurrently. Independence of work enables parallel processing; shared variables or a shared cache are resources, not the definition of a thread in this simplified quiz model.','Parallel processing is described through independent program segments called threads.');
 checked(8,25,[25,28],'Multiprocessing',3,'The most complete choice is equal access to the operating system and all shared system resources. The shorter memory-only choices name only part of that arrangement. Equal access still permits contention.','SMP processors have equal access to shared resources, including programs, memory and I/O.');
 checked(8,26,[3],'CPU architecture','Intel x86, ARM, and IBM POWER/PowerPC are three examples. IBM mainframes and SPARC are additional examples in the historical family list.','Architecture families distinguish the processor interface and design lineage; they are not names for peripheral buses.','The architecture list contains all five named families.');
-hold(8,27,'missing-slide','The quiz feedback explains code-morphing, but the supplied slide text does not explicitly describe this translation technique. Keep as quiz-only evidence until a matching course source is supplied.');
+assignment(8,27,7,'CPU architecture','Code-morphing translates complex, variable-width instructions into simpler, fixed-width internal equivalents for execution.','The processor retains compatibility with the original instruction set while executing a simpler internal representation.',true);
 checked(8,28,[9,12,13],'Pipelining','Pipelining overlaps stages of different instructions. After the pipeline fills, instructions can complete more often, increasing throughput without necessarily shortening one instruction’s latency.','The distinction is between overlapping work and making a single instruction require fewer stages.','Pipelining is defined as overlap of successive fetch-execute cycles.');
 checked(8,29,[9,12,13],'Pipelining','Not inherently. Each instruction still traverses its required stages; pipelining and superscalar execution overlap work to improve average throughput. Stalls and implementation details can affect actual timing.','The quiz’s simplified comparison holds the stages and clock period fixed.','Pipeline overlap and parallel execution units improve the rate of completing work.');
 checked(8,30,[15],'Superscalar execution','The CPU must manage data dependencies, branch/control dependencies, and register/resource conflicts while handling out-of-order or speculative execution.','Renaming helps false register-name conflicts; it does not supply a true producer’s result early.','These hazards and register-renaming mechanisms are explicitly listed.');
@@ -9970,37 +9975,37 @@ checked(9,35,[25,26],'DMA','The controller interrupts the CPU to report completi
 checked(9,36,[31,32,33],'Buses','Useful attributes include data width, throughput, addressing capacity, length, attachment topology, control protocol, signal roles, and transmission direction. Serial/parallel and point-to-point/multipoint are examples of classifications.','Width alone does not determine throughput; signaling rate and protocol overhead matter too.','Bus characteristics and categorizations enumerate these attributes.');
 checked(10,1,[6,7,10],'Storage hierarchy',true,'In this secondary-storage comparison, flash and magnetic disks offer faster access than optical media or tape. This is not a claim that secondary storage is faster than CPU registers, cache, or RAM.','The storage hierarchy and SSD/HDD comparison rank these storage categories.');
 checked(10,2,[8],'Flash storage',true,'A thumb drive stores data in nonvolatile flash memory. It keeps its contents without power and uses electronic storage rather than a rotating magnetic platter.','Flash memory is explicitly associated with USB drives.');
-hold(10,3,'missing-slide','Flash wear from program/erase cycles is supported, but the quantitative claim “most failures” is not established by the supplied slides.');
-hold(10,4,'ambiguous','The approximate 2× capacity claim is not established. The supplied CAV/CLV wording also has a documented physical-track ambiguity; do not turn this into a universal ratio.');
+assignment(10,3,1,'Flash storage','False','Canvas accepted False. Program and erase cycles wear out flash cells, but that mechanism alone does not establish what causes most failures across flash drives.',true);
+assignment(10,4,2,'Disk layouts','True','Canvas accepted True for this comparison. Actual capacity depends on how the medium is laid out and recorded, so twofold is an example rather than a universal ratio.',true);
 checked(10,5,[16,17],'Magnetic disks',true,'Rotational delay and rotational latency describe waiting for the desired sector to rotate to the head. Seek time is head movement to the track, and transfer time is movement of the actual block.','Latency is defined as the wait for the correct sector to rotate into position.');
 checked(10,6,[19,23],'RAID',false,'The misconception is limiting RAID to four standards. The historical list includes levels 0 through 6, with distinct striping, mirroring and parity organizations; RAID 0 has no redundancy.','The enumerated RAID levels extend from 0 through 6.');
 checked(10,7,[29,30],'Displays',false,'Aspect ratios vary. A 4:3 layout is associated with older displays, while 16:9 is a widescreen example; pixel resolution and physical screen size are different properties.','The display examples explicitly contrast 4:3 and 16:9.');
 checked(10,8,[38],'Displays',false,'The statement reverses the comparison. Active-matrix cells have individual transistors that maintain stronger charges; passive row/column scanning does not make the image inherently brighter.','The active-matrix comparison describes the brighter picture, while passive scanning is dimmer.');
-hold(10,9,'ambiguous','“LED screen” can refer to different technologies, and the slides do not support a universal sharpness/brightness ranking against OLED.');
-hold(10,10,'missing-slide','No readable slide passage establishes a universal three-scan-code rule for every keyboard key.');
+assignment(10,9,3,'Displays','False','Canvas accepted False. Sharpness and brightness depend on the particular displays being compared. The label “LED screen” can also describe different display technologies.',true);
+assignment(10,10,3,'Input devices',false,'Canvas accepted False. The code sequences depend on the keyboard protocol and the key. There is no universal three-scan-code rule for every key.');
 checked(10,11,[3],'Storage hierarchy','Peripheral devices.','Peripherals supply input, output or storage and connect through ports or interfaces; primary memory and the CPU are treated separately in this system model.','Peripherals are explicitly classified as input, output and storage devices.');
 checked(10,12,[4,6],'Storage hierarchy','Primary memory.','Conventional main memory and cache serve the processor’s working instruction/data needs. Secondary devices store data for later transfer into the working hierarchy.','The storage hierarchy distinguishes primary memory from peripheral storage.');
 checked(10,13,[8],'Flash storage','Flash memory.','Flash is nonvolatile electronic storage and does not require power to retain its data. Nonvolatile does not mean unlimited write endurance.','Solid-state flash is defined as nonvolatile electronic integrated-circuit memory.');
-checked(10,14,[20],'RAID','Two disk drives.','A mirror needs at least an original member and another member with the same data. More mirror copies are possible, but usable distinct capacity is not the sum of identical copies.','Mirroring is defined as two or more drives storing the same data.');
+assignment(10,14,4,'RAID','2 (two disk drives)','A mirror needs two drives that store the same data. Canvas feedback lists both “two” and “2,” even though the supplied attempt marked “two” wrong.');
 checked(10,15,[17],'Magnetic disks','Average seek time.','The head may move different distances for different requests, so an average characterizes seek delay. Rotational latency is a separate wait after the head is on the track.','Average seek time is explicitly defined as average track-to-track movement time.');
-checked(10,16,[19],'RAID','Redundant Array of Inexpensive Disks; Redundant Array of Independent Disks is also accepted in the supplied quiz feedback.','The historical expansion uses inexpensive. The architecture, redundancy level and failure behavior matter more than exact-match spelling of this acronym.','The array overview explicitly expands RAID using Inexpensive Disks.');
+assignment(10,16,4,'RAID','Redundant Array of Inexpensive Disks (also called Redundant Array of Independent Disks)','The historical expansion uses “Inexpensive.” Canvas feedback lists both forms, even though the supplied attempt marked “Independent” wrong.');
 checked(10,17,[21,23],'RAID','Striped array.','Striping distributes successive blocks over different member drives. Striping alone does not imply recovery capability; RAID 0, for example, has no redundancy.','Striping is defined by dividing a file segment into blocks on different disks.');
 checked(10,18,[28],'Magnetic tape','Linear Tape Open.','LTO is a tape format associated with archival and recovery storage, not a disk-rotation scheme. Tape is suited to sequential bulk work.','Linear tape open format is explicitly named.');
 checked(10,19,[30],'Displays','Resolution, in the prompt’s common horizontal-pixels × vertical-pixels usage.','A pixel count such as 1920 × 1080 identifies image dimensions. Physical diagonal size and pixel density provide additional information, so the word resolution needs its context.','Screen-resolution examples are given as horizontal × vertical pixel counts.');
 checked(10,20,[46],'Input devices','Radio Frequency Identification.','RFID communicates with tags through radio signals. A barcode or QR reader instead captures an optical pattern.','RFID is listed as an input technology alongside optical code readers.');
 checked(10,21,[3],'Storage hierarchy',2,'The supplied system model excludes the CPU, primary memory, and power source from peripherals. Disk drives remain storage peripherals, so adding them to the excluded list would be incorrect.','The peripheral definition explicitly names these three exclusions.');
-hold(10,22,'missing-slide','The slides mention flash blocks but do not explicitly distinguish a flash page from an erase block. The term Page requires a direct matching passage.');
+assignment(10,22,5,'Flash storage',0,'Canvas accepted Page. In NAND flash, a page is the usual unit for reading or programming data. Erasing typically operates on a larger block of pages.');
 checked(10,23,[13],'Disk layouts',1,'At fixed angular speed, linear surface speed is proportional to radius. Outer tracks therefore move fastest under the head. The original choice says “racks”; it is preserved as a quiz typo for tracks.','CAV keeps angular rotation fixed; the radius-dependent linear-speed comparison is independently derived.');
 hold(10,24,'missing-content','The formula is missing in the supplied text. It exists in the older PDF; until it is transcribed and checked in context, this incomplete wording is excluded from exact-text scored practice.');
 hold(10,25,'missing-content','The formula is missing in the supplied text. A bare “formula ?” prompt is not answerable and is excluded pending restoration of the original formula.');
 checked(10,26,[20,21,23],'RAID',0,'Redundant mirror or parity arrangements improve resilience to member failures. The question asks about that benefit; RAID 0 is a special case with no redundancy and must not be assumed to offer recovery.','Mirrored read failure recovery and parity protection demonstrate reliability benefits.');
-hold(10,27,'missing-slide','The tape material names LTO but does not explicitly establish Data streaming as the requested technique.');
-hold(10,28,'missing-slide','The GPU material lists OpenGL and DirectX, but does not establish the nonprofit-consortium distinction needed to choose between them independently.');
+assignment(10,27,7,'Magnetic tape',3,'Canvas accepted Data streaming. LTO tape is designed to read or write a continuous stream as the tape moves past the head.');
+assignment(10,28,7,'Graphics processing',0,'Canvas accepted OpenGL. It is a graphics API for rendering 2-D and 3-D graphics, maintained through the Khronos Group.');
 checked(10,29,[40,42],'Printers',1,'Laser printing forms an electrostatic image on a drum, attracts toner, transfers it to paper, and fuses it with heat. That process is the xerographic printing mechanism being asked about, unlike inkjet droplets or impact printing.','The charged-drum, toner, transfer and fusing sequence is explicitly described.');
 checked(10,30,[48],'Network devices',2,'Medium access control (MAC) protocols define local-network communication rules. The NIC provides the hardware interface; the protocol governs how communication uses the medium.','Medium access control protocols are explicitly named and defined.');
 checked(10,31,[4,6],'Storage hierarchy','Conventional main memory and cache memory.','Both serve the processor’s active data/instruction hierarchy, while disks, optical media and tape provide secondary storage.','The hierarchy distinguishes primary working memory from storage devices.');
 checked(10,32,[9,10],'Flash storage','Cost per byte, capacity requirements, and finite program/erase endurance are relevant tradeoffs. SSDs avoid mechanical seek and rotation, while controllers and wear-leveling manage flash writes.','This is an architectural comparison from the historical materials, not a prediction of current product prices or capacities.','The SSD/HDD tradeoff names cost per byte, and flash wear-leveling addresses endurance.');
-hold(10,33,'ambiguous','The original prompt says GB without choosing decimal GB or binary GiB. The product is 983,040,000,000 bytes = 983.04 GB ≈ 915.53 GiB; conflicting annotated conventions require an explicit unit choice before grading.');
+assignment(10,33,8,'Magnetic disks','983.04 GB (decimal), or about 915.53 GiB (binary).','Multiply 120,000 tracks per surface × 4,000 sectors per track × 4 surfaces × 512 bytes per sector to get 983,040,000,000 bytes. Canvas feedback rounds the binary result to 916 and labels it GB. The attempt did not show a grade for this item.');
 checked(10,34,[20],'RAID','All four mirrors hold the same data, so a controller can read different blocks simultaneously from different members and combine them. Under ideal multiblock conditions, work can be distributed across the four drives.','The approximate 4× gain depends on independent requests, controller scheduling and overhead; it is not a universal single-block latency guarantee.','Alternate blocks read from mirrored drives are combined, with ideal gain related to drive count.');
 checked(10,35,[36,38],'Displays','An active-matrix LCD provides switching transistors per cell. Passive-matrix addressing uses shared row/column scanning. The simplified comparison associates active matrix with a stronger maintained charge and brighter picture.','Both control backlight through liquid crystals; neither becomes OLED merely by using an active matrix.','The active/passive matrix comparison specifies per-cell versus row/column control and brightness.');
 checked(10,36,[46],'Input devices','A one-dimensional barcode encodes information along bars and spaces. A QR code uses a two-dimensional pattern, typically read by a camera, allowing more encoded data in a compact area.','Both are optical encodings rather than radio tags or magnetic stripes.','Barcode and QR readers are explicitly grouped as input devices; the supplied feedback gives their dimensional contrast.');
@@ -10176,10 +10181,63 @@ const chapter12Quiz = [
 
 return {chapter12Quiz};
 })();
+__modules["src/data/quiz-fill-in-choices.js"] = (() => {
+// Choices added for supported Canvas fill-ins. The first choice is the key.
+// Session creation shuffles multiple-choice answers without changing their indexes.
+const fillInChoices = {
+  'Q9-012': ['Memory address register', 'Memory data register', 'Instruction register', 'Program counter'],
+  'Q9-013': ['Interrupt', 'Address', 'Data', 'Clock'],
+  'Q9-014': ['Process control block', 'Peripheral control bus', 'Program counter buffer', 'Processor cache bank'],
+  'Q9-015': ['Privileged', 'Branch', 'Stack', 'Arithmetic'],
+  'Q9-016': ['Hot-pluggable devices', 'Boot devices', 'Read-only devices', 'Memory-mapped devices'],
+  'Q9-017': ['Network interface card', 'Network interrupt controller', 'Node identification code', 'Network interface cable'],
+  'Q9-018': ['Bus', 'Register', 'Interrupt vector', 'Cache line'],
+  'Q9-019': ['Line', 'Port', 'Register', 'Packet'],
+  'Q9-020': ['Full-duplex', 'Half-duplex', 'Simplex', 'Unidirectional'],
+  'Q10-011': ['Peripheral', 'Arithmetic', 'Control', 'Processing'],
+  'Q10-012': ['Primary', 'Secondary', 'Virtual', 'Offline'],
+  'Q10-013': ['Flash', 'Static RAM', 'Dynamic RAM', 'Synchronous DRAM'],
+  'Q10-014': ['2', '1', '3', '4'],
+  'Q10-015': ['Average seek time', 'Average rotational latency', 'Sustained transfer rate', 'Sector size'],
+  'Q10-016': ['Redundant Array of Inexpensive Disks', 'Random Access to Indexed Drives', 'Redundant Addressing of Internal Data', 'Rotational Array of Integrated Disks'],
+  'Q10-017': ['Striped', 'Mirrored', 'Simple concatenated', 'Single-disk'],
+  'Q10-018': ['Linear Tape Open', 'Longitudinal Track Output', 'Logical Tape Organization', 'Linear Transfer Operation'],
+  'Q10-019': ['Resolution', 'Refresh rate', 'Color depth', 'Contrast ratio'],
+  'Q10-020': ['Radio Frequency Identification', 'Remote File Indexing Device', 'Radio Format Interface Definition', 'Remote Frequency Input Detector'],
+  'Q11-009': ['Backplane', 'Peripheral controller', 'Storage array', 'Power supply'],
+  'Q11-010': ['10', '5', '20', '40'],
+  'Q11-011': ['Hierarchical', 'Ring', 'Linear daisy chain', 'Full mesh'],
+  'Q11-012': ['Hot-pluggable', 'Memory-mapped', 'Bus-powered', 'Read-only'],
+  'Q11-013': ['10', '5', '20', '40'],
+  'Q11-015': ['Channel control words', 'Interrupt vectors', 'Device driver calls', 'Program status words'],
+  'Q11-016': ['PCI Express', 'AGP', 'ISA', 'Parallel ATA'],
+  'Q11-017': ['Port', 'Hub', 'Controller', 'Repeater'],
+  'Q11-018': ['Device drivers', 'Linkers', 'Process schedulers', 'Command interpreters'],
+  'Q11-019': ['Channel control words', 'Interrupt vectors', 'Device driver calls', 'Program status words'],
+  'Q12-015': ['Packet', 'Router', 'Channel', 'Repeater'],
+  'Q12-016': ['Simplex', 'Half-duplex', 'Full-duplex', 'Multiplexed'],
+  'Q12-017': ['Topology', 'Bandwidth', 'Latency', 'Throughput'],
+  'Q12-018': ['Intranet', 'Public internet', 'Internet exchange', 'Extranet'],
+  'Q12-019': ['Metropolitan Area Network', 'Municipal Access Node', 'Main Application Network', 'Multiple Address Namespace'],
+  'Q12-020': ['Network Access Points', 'Node Address Protocols', 'Network Aggregation Paths', 'Neighbor Access Ports'],
+  'Q12-021': ['Switched Virtual Circuit', 'Shared Voice Channel', 'Static Virtual Connection', 'Serial Voltage Controller'],
+  'Q12-022': ['International Organization for Standardization', 'Internet Society', 'International Telecommunication Union', 'Internet Engineering Task Force'],
+  'Q12-023': ['Internet Corporation for Assigned Names and Numbers', 'Internet Engineering Task Force', 'Internet Assigned Numbers Authority', 'World Wide Web Consortium'],
+};
+
+const fillInPracticePrompts = {
+  'Q11-010': 'In the historical USB-3 example, what full-duplex transfer rate is given, in gigabits per second?',
+  'Q11-013': 'In the historical Thunderbolt example, what is the maximum transfer rate per channel in each direction, in gigabits per second?',
+  'Q12-022': 'Which organization is known as ISO?',
+};
+
+return {fillInChoices,fillInPracticePrompts};
+})();
 __modules["src/data/quiz-bank.js"] = (() => {
 const { quizItems, quizSourceManifest } = __modules["src/data/quiz-items.js"];
 const { quizReviews } = __modules["src/data/quiz-review.js"];
 const { chapter12Quiz } = __modules["src/data/quiz-chapter-12.js"];
+const { fillInChoices, fillInPracticePrompts } = __modules["src/data/quiz-fill-in-choices.js"];
 const quizSources=quizSourceManifest;
 const legacyCatalog=quizItems.map(item=>{
  const review=quizReviews[item.id];
@@ -10188,22 +10246,33 @@ const legacyCatalog=quizItems.map(item=>{
 });
 const quizCatalog = [...legacyCatalog, ...chapter12Quiz];
 const quizChapterNumbers = [...new Set(quizCatalog.map(item => item.chapter))];
-const isSupportedQuizItem = item => item.status === 'slide-supported' || item.status === 'reference-supported';
+const isSupportedQuizItem = item => ['slide-supported','reference-supported','assignment-supported'].includes(item.status);
 
 function reference(item){
+ if (item.status === 'assignment-supported') {
+   return `Quiz ${item.chapter} · Question ${item.number} · Canvas assignment, PDF page ${item.assignmentPage}`;
+ }
  if (item.status === 'reference-supported') {
    return `Quiz ${item.chapter} · Question ${item.number} · Independently checked study answer`;
  }
  return `Quiz ${item.chapter} · Question ${item.number} (${item.file}) · ${item.slideEvidence.map(e=>`Chapter ${e.chapter}, ${e.slides.length===1?'slide':'slides'} ${e.slides.join(', ')}`).join(' · ')}${item.restoration?` · ${item.restoration}`:''}`;
 }
-const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&['true-false','multiple-choice'].includes(item.format)).map(item=>({
- id:item.id,chapter:item.chapter,topic:item.topic,type:item.format,prompt:item.restoredPrompt||item.prompt,choices:item.choices,
- answer:typeof item.answer==='boolean'?Number(!item.answer):item.answer,explanation:item.explanation,
- reference:reference(item),concept:`quiz-${item.chapter}-${item.topic.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
- origin:'quiz',quizSource:{file:item.file,question:item.number,chapter:item.chapter,format:item.format,wording:item.restoration?'formula-transcribed':'original',originalPrompt:item.prompt},
- slideEvidence:item.slideEvidence ?? [],whyNot:{},whyNotCheck:[],
-}));
-const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&['written','fill-in'].includes(item.format)).map(item=>({...item,reference:reference(item)}));
+const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&!item.recallOnly&&
+ (['true-false','multiple-choice'].includes(item.format)||fillInChoices[item.id])).map(item=>{
+ const adapted = fillInChoices[item.id];
+ return {
+   id:item.id,chapter:item.chapter,topic:item.topic,type:adapted?'multiple-choice':item.format,
+   prompt:fillInPracticePrompts[item.id]||item.restoredPrompt||item.prompt,choices:adapted||item.choices,
+   answer:adapted?0:typeof item.answer==='boolean'?Number(!item.answer):item.answer,explanation:item.explanation,
+   reference:reference(item),concept:`quiz-${item.chapter}-${item.topic.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
+   origin:'quiz',quizSource:{file:item.file,question:item.number,chapter:item.chapter,format:item.format,
+     wording:adapted?'fill-in-adapted':item.restoration?'formula-transcribed':'original',originalPrompt:item.prompt,
+     ...(adapted ? {recallAnswer:item.answer} : {})},
+   slideEvidence:item.slideEvidence ?? [],whyNot:{},whyNotCheck:[],
+ };
+});
+const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&
+ (item.recallOnly||item.format==='written'||(item.format==='fill-in'&&!fillInChoices[item.id]))).map(item=>({...item,reference:reference(item)}));
 
 return {quizSources,quizCatalog,quizChapterNumbers,isSupportedQuizItem,quizQuestions,quizRecall};
 })();
@@ -10217,6 +10286,10 @@ function escape(text) {
 }
 function action(label, name, style = 'quiet', value = '', extra = '') {
   return `<button type="button" class="button ${style}" data-action="${name}" data-value="${escape(value)}"${extra ? ` ${extra}` : ''}>${escape(label)}</button>`;
+}
+function studyPoolAction(extraPractice) {
+  return extraPractice ? action('Back to assignment practice','study-assignments','outline')
+    : action('Extra practice','study-extra','outline');
 }
 const address = n => `0x${n.toString(16).toUpperCase().padStart(2, '0')}`;
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
@@ -10248,7 +10321,7 @@ function ring(c, size = 132) {
 const legend = c => `<ul class="legend-list"><li><span class="swatch s-correct" aria-hidden="true"></span><span><strong>${c.correct}</strong> correct</span></li><li><span class="swatch s-review" aria-hidden="true"></span><span><strong>${c.review}</strong> to review</span></li><li><span class="swatch s-unseen" aria-hidden="true"></span><span><strong>${c.unseen}</strong> unseen</span></li></ul>`;
 const themeSwitch = theme => `<div class="theme-switch" role="group" aria-label="Appearance">${[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" data-action="theme" data-value="${v}" aria-pressed="${theme === v}">${l}</button>`).join('')}</div>`;
 
-return {examWords,escape,action,address,plural,icon,mark,bar,summary,ring,legend,themeSwitch};
+return {examWords,escape,action,studyPoolAction,address,plural,icon,mark,bar,summary,ring,legend,themeSwitch};
 })();
 __modules["src/data/sql-practice-schema.js"] = (() => {
 const practiceTables = {
@@ -10321,15 +10394,15 @@ function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>!isSupportedQuizItem(q));
  const correct=pool.filter(q=>progress.latest[q.id]?.correct).length,misses=pool.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct).length;
  const active=progress.active?.items.every(i=>questions.some(q=>q.id===i.id));
- return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–12</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Original questions and choices, with independently checked study answers.</p></div>${action('Back to studying','extra','outline')}</header>
+ return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–12</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Canvas questions with checked study answers. Adapted fill-ins have added answer choices.</p></div>${action('Back to studying','extra','outline')}</header>
    <p class="muted small">Copied score labels do not identify every answer key. “Slide checked” means the tested answer or concept is supported by the cited slides; it does not mean an official key was visible. Chapter 12 uses networking references and independently written answers. The professor’s key was not supplied. Historical wording and typos are retained. Two missing formula images were transcribed from the original quiz PDF, with units clarified.</p>
    <div class="actions quiz-scopes" role="group" aria-label="Quiz chapter">${[0,...quizChapterNumbers].map(n=>action(n?`Chapter ${n}`:'All chapters','quiz-scope',n===chapter?'outline':'ghost',n,`aria-pressed="${n===chapter}"`)).join('')}</div>
-   <section class="card quiz-panel"><p class="eyebrow">Original True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
+   <section class="card quiz-panel"><p class="eyebrow">Scored True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
      <div class="actions">${active?action('Resume quiz session','resume','primary'):action('Practice quiz questions','quiz-practice','primary')}${active?action('New quiz practice','quiz-practice','outline'):''}${action('Quiz mock','quiz-mock','outline')}${misses?action('Review quiz misses','quiz-missed','outline'):''}</div><p class="muted small">Uses your practice/mock lengths from Settings, capped to this pool. A mixed mock defaults to 20. Every scored question in this mode comes from these quiz exports.</p>
    </section>
-   <section class="card quiz-panel"><h2>${cards.length} original fill-in and written prompts</h2><p class="muted">Recall an answer, then reveal a model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
+   <section class="card quiz-panel"><h2>${cards.length} original ${cards.some(q=>q.recallOnly && q.choices.length)?'ungraded recall prompts':'fill-in and written prompts'}</h2><p class="muted">Recall an answer, then reveal a model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
    <details class="card quiz-panel"><summary>${held.length} items held for source review</summary><p class="muted small">Excluded from practice and mocks until the wording, key, missing formula, or slide evidence is resolved.</p><ol class="plain quiz-holds">${held.map(q=>`<li><strong>Chapter ${q.chapter} · Quiz question ${q.number}</strong><p>${escape(q.prompt)}</p><p class="muted small">${escape(q.reason)}</p></li>`).join('')}</ol></details>
-   <p class="muted small">Chapter 7 has no quiz export in this bank yet. Normal study sessions already favor these past quiz questions and include extra practice for coverage. Original questions are practice evidence, not a guarantee of final-exam coverage.</p>
+   <p class="muted small">Chapter 7 uses its written assignment. These past quizzes are also available from the Chapter 8–12 study pages.</p>
  </div>`;
 }
 function renderSqlRecallLibrary(cards) {
@@ -10895,7 +10968,7 @@ function snapshot(chapters, questions, progress) {
 return {examAt,counts,chapterCards,todayPlan,pickPlan,firstTry,weekDays,correctThisWeek,streak,examCountdown,reviewList,ago,snapshot};
 })();
 __modules["src/views/dashboard.js"] = (() => {
-const { examWords, escape, action, plural, bar, summary, ring, legend } = __modules["src/views/components.js"];
+const { examWords, escape, action, plural, bar, summary, ring, legend, studyPoolAction } = __modules["src/views/components.js"];
 const { counts, chapterCards, todayPlan, firstTry, streak, examCountdown, ago, weekDays, correctThisWeek } = __modules["src/logic/dashboard.js"];
 const { reviewSummary } = __modules["src/logic/review.js"];
 
@@ -10906,7 +10979,7 @@ function recentList(progress, now, scoreOf) {
 }
 
 // Today as a study desk: the next session on the left with three ways to switch, and this week on the right.
-function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false } = {}) {
+function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false, extraPractice = false } = {}) {
   const total = counts(questions, progress), plan = todayPlan(chapters, questions, progress, 10, examAt, now), active = progress.active;
   const exam = examCountdown(prefs.examDate, now), st = streak(questions, progress, now), week = weekDays(questions, progress, now), gained = correctThisWeek(questions, progress, now);
   const answered = total.correct + total.review, cards = chapterCards(chapters, questions, progress);
@@ -10922,7 +10995,7 @@ function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.n
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${sql ? `<section class="card quiz-entry"><div><strong>Oracle query drills</strong><p class="muted small">Draft a query using sample data, then self-check against a model answer.</p></div>${action('Write SQL','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+      ${sql ? `<section class="card quiz-entry"><div><strong>Oracle query drills</strong><p class="muted small">Draft a query using sample data, then self-check against a model answer.</p></div>${action('Write SQL','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', sql ? Math.min(20, questions.length) : 20, 'chip-plain', sql ? 'Objective mock' : 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -10959,17 +11032,17 @@ function renderHistory(progress, scoreOf = () => 0) {
 return {renderLibrary,renderProgress,renderHistory};
 })();
 __modules["src/views/chapters.js"] = (() => {
-const { escape, action, plural, bar, summary, icon } = __modules["src/views/components.js"];
+const { escape, action, plural, bar, summary, icon, studyPoolAction } = __modules["src/views/components.js"];
 const { cellState } = __modules["src/logic/finals.js"];
 const { chapterCards } = __modules["src/logic/dashboard.js"];
 
-function renderChapters(chapters, questions, progress, {quizCount=0,sql=false}={}) {
+function renderChapters(chapters, questions, progress, {quizCount=0,sql=false,extraPractice=false}={}) {
   return `<div class="page"><header class="page-head"><div><p class="eyebrow">${sql ? 'Oracle SQL' : 'Chapters 7–12'}</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
-    ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions are included</strong><p class="muted small">Chapter practice favors original quiz questions automatically. Chapter 7 uses extra practice until its quiz is available.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+    ${quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes additional study questions.':'Chapter 7 uses the written assignment. Chapters 8–12 use the past quizzes.'}</p></div>${studyPoolAction(extraPractice)}</section>`:''}
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0 } = {}) {
+function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0, sql = false, extraPractice = false, quizCoverage = null } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -10978,6 +11051,7 @@ function renderChapter(chapter, questions, progress, { quickSize = 10, recallCou
   const cell = q => { const s = cellState(q, progress), f = progress.flags.includes(q.id); return `<span class="qcell q-${s}${f ? ' flagged' : ''}" title="${q.id} · ${label[s]}${f ? ' · Flagged' : ''}"></span>`; };
   return `<div class="page chapter-page"><nav class="crumbs" aria-label="Breadcrumb"><ol><li>${action('Chapters', 'chapters', 'link')}</li><li aria-hidden="true">/</li><li><span aria-current="page">Chapter ${chapter.number}</span></li></ol></nav>
     <header class="card chapter-hero"><div class="hero-text"><p class="eyebrow mono">Chapter ${chapter.number} · ${plural(card.total, 'question')} · ${plural(card.topics.length, 'topic')}</p><h1 tabindex="-1">${escape(chapter.title)}</h1><p class="lede">${escape(chapter.subtitle || '')}</p>
+      ${quizCoverage ? `<p class="muted small">${quizCoverage.total} Canvas items · ${quizCoverage.scored} scored · ${recallCount} ungraded recall · ${quizCoverage.total - quizCoverage.scored - recallCount} held</p>` : ''}
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}
@@ -10985,6 +11059,7 @@ function renderChapter(chapter, questions, progress, { quickSize = 10, recallCou
         ${action('Adaptive flashcards', 'adaptive-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
+    ${sql?'':`<section class="card quiz-entry"><strong>${extraPractice?'Extra practice':chapter.number===7?'Chapter 7 assignment practice':'Past quiz questions'}</strong>${studyPoolAction(extraPractice)}</section>`}
     <div class="row top">
       <section class="card topics-card" aria-labelledby="topics-title"><div class="block-head pad"><h2 id="topics-title">Topics</h2><span class="muted small">Weakest first</span></div>
         <ul class="plain topics">${topics.map(t => `<li class="topic-row"><span class="topic-main"><strong>${escape(t.topic)}</strong><span class="muted small">${summary(t)}</span></span>${bar(t)}${action(`Practice ${t.total}`, 'topic', 'outline', `${chapter.number}:${t.topic}`, `data-nav aria-label="Practice ${escape(t.topic)}, ${plural(t.total, 'question')}"`)}</li>`).join('')}</ul></section>
@@ -10996,7 +11071,9 @@ function renderChapter(chapter, questions, progress, { quickSize = 10, recallCou
 
 function chapterStudyCards(scored, recall) {
   return [
-    ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
+    ...scored.map(q => q.quizSource?.recallAnswer
+      ? { ...q, prompt:q.quizSource.originalPrompt, answerText:q.quizSource.recallAnswer, answerLabel:'Correct answer' }
+      : { ...q, answerText:q.choices[q.answer], answerLabel:'Correct answer' }),
     ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
   ];
 }
@@ -11099,6 +11176,8 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
   const milestone = follow || total < 4 ? '' : session.index === total - 1 ? 'Last question' : session.index === Math.floor(total / 2) ? 'Halfway there' : '';
   const note = milestone ? `<p class="rail-note">${milestone}${right !== null && done ? ` · ${right} of ${done} correct so far` : ''}</p>` : '';
   const keys = question.type === 'true-false' ? 'T or F' : 'A–D';
+  const quizSource = question.quizSource;
+  const quizLabel = quizSource?.wording === 'fill-in-adapted' ? 'Adapted fill-in' : 'Original quiz';
   const hint = !feedback && prefs.keyHints !== false ? `<p class="key-hint muted small">Press ${keys} (or 1–${item.order.length}) to choose, Enter to ${session.mock ? 'save' : 'check'}.</p>` : '';
   // Optional confidence: a correct answer marked "Guess" counts in the score but not toward making the question solid.
   const confidence = !feedback && !session.mock ? `<div class="confidence" role="group" aria-label="How sure are you? Optional"><span class="muted small">How sure?</span>${[['sure', 'Sure'], ['unsure', 'Unsure'], ['guess', 'Guess']].map(([v, l]) => `<button type="button" class="conf-chip" data-action="conf" data-value="${v}" aria-pressed="${item.conf === v}">${l}</button>`).join('')}</div>` : '';
@@ -11152,7 +11231,7 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
       <button type="button" class="icon-button" data-action="exit" aria-label="Save and exit">${icon('close', 20)}</button>${strip}<span class="count mono">${session.index + 1} of ${total}</span>
       ${follow ? '<span class="rail-spacer"></span>' : `<button type="button" class="button ghost flag-button" data-action="flag" aria-pressed="${item.flag}">${icon('flag', 18, item.flag ? 'fill="currentColor"' : '')}${item.flag ? 'Flagged' : 'Flag'}</button>`}</div>${note}</header>
     <div class="lesson-main">${follow && !isRepeat ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
-      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
+      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${quizSource ? `<span class="chip mono">${quizLabel} · Question ${quizSource.question}${quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
       <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}${explanation}</div>${nav}</div>
     ${bottom}</section>`;
 }
@@ -11735,12 +11814,17 @@ const course = courses.find(item => item.id === selected) ?? courses[0];
 const sql = course.id === 'cis3050';
 const storage = courseStorage(course.id);
 const chapters = sql ? sqlChapters : finalsChapters;
-const questions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const allQuestions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const assignmentQuestions = sql ? sqlQuestions : [
+  ...finalsQuestions.filter(q => q.chapter === 7 && /\bAssignment 7\.\d+/.test(q.reference)),
+  ...cisQuizQuestions,
+];
+let questions = assignmentQuestions;
 const quizQuestions = sql ? [] : cisQuizQuestions;
 const quizRecall = sql ? sqlRecall : cisQuizRecall;
 const quizCatalog = sql ? [] : cisQuizCatalog;
 const quizChapterNumbers = sql ? chapters.map(ch => ch.number) : cisQuizChapterNumbers;
-const bank = new Map((sql ? questions : [...questions, ...archiveQuestions]).map(q => [q.id, q]));
+const bank = new Map((sql ? allQuestions : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
 const isFinals = q => sql ? q && bank.has(q.id) : isComputerFinal(q);
 const isFinalsSession = (session, index) => sql
   ? !!session?.items.length && session.items.every(item => index.has(item.id))
@@ -11770,7 +11854,9 @@ audio.setEnabled(prefs.sound === true);
 let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number));
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
-const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
+const sessionSource = session => session.studySource ?? (isQuizSession(session) ? 'quiz' : 'extra');
+const sessionPool = session => sessionSource(session) === 'quiz' ? quizQuestions
+  : sessionSource(session) === 'assignments' ? assignmentQuestions : allQuestions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
 const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
@@ -11857,11 +11943,19 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   const scoped=scopeProgress(progress,bank), session=progress.active;
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
-  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql}));
-  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql}));
+  const extraPractice = !sql && questions === allQuestions;
+  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice}));
+  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
+  if(screen==='chapter') {
+    const total = quizCatalog.filter(q=>q.chapter===currentChapter).length;
+    const scored = quizQuestions.filter(q=>q.chapter===currentChapter).length;
+    root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{
+      quickSize:options().size,recallCount:chapterRecall().length,sql,extraPractice,
+      quizCoverage:total ? {total,scored} : null,
+    }));
+  }
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
     root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),chapterRecall()));
@@ -11880,7 +11974,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
     root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
-    const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
+    const quiz=sessionSource(resultSession)==='quiz', pool=sessionPool(resultSession);
     const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession,backAction:resultBackAction,sql});
     root.innerHTML=quiz?html:wrap(html);
   }
@@ -11906,12 +12000,13 @@ function moveFlashcard(offset) {
 }
 function options(mock=false) {
   const length=root.querySelector(mock?'#mock-length':'#length')?.value ?? (mock?prefs.mockLength:prefs.length);
-  return {size:length==='all'?questions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
+  return {size:length==='all'?allQuestions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
 }
 function start(pool, settings={}) {
   pool=pool.filter(isFinals);
   const session=createSession(pool,{seen:answeredIds(),...settings});
   if(!session) { say('No questions match this selection yet. Choose a different topic or complete a session first.'); return; }
+  if(!sql) session.studySource = settings.studySource ?? (questions === assignmentQuestions ? 'assignments' : 'extra');
   for(const item of session.items)item.flag=progress.flags.includes(item.id);
   const begin=()=>{
     // Start the optional clock when the session actually opens, after replacement confirmation.
@@ -11924,9 +12019,9 @@ function start(pool, settings={}) {
 }
 function showResult(sc,label,session,backAction) {
   result=sc; resultLabel=label; resultSession=session;
-  const originalQuiz = isQuizSession(session);
+  const originalQuiz = sessionSource(session) === 'quiz';
   resultBackAction = backAction ?? (originalQuiz ? 'quizzes' : 'library');
-  recommendation=recommend(result.entries,originalQuiz?quizQuestions:questions,answeredIds());
+  recommendation=recommend(result.entries,sessionPool(session),answeredIds());
   show('results');
 }
 function finish(reason='submitted') {
@@ -12075,10 +12170,14 @@ function onAction(action, value, button) {
     case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
+    case 'study-extra':
+    case 'study-assignments':
+      if (!sql) { questions = action === 'study-extra' ? allQuestions : assignmentQuestions; render(); }
+      break;
     case 'quiz-scope':quizChapter=quizChapterNumbers.includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
-    case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
-    case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
-    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
+    case 'quiz-practice':start(scopedQuiz(),{...options(),studySource:'quiz',label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
+    case 'quiz-mock':start(scopedQuiz(),{...options(true),studySource:'quiz',mock:true,label:'Original quiz mock'});break;
+    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),studySource:'quiz',label:'Original quiz misses'});break;
     case 'quiz-recall': {
       if (sql && s?.mock) { say('Submit or end your mock before opening Write SQL.'); break; }
       const item = recallItem();
@@ -12198,13 +12297,17 @@ function onAction(action, value, button) {
     case 'chapter-practice-all':start(questions.filter(q=>q.chapter===Number(value)),{label:`Chapter ${value} · Practice all`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice':'Mixed practice'});break;}
+    case 'mixed': {
+      const source=screen==='results' ? sessionSource(resultSession) : undefined;
+      start(source ? sessionPool(resultSession) : questions,{...options(),studySource:source,label:source==='quiz'?'Original quiz practice':'Mixed practice'});
+      break;
+    }
     case 'mock':start(questions,{...options(true),label:sql?'Oracle SQL objective mock':'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
-    case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
-    case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5});break;
-    case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3});break;
+    case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed',studySource:sessionSource(resultSession)});break;
+    case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5,studySource:sessionSource(resultSession)});break;
+    case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3,studySource:sessionSource(resultSession)});break;
     case 'similar':{const item=s.items[s.index],match=similarQuestion(bank.get(item.id),sessionPool(s),s,answeredIds());if(match&&startFollowUp(s,match.question)){save();render();}break;}
     case 'leave-follow':endFollowUp(s,bank);save();render();break;
     case 'pick':pick(Number(value));break;

@@ -28,12 +28,17 @@ const course = courses.find(item => item.id === selected) ?? courses[0];
 const sql = course.id === 'cis3050';
 const storage = courseStorage(course.id);
 const chapters = sql ? sqlChapters : finalsChapters;
-const questions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const allQuestions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const assignmentQuestions = sql ? sqlQuestions : [
+  ...finalsQuestions.filter(q => q.chapter === 7 && /\bAssignment 7\.\d+/.test(q.reference)),
+  ...cisQuizQuestions,
+];
+let questions = assignmentQuestions;
 const quizQuestions = sql ? [] : cisQuizQuestions;
 const quizRecall = sql ? sqlRecall : cisQuizRecall;
 const quizCatalog = sql ? [] : cisQuizCatalog;
 const quizChapterNumbers = sql ? chapters.map(ch => ch.number) : cisQuizChapterNumbers;
-const bank = new Map((sql ? questions : [...questions, ...archiveQuestions]).map(q => [q.id, q]));
+const bank = new Map((sql ? allQuestions : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
 const isFinals = q => sql ? q && bank.has(q.id) : isComputerFinal(q);
 const isFinalsSession = (session, index) => sql
   ? !!session?.items.length && session.items.every(item => index.has(item.id))
@@ -63,7 +68,9 @@ audio.setEnabled(prefs.sound === true);
 let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number));
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
-const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
+const sessionSource = session => session.studySource ?? (isQuizSession(session) ? 'quiz' : 'extra');
+const sessionPool = session => sessionSource(session) === 'quiz' ? quizQuestions
+  : sessionSource(session) === 'assignments' ? assignmentQuestions : allQuestions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
 const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
@@ -150,11 +157,19 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   const scoped=scopeProgress(progress,bank), session=progress.active;
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
-  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql}));
-  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql}));
+  const extraPractice = !sql && questions === allQuestions;
+  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice}));
+  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
+  if(screen==='chapter') {
+    const total = quizCatalog.filter(q=>q.chapter===currentChapter).length;
+    const scored = quizQuestions.filter(q=>q.chapter===currentChapter).length;
+    root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{
+      quickSize:options().size,recallCount:chapterRecall().length,sql,extraPractice,
+      quizCoverage:total ? {total,scored} : null,
+    }));
+  }
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
     root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),chapterRecall()));
@@ -173,7 +188,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
     root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
-    const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
+    const quiz=sessionSource(resultSession)==='quiz', pool=sessionPool(resultSession);
     const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession,backAction:resultBackAction,sql});
     root.innerHTML=quiz?html:wrap(html);
   }
@@ -199,12 +214,13 @@ function moveFlashcard(offset) {
 }
 function options(mock=false) {
   const length=root.querySelector(mock?'#mock-length':'#length')?.value ?? (mock?prefs.mockLength:prefs.length);
-  return {size:length==='all'?questions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
+  return {size:length==='all'?allQuestions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
 }
 function start(pool, settings={}) {
   pool=pool.filter(isFinals);
   const session=createSession(pool,{seen:answeredIds(),...settings});
   if(!session) { say('No questions match this selection yet. Choose a different topic or complete a session first.'); return; }
+  if(!sql) session.studySource = settings.studySource ?? (questions === assignmentQuestions ? 'assignments' : 'extra');
   for(const item of session.items)item.flag=progress.flags.includes(item.id);
   const begin=()=>{
     // Start the optional clock when the session actually opens, after replacement confirmation.
@@ -217,9 +233,9 @@ function start(pool, settings={}) {
 }
 function showResult(sc,label,session,backAction) {
   result=sc; resultLabel=label; resultSession=session;
-  const originalQuiz = isQuizSession(session);
+  const originalQuiz = sessionSource(session) === 'quiz';
   resultBackAction = backAction ?? (originalQuiz ? 'quizzes' : 'library');
-  recommendation=recommend(result.entries,originalQuiz?quizQuestions:questions,answeredIds());
+  recommendation=recommend(result.entries,sessionPool(session),answeredIds());
   show('results');
 }
 function finish(reason='submitted') {
@@ -368,10 +384,14 @@ function onAction(action, value, button) {
     case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
+    case 'study-extra':
+    case 'study-assignments':
+      if (!sql) { questions = action === 'study-extra' ? allQuestions : assignmentQuestions; render(); }
+      break;
     case 'quiz-scope':quizChapter=quizChapterNumbers.includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
-    case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
-    case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
-    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
+    case 'quiz-practice':start(scopedQuiz(),{...options(),studySource:'quiz',label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
+    case 'quiz-mock':start(scopedQuiz(),{...options(true),studySource:'quiz',mock:true,label:'Original quiz mock'});break;
+    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),studySource:'quiz',label:'Original quiz misses'});break;
     case 'quiz-recall': {
       if (sql && s?.mock) { say('Submit or end your mock before opening Write SQL.'); break; }
       const item = recallItem();
@@ -491,13 +511,17 @@ function onAction(action, value, button) {
     case 'chapter-practice-all':start(questions.filter(q=>q.chapter===Number(value)),{label:`Chapter ${value} · Practice all`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice':'Mixed practice'});break;}
+    case 'mixed': {
+      const source=screen==='results' ? sessionSource(resultSession) : undefined;
+      start(source ? sessionPool(resultSession) : questions,{...options(),studySource:source,label:source==='quiz'?'Original quiz practice':'Mixed practice'});
+      break;
+    }
     case 'mock':start(questions,{...options(true),label:sql?'Oracle SQL objective mock':'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
-    case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
-    case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5});break;
-    case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3});break;
+    case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed',studySource:sessionSource(resultSession)});break;
+    case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5,studySource:sessionSource(resultSession)});break;
+    case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3,studySource:sessionSource(resultSession)});break;
     case 'similar':{const item=s.items[s.index],match=similarQuestion(bank.get(item.id),sessionPool(s),s,answeredIds());if(match&&startFollowUp(s,match.question)){save();render();}break;}
     case 'leave-follow':endFollowUp(s,bank);save();render();break;
     case 'pick':pick(Number(value));break;
