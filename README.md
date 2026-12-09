@@ -20,19 +20,19 @@ Keep existing question IDs and correct choice indexes stable. Browser progress u
 
 ## Original quiz bank (Chapters 8–12)
 
-CIS 4100 opens in **Assignment practice**. Today, chapter practice, mixed practice, mocks, and review use 26 questions adapted from numbered Chapter 7 assignment exercises and 91 scored originals from the Chapter 8–12 quizzes. Chapter answer keys and both flashcard modes also include the original ungraded recall prompts where available. **Extra practice** expands the pool to include additional study questions. **Sources & recall** offers original-quiz-only practice and the source audit.
+CIS 4100 opens in **Assignment practice**. Today, chapter practice, mixed practice, mocks, and review use 26 questions adapted from numbered Chapter 7 assignment exercises and 129 scored questions from the Chapter 8–12 quizzes, including 38 fill-ins adapted to multiple choice. Chapter answer keys and both flashcard modes also include the original ungraded recall prompts where available. **Extra practice** expands the pool to include additional study questions. **Sources & recall** offers original-quiz-only practice and the source audit.
 
-The four supplied Chapter 8–11 text exports contain 142 items. Currently, 66 are scored, 57 are available as ungraded recall, and 19 are held for missing or conflicting evidence. The graded Canvas PDFs and complete chapter copies support all 35 Chapter 8 items (23 scored, 12 recall) and all 36 Chapter 10 items (17 scored, 19 recall). Two missing Chapter 10 formulas were restored from the assignment PDF and labeled as transcriptions.
+The four supplied Chapter 8–11 text exports contain 142 items. Currently, 95 are scored, 28 are available as ungraded recall, and 19 are held for missing or conflicting evidence. The graded Canvas PDFs and complete chapter copies support all 35 Chapter 8 items (23 scored, 12 recall) and all 36 Chapter 10 items (27 scored, 9 recall). Two missing Chapter 10 formulas were restored from the assignment PDF and labeled as transcriptions.
 
-Chapter 12 adds 25 scored questions and 14 ungraded recall prompts from the supplied transcription. The study answers are independently prepared and checked against networking references, including Irv Englander’s *The Architecture of Computer Hardware, Systems Software, and Networking*, 5th ed., chapter 12. A marked Canvas key was not supplied.
+Chapter 12 adds 34 scored questions and 5 ungraded recall prompts from the supplied transcription. The study answers are independently prepared and checked against networking references, including Irv Englander’s *The Architecture of Computer Hardware, Systems Software, and Networking*, 5th ed., chapter 12. A marked Canvas key was not supplied.
 
-Chapter maps, review and progress reflect the selected pool. All 262 scored questions retain their IDs and saved history. Existing sessions remain resumable. Recall cards reveal independently written model responses and do not affect scores. The source-review disclosure explains every held item.
+Chapter maps, review and progress reflect the selected pool. All 300 scored questions retain their IDs and saved history. Existing sessions remain resumable. Recall cards reveal independently written model responses and do not affect scores. The source-review disclosure explains every held item.
 
 See [quiz audit](docs/QUIZ_BANK.md) for classifications, source matches and remaining gaps. The automated suite includes the bundled controller’s quiz practice, mock, resume, and recall paths.
 
 ## The flow
 
-- **Welcome (first visit only).** "Ready for your final?", one line of context (CIS 4100 · Chapters 7–12 · 117 focused questions), Start studying, an Add exam date link, and a "What’s covered" card listing each chapter’s main topics and question count. Anyone with finals progress opens straight on Today.
+- **Welcome (first visit only).** "Ready for your final?", one line of context (CIS 4100 · Chapters 7–12 · 155 focused questions), Start studying, an Add exam date link, and a "What’s covered" card listing each chapter’s main topics and question count. Anyone with finals progress opens straight on Today.
 - **Today (study desk).** The next session on the left: **Today’s session** is built for you (your 4 oldest misses, then unseen questions from the started chapter with the most left) with one Start button, and three tiles under it: Review misses, Pick a chapter, Mock test. On the right, **This week**: seven day dots and your streak, readiness with "+N correct this week", and the exam countdown. Nothing shows a zero just to fill space.
 - **Progress.** Every number in one place: readiness ring, first-try accuracy, streak, exam countdown, answered count, readiness by chapter, and recent sessions (with a link to full history).
 - **Review.** All current misses grouped by chapter with one-tap Retry, **Review all**, and flagged questions.

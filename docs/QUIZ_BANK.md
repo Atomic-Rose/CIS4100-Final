@@ -1,16 +1,16 @@
 # Original quiz bank
 
-Chapters 8–11 contain 142 numbered items from four text exports. Chapter 12 adds 39 numbered items from a separate quiz transcription. Only original prompts and choices enter the runtime catalog; scores, learner responses, and long answer-key annotations are omitted. Imports trim whitespace; two missing formulas are separately and explicitly restored from the older Assignment 10 PDF, page 6.
+Chapters 8–11 contain 142 numbered items from four text exports. Chapter 12 adds 39 numbered items from a separate quiz transcription. Only original prompts and choices enter the runtime catalog; scores, learner responses, and long answer-key annotations are omitted. Supported fill-ins use added multiple-choice options in scored sessions and retain the original recall prompts on flashcards. Imports trim whitespace; two missing formulas are separately and explicitly restored from the older Assignment 10 PDF, page 6.
 
 ## Inventory
 
 | Quiz chapter | Imported | Scored TF/MC | Ungraded recall | Held |
 | --- | ---: | ---: | ---: | ---: |
 | 8 | 35 | 23 | 12 | 0 |
-| 9 | 36 | 16 | 14 | 6 |
-| 10 | 36 | 17 | 19 | 0 |
-| 11 | 35 | 10 | 12 | 13 |
-| 12 | 39 | 25 | 14 | 0 |
+| 9 | 36 | 25 | 5 | 6 |
+| 10 | 36 | 27 | 9 | 0 |
+| 11 | 35 | 20 | 2 | 13 |
+| 12 | 39 | 34 | 5 | 0 |
 
 ## Meaning of the checks
 
@@ -78,15 +78,15 @@ The embedded Chapter 9 slide 6 table was inspected: keyboard type Character/data
 | Q9-009 | true-false / Scored original | Ch 9, slide(s) 16: The instruction-cycle flow puts an enabled interrupt check after execute. |
 | Q9-010 | true-false / Scored original | Ch 9, slide(s) 26: Application requests go through the OS, which uses privileged programmed I/O. |
 | Q9-011 | fill-in / Held: ambiguous | The text reports Disk as the accepted fill-in. The absolute “always” statement and distinction from DMA are not established by a direct matching slide passage. |
-| Q9-012 | fill-in / Recall, ungraded | Ch 7, slide(s) 9, 11: The special-purpose register list expands MAR. |
-| Q9-013 | fill-in / Recall, ungraded | Ch 9, slide(s) 14: Interrupt lines are defined as special control lines to the CPU. |
-| Q9-014 | fill-in / Recall, ungraded | Ch 9, slide(s) 17: PCB and saving program context are described together. |
-| Q9-015 | fill-in / Recall, ungraded | Ch 9, slide(s) 26: OS service initiation uses privileged programmed I/O instructions. |
-| Q9-016 | fill-in / Recall, ungraded | Ch 11, slide(s) 21: Supported interfaces allow adding/removing devices without powering down. |
-| Q9-017 | fill-in / Recall, ungraded | Ch 10, slide(s) 48: NIC is explicitly expanded as network interface card. |
-| Q9-018 | fill-in / Recall, ungraded | Ch 9, slide(s) 31: Bus is defined as the physical connection enabling transfers. |
-| Q9-019 | fill-in / Recall, ungraded | Ch 9, slide(s) 31: Each conductor is explicitly called a line. |
-| Q9-020 | fill-in / Recall, ungraded | Ch 9, slide(s) 33: The direction classifications explicitly define full duplex. |
+| Q9-012 | fill-in / Scored as multiple choice | Ch 7, slide(s) 9, 11: The special-purpose register list expands MAR. |
+| Q9-013 | fill-in / Scored as multiple choice | Ch 9, slide(s) 14: Interrupt lines are defined as special control lines to the CPU. |
+| Q9-014 | fill-in / Scored as multiple choice | Ch 9, slide(s) 17: PCB and saving program context are described together. |
+| Q9-015 | fill-in / Scored as multiple choice | Ch 9, slide(s) 26: OS service initiation uses privileged programmed I/O instructions. |
+| Q9-016 | fill-in / Scored as multiple choice | Ch 11, slide(s) 21: Supported interfaces allow adding/removing devices without powering down. |
+| Q9-017 | fill-in / Scored as multiple choice | Ch 10, slide(s) 48: NIC is explicitly expanded as network interface card. |
+| Q9-018 | fill-in / Scored as multiple choice | Ch 9, slide(s) 31: Bus is defined as the physical connection enabling transfers. |
+| Q9-019 | fill-in / Scored as multiple choice | Ch 9, slide(s) 31: Each conductor is explicitly called a line. |
+| Q9-020 | fill-in / Scored as multiple choice | Ch 9, slide(s) 33: The direction classifications explicitly define full duplex. |
 | Q9-021 | multiple-choice / Scored original | Ch 9, slide(s) 13, 15: Interrupts notify the CPU about external events, completion and abnormal conditions. |
 | Q9-022 | multiple-choice / Scored original | Ch 9, slide(s) 6: The inspected touchpad row explicitly lists Very low. |
 | Q9-023 | multiple-choice / Scored original | Ch 9, slide(s) 6: The inspected flash-drive row explicitly lists Medium to high. |
@@ -113,16 +113,16 @@ The embedded Chapter 9 slide 6 table was inspected: keyboard type Character/data
 | Q10-008 | true-false / Scored original | Ch 10, slide(s) 38: The active-matrix comparison describes the brighter picture, while passive scanning is dimmer. |
 | Q10-009 | true-false / Recall, ungraded | Chapter 10 Canvas assignment, PDF page 3. Canvas accepted False. Sharpness and brightness depend on the particular displays being compared. The label “LED screen” can also describe different display technologies. |
 | Q10-010 | true-false / Scored original | Chapter 10 Canvas assignment, PDF page 3. Canvas accepted False. The code sequences depend on the keyboard protocol and the key. There is no universal three-scan-code rule for every key. |
-| Q10-011 | fill-in / Recall, ungraded | Ch 10, slide(s) 3: Peripherals are explicitly classified as input, output and storage devices. |
-| Q10-012 | fill-in / Recall, ungraded | Ch 10, slide(s) 4, 6: The storage hierarchy distinguishes primary memory from peripheral storage. |
-| Q10-013 | fill-in / Recall, ungraded | Ch 10, slide(s) 8: Solid-state flash is defined as nonvolatile electronic integrated-circuit memory. |
-| Q10-014 | fill-in / Recall, ungraded | Chapter 10 Canvas assignment, PDF page 4. A mirror needs two drives that store the same data. Canvas feedback lists both “two” and “2,” even though the supplied attempt marked “two” wrong. |
-| Q10-015 | fill-in / Recall, ungraded | Ch 10, slide(s) 17: Average seek time is explicitly defined as average track-to-track movement time. |
-| Q10-016 | fill-in / Recall, ungraded | Chapter 10 Canvas assignment, PDF page 4. The historical expansion uses “Inexpensive.” Canvas feedback lists both forms, even though the supplied attempt marked “Independent” wrong. |
-| Q10-017 | fill-in / Recall, ungraded | Ch 10, slide(s) 21, 23: Striping is defined by dividing a file segment into blocks on different disks. |
-| Q10-018 | fill-in / Recall, ungraded | Ch 10, slide(s) 28: Linear tape open format is explicitly named. |
-| Q10-019 | fill-in / Recall, ungraded | Ch 10, slide(s) 30: Screen-resolution examples are given as horizontal × vertical pixel counts. |
-| Q10-020 | fill-in / Recall, ungraded | Ch 10, slide(s) 46: RFID is listed as an input technology alongside optical code readers. |
+| Q10-011 | fill-in / Scored as multiple choice | Ch 10, slide(s) 3: Peripherals are explicitly classified as input, output and storage devices. |
+| Q10-012 | fill-in / Scored as multiple choice | Ch 10, slide(s) 4, 6: The storage hierarchy distinguishes primary memory from peripheral storage. |
+| Q10-013 | fill-in / Scored as multiple choice | Ch 10, slide(s) 8: Solid-state flash is defined as nonvolatile electronic integrated-circuit memory. |
+| Q10-014 | fill-in / Scored as multiple choice | Chapter 10 Canvas assignment, PDF page 4. A mirror needs two drives that store the same data. Canvas feedback lists both “two” and “2,” even though the supplied attempt marked “two” wrong. |
+| Q10-015 | fill-in / Scored as multiple choice | Ch 10, slide(s) 17: Average seek time is explicitly defined as average track-to-track movement time. |
+| Q10-016 | fill-in / Scored as multiple choice | Chapter 10 Canvas assignment, PDF page 4. The historical expansion uses “Inexpensive.” Canvas feedback lists both forms, even though the supplied attempt marked “Independent” wrong. |
+| Q10-017 | fill-in / Scored as multiple choice | Ch 10, slide(s) 21, 23: Striping is defined by dividing a file segment into blocks on different disks. |
+| Q10-018 | fill-in / Scored as multiple choice | Ch 10, slide(s) 28: Linear tape open format is explicitly named. |
+| Q10-019 | fill-in / Scored as multiple choice | Ch 10, slide(s) 30: Screen-resolution examples are given as horizontal × vertical pixel counts. |
+| Q10-020 | fill-in / Scored as multiple choice | Ch 10, slide(s) 46: RFID is listed as an input technology alongside optical code readers. |
 | Q10-021 | multiple-choice / Scored original | Ch 10, slide(s) 3: The peripheral definition explicitly names these three exclusions. |
 | Q10-022 | multiple-choice / Scored original | Chapter 10 Canvas assignment, PDF page 5. Canvas accepted Page. In NAND flash, a page is the usual unit for reading or programming data. Erasing typically operates on a larger block of pages. |
 | Q10-023 | multiple-choice / Scored original | Ch 10, slide(s) 13: CAV keeps angular rotation fixed; the radius-dependent linear-speed comparison is independently derived. |
@@ -147,17 +147,17 @@ The embedded Chapter 9 slide 6 table was inspected: keyboard type Character/data
 | Q11-006 | fill-in / Held: missing-slide | The quiz supplies accepted wording, but the broad performance claim lacks a direct matching slide statement or quantitative comparison. |
 | Q11-007 | fill-in / Held: missing-slide | The provided accepted VLSI expansion has no direct match in the supplied slides. |
 | Q11-008 | fill-in / Held: missing-slide | The provided SoC expansion has no direct match in the supplied slides. |
-| Q11-009 | fill-in / Recall, ungraded | Ch 11, slide(s) 8, 11: The physical motherboard interconnection is explicitly called the backplane/system bus. |
-| Q11-010 | fill-in / Recall, ungraded | Ch 11, slide(s) 19: The historical USB-3 description explicitly gives up to 10 Gb/s. |
-| Q11-011 | fill-in / Recall, ungraded | Ch 11, slide(s) 19: The host/hub topology and hub connection points show the hierarchy. |
-| Q11-012 | fill-in / Recall, ungraded | Ch 11, slide(s) 21: The interface features explicitly include adding/removing devices without powering down. |
-| Q11-013 | fill-in / Recall, ungraded | Ch 11, slide(s) 20: The historical Thunderbolt description gives up to 10 Gb in each direction. |
+| Q11-009 | fill-in / Scored as multiple choice | Ch 11, slide(s) 8, 11: The physical motherboard interconnection is explicitly called the backplane/system bus. |
+| Q11-010 | fill-in / Scored as multiple choice | Ch 11, slide(s) 19: The historical USB-3 description explicitly gives up to 10 Gb/s. |
+| Q11-011 | fill-in / Scored as multiple choice | Ch 11, slide(s) 19: The host/hub topology and hub connection points show the hierarchy. |
+| Q11-012 | fill-in / Scored as multiple choice | Ch 11, slide(s) 21: The interface features explicitly include adding/removing devices without powering down. |
+| Q11-013 | fill-in / Scored as multiple choice | Ch 11, slide(s) 20: The historical Thunderbolt description gives up to 10 Gb in each direction. |
 | Q11-014 | fill-in / Held: missing-slide | The quiz text gives 50 meters, but the optical cable distance is absent from the supplied slide text. |
-| Q11-015 | fill-in / Recall, ungraded | Ch 11, slide(s) 22: The separate channel processor and channel control words are explicitly described. |
-| Q11-016 | fill-in / Recall, ungraded | Ch 11, slide(s) 18: PCI Express is described as the predominant PC backplane interface in the supplied historical material. |
-| Q11-017 | fill-in / Recall, ungraded | Ch 10, slide(s) 3: Peripheral connection through ports/interfaces is explicitly identified. |
-| Q11-018 | fill-in / Recall, ungraded | Ch 11, slide(s) 16: Device driver is explicitly defined as software controlling I/O devices. |
-| Q11-019 | fill-in / Recall, ungraded | Ch 11, slide(s) 22: Channel control words are explicitly named as the channel’s I/O program. |
+| Q11-015 | fill-in / Scored as multiple choice | Ch 11, slide(s) 22: The separate channel processor and channel control words are explicitly described. |
+| Q11-016 | fill-in / Scored as multiple choice | Ch 11, slide(s) 18: PCI Express is described as the predominant PC backplane interface in the supplied historical material. |
+| Q11-017 | fill-in / Scored as multiple choice | Ch 10, slide(s) 3: Peripheral connection through ports/interfaces is explicitly identified. |
+| Q11-018 | fill-in / Scored as multiple choice | Ch 11, slide(s) 16: Device driver is explicitly defined as software controlling I/O devices. |
+| Q11-019 | fill-in / Scored as multiple choice | Ch 11, slide(s) 22: Channel control words are explicitly named as the channel’s I/O program. |
 | Q11-020 | multiple-choice / Scored original | Ch 11, slide(s) 8: Motherboard is explicitly defined as the board holding the CPU and related components. |
 | Q11-021 | multiple-choice / Held: missing-slide | The slides illustrate system integration but do not explicitly define the required word Synergy. |
 | Q11-022 | multiple-choice / Scored original | Ch 11, slide(s) 11: The basic interconnection description explicitly names the system bus. |
@@ -188,15 +188,15 @@ The embedded Chapter 9 slide 6 table was inspected: keyboard type Character/data
 | Q12-012 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
 | Q12-013 | true-false / Scored original | Independently checked study answer. No marked key supplied. |
 | Q12-014 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-015 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-016 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-017 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-018 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-019 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-020 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-021 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-022 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
-| Q12-023 | fill-in / Recall, ungraded | Independently checked study answer. No marked key supplied. |
+| Q12-015 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-016 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-017 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-018 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-019 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-020 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-021 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-022 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
+| Q12-023 | fill-in / Scored as multiple choice | Independently checked study answer. No marked key supplied. |
 | Q12-024 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
 | Q12-025 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |
 | Q12-026 | multiple-choice / Scored original | Independently checked study answer. No marked key supplied. |

@@ -270,7 +270,7 @@ test('results return to Today, the quiz bank, or the list that opened them', () 
  const originalQuizId = completed.history.at(-1).id;
  assert.match(app.root.innerHTML, /<header class="results-header">.*data-action="quizzes"[^>]*>Back to quiz bank</);
  app.click('quizzes');
- assert.match(app.root.innerHTML, /25 questions ready to practice/);
+ assert.match(app.root.innerHTML, /34 questions ready to practice/);
  assert.deepEqual(app.state(), completed);
 
  const reloaded = harness(JSON.stringify(completed));
@@ -558,8 +558,8 @@ test('learner: damaged save is recovered record by record with the original pres
 });
 
 test('original quiz journey: enter source bank, start, check, exit, reload and resume without changing old progress',()=>{
- const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('91 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
- let s=h.state().active;assert.equal(s.items.length,10);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id&&q.chapter===11)));const q=quizQuestions.find(q=>q.id===s.items[0].id);assert.ok(h.root.innerHTML.includes(`Original quiz · Question ${q.quizSource.question}`));h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);assert.ok(!h.state().latest['C7-001']);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
+ const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('129 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('20 questions ready'));h.click('quiz-practice');
+ let s=h.state().active;assert.equal(s.items.length,10);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id&&q.chapter===11)));const q=quizQuestions.find(q=>q.id===s.items[0].id);assert.match(h.root.innerHTML,new RegExp(`(?:Original quiz|Adapted fill-in) · Question ${q.quizSource.question}`));h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);assert.ok(!h.state().latest['C7-001']);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
  const re=harness(JSON.stringify(h.state()),{prefs:JSON.parse(h.values.get('smartprep-finals-v1.prefs'))});assert.ok(re.root.innerHTML.includes('Resume session'));re.click('resume');assert.deepEqual(re.state().active.items,h.state().active.items);assert.equal(re.state().active.id,h.state().active.id);
 });
 test('original quiz mock remains editable/deferred and perfect/partial-success next actions keep the original quiz pool',()=>{
@@ -641,8 +641,8 @@ test('Chapter 12 practice saves progress and the quiz-bank scope opens its recal
  assert.equal(reloaded.state().active.id, session.id);
  reloaded.click('exit');
  reloaded.click('quizzes');
- assert.match(reloaded.root.innerHTML, /25 questions ready/);
- assert.match(reloaded.root.innerHTML, /14 original fill-in and written prompts/);
+ assert.match(reloaded.root.innerHTML, /34 questions ready/);
+ assert.match(reloaded.root.innerHTML, /5 original fill-in and written prompts/);
  reloaded.click('quiz-recall');
  assert.match(reloaded.root.innerHTML, /Chapter 12 · Question 14/);
  reloaded.click('quiz-reveal');
@@ -655,7 +655,7 @@ test('chapter practice all ignores the length setting and the key preserves save
  app.click('library');
  app.click('chapter', 12);
  assert.match(app.root.innerHTML, /Quick practice · 10 questions/);
- assert.match(app.root.innerHTML, /Practice all · 25 questions/);
+ assert.match(app.root.innerHTML, /Practice all · 34 questions/);
  app.click('chapter-practice-all', 12);
  const expected = questions.filter(q => q.chapter === 12).map(q => q.id).sort();
  assert.deepEqual(app.state().active.items.map(item => item.id).sort(), expected);
@@ -665,7 +665,7 @@ test('chapter practice all ignores the length setting and the key preserves save
  const saved = app.state();
  app.click('chapter-key', 12);
  assert.equal((app.root.innerHTML.match(/class="chapter-key-entry"/g) || []).length, 39);
- assert.equal((app.root.innerHTML.match(/Model response · Ungraded recall/g) || []).length, 14);
+ assert.equal((app.root.innerHTML.match(/Model response · Ungraded recall/g) || []).length, 5);
  assert.match(app.root.innerHTML, /Independently checked study answer/);
  assert.deepEqual(app.state(), saved);
  app.click('chapter', 12);
@@ -710,7 +710,7 @@ test('chapter flashcards hide answers, review only marked cards, and preserve th
   const mark = [0, deck.length - 1];
   for (const [index, card] of deck.entries()) {
    assert.match(app.root.innerHTML, new RegExp(`First pass · ${index + 1} of ${deck.length}`));
-   assert.ok(app.root.innerHTML.includes(escape(card.prompt)));
+   assert.ok(app.root.innerHTML.includes(escape(card.quizSource?.recallAnswer ? card.quizSource.originalPrompt : card.prompt)));
    assert.doesNotMatch(app.root.innerHTML, /id="flashcard-answer"|data-action="flash-rate"|data-action="pick"/);
    app.click('flash-reveal');
    assert.ok(app.root.innerHTML.includes(escape(card.explanation)));

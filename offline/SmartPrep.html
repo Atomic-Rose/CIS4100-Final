@@ -10181,10 +10181,63 @@ const chapter12Quiz = [
 
 return {chapter12Quiz};
 })();
+__modules["src/data/quiz-fill-in-choices.js"] = (() => {
+// Choices added for supported Canvas fill-ins. The first choice is the key.
+// Session creation shuffles multiple-choice answers without changing their indexes.
+const fillInChoices = {
+  'Q9-012': ['Memory address register', 'Memory data register', 'Instruction register', 'Program counter'],
+  'Q9-013': ['Interrupt', 'Address', 'Data', 'Clock'],
+  'Q9-014': ['Process control block', 'Peripheral control bus', 'Program counter buffer', 'Processor cache bank'],
+  'Q9-015': ['Privileged', 'Branch', 'Stack', 'Arithmetic'],
+  'Q9-016': ['Hot-pluggable devices', 'Boot devices', 'Read-only devices', 'Memory-mapped devices'],
+  'Q9-017': ['Network interface card', 'Network interrupt controller', 'Node identification code', 'Network interface cable'],
+  'Q9-018': ['Bus', 'Register', 'Interrupt vector', 'Cache line'],
+  'Q9-019': ['Line', 'Port', 'Register', 'Packet'],
+  'Q9-020': ['Full-duplex', 'Half-duplex', 'Simplex', 'Unidirectional'],
+  'Q10-011': ['Peripheral', 'Arithmetic', 'Control', 'Processing'],
+  'Q10-012': ['Primary', 'Secondary', 'Virtual', 'Offline'],
+  'Q10-013': ['Flash', 'Static RAM', 'Dynamic RAM', 'Synchronous DRAM'],
+  'Q10-014': ['2', '1', '3', '4'],
+  'Q10-015': ['Average seek time', 'Average rotational latency', 'Sustained transfer rate', 'Sector size'],
+  'Q10-016': ['Redundant Array of Inexpensive Disks', 'Random Access to Indexed Drives', 'Redundant Addressing of Internal Data', 'Rotational Array of Integrated Disks'],
+  'Q10-017': ['Striped', 'Mirrored', 'Simple concatenated', 'Single-disk'],
+  'Q10-018': ['Linear Tape Open', 'Longitudinal Track Output', 'Logical Tape Organization', 'Linear Transfer Operation'],
+  'Q10-019': ['Resolution', 'Refresh rate', 'Color depth', 'Contrast ratio'],
+  'Q10-020': ['Radio Frequency Identification', 'Remote File Indexing Device', 'Radio Format Interface Definition', 'Remote Frequency Input Detector'],
+  'Q11-009': ['Backplane', 'Peripheral controller', 'Storage array', 'Power supply'],
+  'Q11-010': ['10', '5', '20', '40'],
+  'Q11-011': ['Hierarchical', 'Ring', 'Linear daisy chain', 'Full mesh'],
+  'Q11-012': ['Hot-pluggable', 'Memory-mapped', 'Bus-powered', 'Read-only'],
+  'Q11-013': ['10', '5', '20', '40'],
+  'Q11-015': ['Channel control words', 'Interrupt vectors', 'Device driver calls', 'Program status words'],
+  'Q11-016': ['PCI Express', 'AGP', 'ISA', 'Parallel ATA'],
+  'Q11-017': ['Port', 'Hub', 'Controller', 'Repeater'],
+  'Q11-018': ['Device drivers', 'Linkers', 'Process schedulers', 'Command interpreters'],
+  'Q11-019': ['Channel control words', 'Interrupt vectors', 'Device driver calls', 'Program status words'],
+  'Q12-015': ['Packet', 'Router', 'Channel', 'Repeater'],
+  'Q12-016': ['Simplex', 'Half-duplex', 'Full-duplex', 'Multiplexed'],
+  'Q12-017': ['Topology', 'Bandwidth', 'Latency', 'Throughput'],
+  'Q12-018': ['Intranet', 'Public internet', 'Internet exchange', 'Extranet'],
+  'Q12-019': ['Metropolitan Area Network', 'Municipal Access Node', 'Main Application Network', 'Multiple Address Namespace'],
+  'Q12-020': ['Network Access Points', 'Node Address Protocols', 'Network Aggregation Paths', 'Neighbor Access Ports'],
+  'Q12-021': ['Switched Virtual Circuit', 'Shared Voice Channel', 'Static Virtual Connection', 'Serial Voltage Controller'],
+  'Q12-022': ['International Organization for Standardization', 'Internet Society', 'International Telecommunication Union', 'Internet Engineering Task Force'],
+  'Q12-023': ['Internet Corporation for Assigned Names and Numbers', 'Internet Engineering Task Force', 'Internet Assigned Numbers Authority', 'World Wide Web Consortium'],
+};
+
+const fillInPracticePrompts = {
+  'Q11-010': 'In the historical USB-3 example, what full-duplex transfer rate is given, in gigabits per second?',
+  'Q11-013': 'In the historical Thunderbolt example, what is the maximum transfer rate per channel in each direction, in gigabits per second?',
+  'Q12-022': 'Which organization is known as ISO?',
+};
+
+return {fillInChoices,fillInPracticePrompts};
+})();
 __modules["src/data/quiz-bank.js"] = (() => {
 const { quizItems, quizSourceManifest } = __modules["src/data/quiz-items.js"];
 const { quizReviews } = __modules["src/data/quiz-review.js"];
 const { chapter12Quiz } = __modules["src/data/quiz-chapter-12.js"];
+const { fillInChoices, fillInPracticePrompts } = __modules["src/data/quiz-fill-in-choices.js"];
 const quizSources=quizSourceManifest;
 const legacyCatalog=quizItems.map(item=>{
  const review=quizReviews[item.id];
@@ -10204,14 +10257,22 @@ function reference(item){
  }
  return `Quiz ${item.chapter} · Question ${item.number} (${item.file}) · ${item.slideEvidence.map(e=>`Chapter ${e.chapter}, ${e.slides.length===1?'slide':'slides'} ${e.slides.join(', ')}`).join(' · ')}${item.restoration?` · ${item.restoration}`:''}`;
 }
-const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&!item.recallOnly&&['true-false','multiple-choice'].includes(item.format)).map(item=>({
- id:item.id,chapter:item.chapter,topic:item.topic,type:item.format,prompt:item.restoredPrompt||item.prompt,choices:item.choices,
- answer:typeof item.answer==='boolean'?Number(!item.answer):item.answer,explanation:item.explanation,
- reference:reference(item),concept:`quiz-${item.chapter}-${item.topic.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
- origin:'quiz',quizSource:{file:item.file,question:item.number,chapter:item.chapter,format:item.format,wording:item.restoration?'formula-transcribed':'original',originalPrompt:item.prompt},
- slideEvidence:item.slideEvidence ?? [],whyNot:{},whyNotCheck:[],
-}));
-const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&(item.recallOnly||['written','fill-in'].includes(item.format))).map(item=>({...item,reference:reference(item)}));
+const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&!item.recallOnly&&
+ (['true-false','multiple-choice'].includes(item.format)||fillInChoices[item.id])).map(item=>{
+ const adapted = fillInChoices[item.id];
+ return {
+   id:item.id,chapter:item.chapter,topic:item.topic,type:adapted?'multiple-choice':item.format,
+   prompt:fillInPracticePrompts[item.id]||item.restoredPrompt||item.prompt,choices:adapted||item.choices,
+   answer:adapted?0:typeof item.answer==='boolean'?Number(!item.answer):item.answer,explanation:item.explanation,
+   reference:reference(item),concept:`quiz-${item.chapter}-${item.topic.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
+   origin:'quiz',quizSource:{file:item.file,question:item.number,chapter:item.chapter,format:item.format,
+     wording:adapted?'fill-in-adapted':item.restoration?'formula-transcribed':'original',originalPrompt:item.prompt,
+     ...(adapted ? {recallAnswer:item.answer} : {})},
+   slideEvidence:item.slideEvidence ?? [],whyNot:{},whyNotCheck:[],
+ };
+});
+const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&
+ (item.recallOnly||item.format==='written'||(item.format==='fill-in'&&!fillInChoices[item.id]))).map(item=>({...item,reference:reference(item)}));
 
 return {quizSources,quizCatalog,quizChapterNumbers,isSupportedQuizItem,quizQuestions,quizRecall};
 })();
@@ -10333,10 +10394,10 @@ function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
  const pool=scoped(questions),cards=scoped(recall),held=scoped(catalog).filter(q=>!isSupportedQuizItem(q));
  const correct=pool.filter(q=>progress.latest[q.id]?.correct).length,misses=pool.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct).length;
  const active=progress.active?.items.every(i=>questions.some(q=>q.id===i.id));
- return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–12</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Original questions and choices, with independently checked study answers.</p></div>${action('Back to studying','extra','outline')}</header>
+ return `<div class="page quiz-library"><header class="page-head"><div><p class="eyebrow">Original quiz bank · Chapters 8–12</p><h1 tabindex="-1">From your quizzes</h1><p class="muted">Canvas questions with checked study answers. Adapted fill-ins have added answer choices.</p></div>${action('Back to studying','extra','outline')}</header>
    <p class="muted small">Copied score labels do not identify every answer key. “Slide checked” means the tested answer or concept is supported by the cited slides; it does not mean an official key was visible. Chapter 12 uses networking references and independently written answers. The professor’s key was not supplied. Historical wording and typos are retained. Two missing formula images were transcribed from the original quiz PDF, with units clarified.</p>
    <div class="actions quiz-scopes" role="group" aria-label="Quiz chapter">${[0,...quizChapterNumbers].map(n=>action(n?`Chapter ${n}`:'All chapters','quiz-scope',n===chapter?'outline':'ghost',n,`aria-pressed="${n===chapter}"`)).join('')}</div>
-   <section class="card quiz-panel"><p class="eyebrow">Original True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
+   <section class="card quiz-panel"><p class="eyebrow">Scored True/False and multiple choice</p><h2>${pool.length} questions ready to practice</h2><p class="muted">${correct} latest correct · ${misses} to review. Quiz progress is separate from the rewritten extra-practice bank.</p>
      <div class="actions">${active?action('Resume quiz session','resume','primary'):action('Practice quiz questions','quiz-practice','primary')}${active?action('New quiz practice','quiz-practice','outline'):''}${action('Quiz mock','quiz-mock','outline')}${misses?action('Review quiz misses','quiz-missed','outline'):''}</div><p class="muted small">Uses your practice/mock lengths from Settings, capped to this pool. A mixed mock defaults to 20. Every scored question in this mode comes from these quiz exports.</p>
    </section>
    <section class="card quiz-panel"><h2>${cards.length} original ${cards.some(q=>q.recallOnly && q.choices.length)?'ungraded recall prompts':'fill-in and written prompts'}</h2><p class="muted">Recall an answer, then reveal a model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
@@ -11010,7 +11071,9 @@ function renderChapter(chapter, questions, progress, { quickSize = 10, recallCou
 
 function chapterStudyCards(scored, recall) {
   return [
-    ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
+    ...scored.map(q => q.quizSource?.recallAnswer
+      ? { ...q, prompt:q.quizSource.originalPrompt, answerText:q.quizSource.recallAnswer, answerLabel:'Correct answer' }
+      : { ...q, answerText:q.choices[q.answer], answerLabel:'Correct answer' }),
     ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
   ];
 }
@@ -11113,6 +11176,8 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
   const milestone = follow || total < 4 ? '' : session.index === total - 1 ? 'Last question' : session.index === Math.floor(total / 2) ? 'Halfway there' : '';
   const note = milestone ? `<p class="rail-note">${milestone}${right !== null && done ? ` · ${right} of ${done} correct so far` : ''}</p>` : '';
   const keys = question.type === 'true-false' ? 'T or F' : 'A–D';
+  const quizSource = question.quizSource;
+  const quizLabel = quizSource?.wording === 'fill-in-adapted' ? 'Adapted fill-in' : 'Original quiz';
   const hint = !feedback && prefs.keyHints !== false ? `<p class="key-hint muted small">Press ${keys} (or 1–${item.order.length}) to choose, Enter to ${session.mock ? 'save' : 'check'}.</p>` : '';
   // Optional confidence: a correct answer marked "Guess" counts in the score but not toward making the question solid.
   const confidence = !feedback && !session.mock ? `<div class="confidence" role="group" aria-label="How sure are you? Optional"><span class="muted small">How sure?</span>${[['sure', 'Sure'], ['unsure', 'Unsure'], ['guess', 'Guess']].map(([v, l]) => `<button type="button" class="conf-chip" data-action="conf" data-value="${v}" aria-pressed="${item.conf === v}">${l}</button>`).join('')}</div>` : '';
@@ -11166,7 +11231,7 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
       <button type="button" class="icon-button" data-action="exit" aria-label="Save and exit">${icon('close', 20)}</button>${strip}<span class="count mono">${session.index + 1} of ${total}</span>
       ${follow ? '<span class="rail-spacer"></span>' : `<button type="button" class="button ghost flag-button" data-action="flag" aria-pressed="${item.flag}">${icon('flag', 18, item.flag ? 'fill="currentColor"' : '')}${item.flag ? 'Flagged' : 'Flag'}</button>`}</div>${note}</header>
     <div class="lesson-main">${follow && !isRepeat ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
-      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${question.quizSource ? `<span class="chip mono">Original quiz · Question ${question.quizSource.question}${question.quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
+      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${quizSource ? `<span class="chip mono">${quizLabel} · Question ${quizSource.question}${quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
       <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}${explanation}</div>${nav}</div>
     ${bottom}</section>`;
 }

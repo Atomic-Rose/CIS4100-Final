@@ -37,7 +37,9 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10, re
 
 export function chapterStudyCards(scored, recall) {
   return [
-    ...scored.map(q => ({ ...q, answerText: q.choices[q.answer], answerLabel: 'Correct answer' })),
+    ...scored.map(q => q.quizSource?.recallAnswer
+      ? { ...q, prompt:q.quizSource.originalPrompt, answerText:q.quizSource.recallAnswer, answerLabel:'Correct answer' }
+      : { ...q, answerText:q.choices[q.answer], answerLabel:'Correct answer' }),
     ...recall.map(q => ({ ...q, answerText: q.answer, answerLabel: 'Model response · Ungraded recall' })),
   ];
 }
