@@ -20,13 +20,13 @@ Keep existing question IDs and correct choice indexes stable. Browser progress u
 
 ## Original quiz bank (Chapters 8–12)
 
-Normal Today sessions, chapter practice, mixed practice and mocks now include original quiz questions automatically. Within each chapter, sampling favors three original quiz questions per supplementary question when available. A standard 20-question mock includes three or four questions from each of the six chapters. Short sessions and limited pools can vary. Due reviews retain their learning priority. **Sources & recall** is an optional source audit, original-only practice and written recall area; users do not need to open it for past quiz questions.
+CIS 4100 opens in **Assignment practice**. Today, chapter practice, mixed practice, mocks, and review use 26 questions adapted from numbered Chapter 7 assignment exercises and 85 scored originals from the Chapter 8–12 quizzes. Chapter answer keys and both flashcard modes also include the original ungraded recall prompts where available. **Extra practice** expands the pool to include additional study questions. **Sources & recall** offers original-quiz-only practice and the source audit.
 
 The four supplied text exports contain 142 items: **60 original True/False/MC questions** support scored practice and mocks, **50 original fill-in/written prompts** have ungraded recall cards, and **32 items are held** for missing or conflicting evidence. Each admitted item cites its original quiz number and matching slides. Most copied objective items lost selection markers, so a slide check does not mean an official Canvas key was visible. Two missing formulas were restored from the original Assignment 10 PDF and labeled as transcriptions with units clarified. Historical wording and typos are otherwise retained.
 
 Chapter 12 adds 25 scored questions and 14 ungraded recall prompts from the supplied transcription. The study answers are independently prepared and checked against networking references, including Irv Englander’s *The Architecture of Computer Hardware, Systems Software, and Networking*, 5th ed., chapter 12. A marked Canvas key was not supplied.
 
-Explicit original-only practice stays in the original-quiz pool. Normal study tracks all 256 scored questions together in the chapter maps, review and progress views. Each question retains its own ID and saved history; existing saves and active sessions are preserved. Recall cards reveal independently written model responses; free text is not automatically graded and does not affect scores. The source-review disclosure explains every held item. Chapter 7 remains available in Extra practice while its quiz source is pending.
+Chapter maps, review and progress reflect the selected pool. All 256 scored questions retain their IDs and saved history. Existing sessions remain resumable. Recall cards reveal independently written model responses and do not affect scores. The source-review disclosure explains every held item.
 
 See [quiz audit](docs/QUIZ_BANK.md) for classifications, source matches and remaining gaps. The automated suite includes the bundled controller’s quiz practice, mock, resume, and recall paths.
 

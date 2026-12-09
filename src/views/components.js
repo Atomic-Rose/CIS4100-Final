@@ -8,6 +8,10 @@ export function escape(text) {
 export function action(label, name, style = 'quiet', value = '', extra = '') {
   return `<button type="button" class="button ${style}" data-action="${name}" data-value="${escape(value)}"${extra ? ` ${extra}` : ''}>${escape(label)}</button>`;
 }
+export function studyPoolAction(extraPractice) {
+  return extraPractice ? action('Back to assignment practice','study-assignments','outline')
+    : action('Extra practice','study-extra','outline');
+}
 export const address = n => `0x${n.toString(16).toUpperCase().padStart(2, '0')}`;
 export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 const paths = {

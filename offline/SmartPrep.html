@@ -10218,6 +10218,10 @@ function escape(text) {
 function action(label, name, style = 'quiet', value = '', extra = '') {
   return `<button type="button" class="button ${style}" data-action="${name}" data-value="${escape(value)}"${extra ? ` ${extra}` : ''}>${escape(label)}</button>`;
 }
+function studyPoolAction(extraPractice) {
+  return extraPractice ? action('Back to assignment practice','study-assignments','outline')
+    : action('Extra practice','study-extra','outline');
+}
 const address = n => `0x${n.toString(16).toUpperCase().padStart(2, '0')}`;
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 const paths = {
@@ -10248,7 +10252,7 @@ function ring(c, size = 132) {
 const legend = c => `<ul class="legend-list"><li><span class="swatch s-correct" aria-hidden="true"></span><span><strong>${c.correct}</strong> correct</span></li><li><span class="swatch s-review" aria-hidden="true"></span><span><strong>${c.review}</strong> to review</span></li><li><span class="swatch s-unseen" aria-hidden="true"></span><span><strong>${c.unseen}</strong> unseen</span></li></ul>`;
 const themeSwitch = theme => `<div class="theme-switch" role="group" aria-label="Appearance">${[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" data-action="theme" data-value="${v}" aria-pressed="${theme === v}">${l}</button>`).join('')}</div>`;
 
-return {examWords,escape,action,address,plural,icon,mark,bar,summary,ring,legend,themeSwitch};
+return {examWords,escape,action,studyPoolAction,address,plural,icon,mark,bar,summary,ring,legend,themeSwitch};
 })();
 __modules["src/data/sql-practice-schema.js"] = (() => {
 const practiceTables = {
@@ -10329,7 +10333,7 @@ function renderQuizzes(catalog,questions,recall,progress,chapter=0) {
    </section>
    <section class="card quiz-panel"><h2>${cards.length} original fill-in and written prompts</h2><p class="muted">Recall an answer, then reveal a model response. Self-check only: free text is not automatically graded and does not change your score.</p><div class="actions">${cards.length?action('Start recall cards','quiz-recall','outline'):''}</div></section>
    <details class="card quiz-panel"><summary>${held.length} items held for source review</summary><p class="muted small">Excluded from practice and mocks until the wording, key, missing formula, or slide evidence is resolved.</p><ol class="plain quiz-holds">${held.map(q=>`<li><strong>Chapter ${q.chapter} · Quiz question ${q.number}</strong><p>${escape(q.prompt)}</p><p class="muted small">${escape(q.reason)}</p></li>`).join('')}</ol></details>
-   <p class="muted small">Chapter 7 has no quiz export in this bank yet. Normal study sessions already favor these past quiz questions and include extra practice for coverage. Original questions are practice evidence, not a guarantee of final-exam coverage.</p>
+   <p class="muted small">Chapter 7 uses its written assignment. These past quizzes are also available from the Chapter 8–12 study pages.</p>
  </div>`;
 }
 function renderSqlRecallLibrary(cards) {
@@ -10895,7 +10899,7 @@ function snapshot(chapters, questions, progress) {
 return {examAt,counts,chapterCards,todayPlan,pickPlan,firstTry,weekDays,correctThisWeek,streak,examCountdown,reviewList,ago,snapshot};
 })();
 __modules["src/views/dashboard.js"] = (() => {
-const { examWords, escape, action, plural, bar, summary, ring, legend } = __modules["src/views/components.js"];
+const { examWords, escape, action, plural, bar, summary, ring, legend, studyPoolAction } = __modules["src/views/components.js"];
 const { counts, chapterCards, todayPlan, firstTry, streak, examCountdown, ago, weekDays, correctThisWeek } = __modules["src/logic/dashboard.js"];
 const { reviewSummary } = __modules["src/logic/review.js"];
 
@@ -10906,7 +10910,7 @@ function recentList(progress, now, scoreOf) {
 }
 
 // Today as a study desk: the next session on the left with three ways to switch, and this week on the right.
-function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false } = {}) {
+function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false, extraPractice = false } = {}) {
   const total = counts(questions, progress), plan = todayPlan(chapters, questions, progress, 10, examAt, now), active = progress.active;
   const exam = examCountdown(prefs.examDate, now), st = streak(questions, progress, now), week = weekDays(questions, progress, now), gained = correctThisWeek(questions, progress, now);
   const answered = total.correct + total.review, cards = chapterCards(chapters, questions, progress);
@@ -10922,7 +10926,7 @@ function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.n
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${sql ? `<section class="card quiz-entry"><div><strong>Oracle query drills</strong><p class="muted small">Draft a query using sample data, then self-check against a model answer.</p></div>${action('Write SQL','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions come first</strong><p class="muted small">Your normal sessions now favor the ${quizCount} past quiz questions. Extra practice fills out coverage, including Chapter 7.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+      ${sql ? `<section class="card quiz-entry"><div><strong>Oracle query drills</strong><p class="muted small">Draft a query using sample data, then self-check against a model answer.</p></div>${action('Write SQL','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', sql ? Math.min(20, questions.length) : 20, 'chip-plain', sql ? 'Objective mock' : 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -10959,17 +10963,17 @@ function renderHistory(progress, scoreOf = () => 0) {
 return {renderLibrary,renderProgress,renderHistory};
 })();
 __modules["src/views/chapters.js"] = (() => {
-const { escape, action, plural, bar, summary, icon } = __modules["src/views/components.js"];
+const { escape, action, plural, bar, summary, icon, studyPoolAction } = __modules["src/views/components.js"];
 const { cellState } = __modules["src/logic/finals.js"];
 const { chapterCards } = __modules["src/logic/dashboard.js"];
 
-function renderChapters(chapters, questions, progress, {quizCount=0,sql=false}={}) {
+function renderChapters(chapters, questions, progress, {quizCount=0,sql=false,extraPractice=false}={}) {
   return `<div class="page"><header class="page-head"><div><p class="eyebrow">${sql ? 'Oracle SQL' : 'Chapters 7–12'}</p><h1 tabindex="-1">Chapters</h1></div><p class="muted head-summary">Open a chapter to see its topics and every question.</p></header>
-    ${quizCount?`<section class="card quiz-entry"><div><strong>Past quiz questions are included</strong><p class="muted small">Chapter practice favors original quiz questions automatically. Chapter 7 uses extra practice until its quiz is available.</p></div>${action('Sources & recall','quizzes','link')}</section>`:''}
+    ${quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes additional study questions.':'Chapter 7 uses the written assignment. Chapters 8–12 use the past quizzes.'}</p></div>${studyPoolAction(extraPractice)}</section>`:''}
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0 } = {}) {
+function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0, sql = false, extraPractice = false } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -10985,6 +10989,7 @@ function renderChapter(chapter, questions, progress, { quickSize = 10, recallCou
         ${action('Adaptive flashcards', 'adaptive-flashcards', 'outline large', chapter.number, 'data-nav')}
         ${action('Chapter answer key', 'chapter-key', 'link', chapter.number, 'data-nav')}
         ${card.review ? action(`Review ${plural(card.review, 'miss', 'misses')}`, 'chapter-missed', 'ghost large', chapter.number, 'data-nav') : ''}</div></header>
+    ${sql?'':`<section class="card quiz-entry"><strong>${extraPractice?'Extra practice':chapter.number===7?'Chapter 7 assignment practice':'Past quiz questions'}</strong>${studyPoolAction(extraPractice)}</section>`}
     <div class="row top">
       <section class="card topics-card" aria-labelledby="topics-title"><div class="block-head pad"><h2 id="topics-title">Topics</h2><span class="muted small">Weakest first</span></div>
         <ul class="plain topics">${topics.map(t => `<li class="topic-row"><span class="topic-main"><strong>${escape(t.topic)}</strong><span class="muted small">${summary(t)}</span></span>${bar(t)}${action(`Practice ${t.total}`, 'topic', 'outline', `${chapter.number}:${t.topic}`, `data-nav aria-label="Practice ${escape(t.topic)}, ${plural(t.total, 'question')}"`)}</li>`).join('')}</ul></section>
@@ -11735,12 +11740,17 @@ const course = courses.find(item => item.id === selected) ?? courses[0];
 const sql = course.id === 'cis3050';
 const storage = courseStorage(course.id);
 const chapters = sql ? sqlChapters : finalsChapters;
-const questions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const allQuestions = sql ? sqlQuestions : [...finalsQuestions, ...cisQuizQuestions];
+const assignmentQuestions = sql ? sqlQuestions : [
+  ...finalsQuestions.filter(q => q.chapter === 7 && /\bAssignment 7\.\d+/.test(q.reference)),
+  ...cisQuizQuestions,
+];
+let questions = assignmentQuestions;
 const quizQuestions = sql ? [] : cisQuizQuestions;
 const quizRecall = sql ? sqlRecall : cisQuizRecall;
 const quizCatalog = sql ? [] : cisQuizCatalog;
 const quizChapterNumbers = sql ? chapters.map(ch => ch.number) : cisQuizChapterNumbers;
-const bank = new Map((sql ? questions : [...questions, ...archiveQuestions]).map(q => [q.id, q]));
+const bank = new Map((sql ? allQuestions : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
 const isFinals = q => sql ? q && bank.has(q.id) : isComputerFinal(q);
 const isFinalsSession = (session, index) => sql
   ? !!session?.items.length && session.items.every(item => index.has(item.id))
@@ -11770,7 +11780,9 @@ audio.setEnabled(prefs.sound === true);
 let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Number(prefs.quizChapter) : 0;
 const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number));
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
-const sessionPool = session => isQuizSession(session) ? quizQuestions : questions;
+const sessionSource = session => session.studySource ?? (isQuizSession(session) ? 'quiz' : 'extra');
+const sessionPool = session => sessionSource(session) === 'quiz' ? quizQuestions
+  : sessionSource(session) === 'assignments' ? assignmentQuestions : allQuestions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
 const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
@@ -11857,11 +11869,12 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   const scoped=scopeProgress(progress,bank), session=progress.active;
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
-  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql}));
-  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql}));
+  const extraPractice = !sql && questions === allQuestions;
+  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice}));
+  if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length}));
+  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length,sql,extraPractice}));
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
     root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),chapterRecall()));
@@ -11880,7 +11893,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
     root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt});lastQuestionKey=questionKey;
   }
   if(screen==='results') {
-    const quiz=result.entries.every(e=>e.question.origin==='quiz'), pool=quiz?quizQuestions:questions;
+    const quiz=sessionSource(resultSession)==='quiz', pool=sessionPool(resultSession);
     const html=renderResults(result,recommendation,resultLabel,{progress:scoped,chapters:quiz?quizChapters:chapters,questions:pool,session:resultSession,backAction:resultBackAction,sql});
     root.innerHTML=quiz?html:wrap(html);
   }
@@ -11906,12 +11919,13 @@ function moveFlashcard(offset) {
 }
 function options(mock=false) {
   const length=root.querySelector(mock?'#mock-length':'#length')?.value ?? (mock?prefs.mockLength:prefs.length);
-  return {size:length==='all'?questions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
+  return {size:length==='all'?allQuestions.length:Number(length || (mock?20:10)), minutes:mock?Number(root.querySelector('#minutes')?.value ?? prefs.minutes ?? 0):0};
 }
 function start(pool, settings={}) {
   pool=pool.filter(isFinals);
   const session=createSession(pool,{seen:answeredIds(),...settings});
   if(!session) { say('No questions match this selection yet. Choose a different topic or complete a session first.'); return; }
+  if(!sql) session.studySource = settings.studySource ?? (questions === assignmentQuestions ? 'assignments' : 'extra');
   for(const item of session.items)item.flag=progress.flags.includes(item.id);
   const begin=()=>{
     // Start the optional clock when the session actually opens, after replacement confirmation.
@@ -11924,9 +11938,9 @@ function start(pool, settings={}) {
 }
 function showResult(sc,label,session,backAction) {
   result=sc; resultLabel=label; resultSession=session;
-  const originalQuiz = isQuizSession(session);
+  const originalQuiz = sessionSource(session) === 'quiz';
   resultBackAction = backAction ?? (originalQuiz ? 'quizzes' : 'library');
-  recommendation=recommend(result.entries,originalQuiz?quizQuestions:questions,answeredIds());
+  recommendation=recommend(result.entries,sessionPool(session),answeredIds());
   show('results');
 }
 function finish(reason='submitted') {
@@ -12075,10 +12089,14 @@ function onAction(action, value, button) {
     case 'library':show('library');break;
     case 'quizzes':prefs.studySource='quiz';savePrefs();show('quizzes');break;
     case 'extra':prefs.studySource='extra';savePrefs();show('library');break;
+    case 'study-extra':
+    case 'study-assignments':
+      if (!sql) { questions = action === 'study-extra' ? allQuestions : assignmentQuestions; render(); }
+      break;
     case 'quiz-scope':quizChapter=quizChapterNumbers.includes(Number(value))?Number(value):0;prefs.quizChapter=quizChapter;savePrefs();show('quizzes');break;
-    case 'quiz-practice':start(scopedQuiz(),{...options(),label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
-    case 'quiz-mock':start(scopedQuiz(),{...options(true),mock:true,label:'Original quiz mock'});break;
-    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'Original quiz misses'});break;
+    case 'quiz-practice':start(scopedQuiz(),{...options(),studySource:'quiz',label:quizChapter?`Original quiz ${quizChapter}`:'Original quizzes 8–12'});break;
+    case 'quiz-mock':start(scopedQuiz(),{...options(true),studySource:'quiz',mock:true,label:'Original quiz mock'});break;
+    case 'quiz-missed':start(scopedQuiz().filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),studySource:'quiz',label:'Original quiz misses'});break;
     case 'quiz-recall': {
       if (sql && s?.mock) { say('Submit or end your mock before opening Write SQL.'); break; }
       const item = recallItem();
@@ -12198,13 +12216,17 @@ function onAction(action, value, button) {
     case 'chapter-practice-all':start(questions.filter(q=>q.chapter===Number(value)),{label:`Chapter ${value} · Practice all`});break;
     case 'chapter-missed':start(questions.filter(q=>q.chapter===Number(value)&&progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:`Chapter ${value} · to review`});break;
     case 'topic':{const colon=value.indexOf(':'),chapter=Number(value.slice(0,colon)),topic=value.slice(colon+1);start(questions.filter(q=>q.chapter===chapter&&q.topic===topic),{...options(),label:`Ch ${chapter} · ${topic}`});break;}
-    case 'mixed':{const quiz=screen==='results'&&result.entries.every(e=>e.question.origin==='quiz');start(quiz?quizQuestions:questions,{...options(),label:quiz?'Original quiz practice':'Mixed practice'});break;}
+    case 'mixed': {
+      const source=screen==='results' ? sessionSource(resultSession) : undefined;
+      start(source ? sessionPool(resultSession) : questions,{...options(),studySource:source,label:source==='quiz'?'Original quiz practice':'Mixed practice'});
+      break;
+    }
     case 'mock':start(questions,{...options(true),label:sql?'Oracle SQL objective mock':'Mock test',mock:true});break;
     case 'missed':start(questions.filter(q=>progress.latest[q.id]?.status==='answered'&&!progress.latest[q.id].correct),{...options(),label:'To review'});break;
     case 'flags':start(questions.filter(q=>progress.flags.includes(q.id)),{...options(),label:'Flagged questions'});break;
-    case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed'});break;
-    case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5});break;
-    case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3});break;
+    case 'retry':start(result.entries.filter(e=>e.status==='answered'&&!e.correct).map(e=>e.question),{label:'Retry missed',studySource:sessionSource(resultSession)});break;
+    case 'follow-up':start(recommendation.pool,{label:`Ch ${recommendation.chapter} · ${recommendation.topic}`,size:5,studySource:sessionSource(resultSession)});break;
+    case 'concept':start(recommendation.conceptPool,{label:`Ch ${recommendation.chapter} · fresh on the idea you missed`,size:3,studySource:sessionSource(resultSession)});break;
     case 'similar':{const item=s.items[s.index],match=similarQuestion(bank.get(item.id),sessionPool(s),s,answeredIds());if(match&&startFollowUp(s,match.question)){save();render();}break;}
     case 'leave-follow':endFollowUp(s,bank);save();render();break;
     case 'pick':pick(Number(value));break;
