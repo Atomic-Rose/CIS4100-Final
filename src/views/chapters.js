@@ -8,7 +8,7 @@ export function renderChapters(chapters, questions, progress, {quizCount=0,sql=f
     <ul class="plain chapter-grid">${chapterCards(chapters, questions, progress).map(chapterCard).join('')}</ul></div>`;
 }
 
-export function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0, sql = false, extraPractice = false } = {}) {
+export function renderChapter(chapter, questions, progress, { quickSize = 10, recallCount = 0, sql = false, extraPractice = false, quizCoverage = null } = {}) {
   const card = chapterCards([chapter], questions, progress)[0], pool = questions.filter(q => q.chapter === chapter.number);
   const started = t => t.correct + t.review > 0 ? 1 : 0;
   const topics = [...card.topics].sort((a, b) => b.review - a.review || started(b) - started(a) || a.readiness - b.readiness);
@@ -17,6 +17,7 @@ export function renderChapter(chapter, questions, progress, { quickSize = 10, re
   const cell = q => { const s = cellState(q, progress), f = progress.flags.includes(q.id); return `<span class="qcell q-${s}${f ? ' flagged' : ''}" title="${q.id} · ${label[s]}${f ? ' · Flagged' : ''}"></span>`; };
   return `<div class="page chapter-page"><nav class="crumbs" aria-label="Breadcrumb"><ol><li>${action('Chapters', 'chapters', 'link')}</li><li aria-hidden="true">/</li><li><span aria-current="page">Chapter ${chapter.number}</span></li></ol></nav>
     <header class="card chapter-hero"><div class="hero-text"><p class="eyebrow mono">Chapter ${chapter.number} · ${plural(card.total, 'question')} · ${plural(card.topics.length, 'topic')}</p><h1 tabindex="-1">${escape(chapter.title)}</h1><p class="lede">${escape(chapter.subtitle || '')}</p>
+      ${quizCoverage ? `<p class="muted small">${quizCoverage.total} Canvas items · ${quizCoverage.scored} scored · ${recallCount} ungraded recall · ${quizCoverage.total - quizCoverage.scored - recallCount} held</p>` : ''}
       <div class="hero-progress"><div class="hero-line"><strong>${card.readiness}% ready</strong><span class="muted">${summary(card)}</span></div>${bar(card, 'thick')}</div></div>
       <div class="actions">${action(`Quick practice · ${plural(Math.min(quickSize, pool.length), 'question')}`, 'chapter-practice', 'primary large', chapter.number, 'data-nav')}
         ${action(`Practice all · ${plural(pool.length, 'question')}`, 'chapter-practice-all', 'outline large', chapter.number, 'data-nav')}

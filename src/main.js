@@ -162,7 +162,14 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
-  if(screen==='chapter') root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{quickSize:options().size,recallCount:chapterRecall().length,sql,extraPractice}));
+  if(screen==='chapter') {
+    const total = quizCatalog.filter(q=>q.chapter===currentChapter).length;
+    const scored = quizQuestions.filter(q=>q.chapter===currentChapter).length;
+    root.innerHTML=wrap(renderChapter(chapters.find(c=>c.number===currentChapter),questions,scoped,{
+      quickSize:options().size,recallCount:chapterRecall().length,sql,extraPractice,
+      quizCoverage:total ? {total,scored} : null,
+    }));
+  }
   if(screen==='chapter-key') {
     const chapter = chapters.find(c=>c.number===currentChapter);
     root.innerHTML=wrap(renderChapterKey(chapter,questions.filter(q=>q.chapter===currentChapter),chapterRecall()));

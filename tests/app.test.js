@@ -558,7 +558,7 @@ test('learner: damaged save is recovered record by record with the original pres
 });
 
 test('original quiz journey: enter source bank, start, check, exit, reload and resume without changing old progress',()=>{
- const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('85 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
+ const h=harness();h.click('library');assert.ok(h.root.innerHTML.includes('Sources &amp; recall'));h.click('quizzes');assert.ok(h.root.innerHTML.includes('91 questions ready'));h.click('quiz-scope',11);assert.ok(h.root.innerHTML.includes('10 questions ready'));h.click('quiz-practice');
  let s=h.state().active;assert.equal(s.items.length,10);assert.ok(s.items.every(i=>quizQuestions.some(q=>q.id===i.id&&q.chapter===11)));const q=quizQuestions.find(q=>q.id===s.items[0].id);assert.ok(h.root.innerHTML.includes(`Original quiz · Question ${q.quizSource.question}`));h.click('pick',q.answer);h.click('next');assert.equal(h.state().latest[q.id].correct,true);assert.ok(!h.state().latest['C7-001']);h.click('exit');assert.ok(h.root.innerHTML.includes('Resume session'));
  const re=harness(JSON.stringify(h.state()),{prefs:JSON.parse(h.values.get('smartprep-finals-v1.prefs'))});assert.ok(re.root.innerHTML.includes('Resume session'));re.click('resume');assert.deepEqual(re.state().active.items,h.state().active.items);assert.equal(re.state().active.id,h.state().active.id);
 });
@@ -603,11 +603,12 @@ test('extra practice preserves legacy sessions while assignment practice exclude
  setDraft(legacy.active, supplement.answer);
  const app = harness(JSON.stringify({version:3,...legacy}));
  app.click('chapter',8);
- assert.match(app.root.innerHTML,/Practice all · 21 questions/);
- assert.match(app.root.innerHTML,/Flashcards · 30 cards/);
+ assert.match(app.root.innerHTML,/35 Canvas items · 23 scored · 12 ungraded recall · 0 held/);
+ assert.match(app.root.innerHTML,/Practice all · 23 questions/);
+ assert.match(app.root.innerHTML,/Flashcards · 35 cards/);
  app.click('study-extra');
- assert.match(app.root.innerHTML,/Practice all · 53 questions/);
- assert.match(app.root.innerHTML,/Flashcards · 62 cards/);
+ assert.match(app.root.innerHTML,/Practice all · 55 questions/);
+ assert.match(app.root.innerHTML,/Flashcards · 67 cards/);
  app.click('study-assignments');
  assert.deepEqual(app.state().active,legacy.active);
  app.click('resume');

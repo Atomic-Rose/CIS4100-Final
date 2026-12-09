@@ -18,19 +18,46 @@ test('the quiz catalog includes Chapter 12 and preserves all 142 previous prompt
  assert.deepEqual([8,9,10,11,12].map(ch=>quizCatalog.filter(q=>q.chapter===ch).length),[35,36,36,35,39]);
 });
 test('scored pool consists solely of supported original objective items',()=>{
- assert.equal(quizQuestions.length,85);assert.equal(quizRecall.length,64);assert.equal(quizCatalog.filter(q=>!isSupportedQuizItem(q)).length,32);
+ assert.equal(quizQuestions.length,91);assert.equal(quizRecall.length,71);assert.equal(quizCatalog.filter(q=>!isSupportedQuizItem(q)).length,19);
  assert.equal(bank.size,questions.length+quizQuestions.length+archiveQuestions.length);
- for(const q of quizQuestions.filter(q=>q.chapter!==12)){const item=quizCatalog.find(i=>i.id===q.id);assert.equal(item.status,'slide-supported');assert.ok(['true-false','multiple-choice'].includes(q.type));assert.equal(q.origin,'quiz');assert.deepEqual(q.choices,source.get(q.id).choices);assert.ok(Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.choices.length);assert.ok(q.reference.includes(`Question ${item.number}`));assert.ok(q.slideEvidence.length);
+ for(const q of quizQuestions.filter(q=>q.chapter!==12)){const item=quizCatalog.find(i=>i.id===q.id);assert.ok(['slide-supported','assignment-supported'].includes(item.status));assert.ok(['true-false','multiple-choice'].includes(q.type));assert.equal(q.origin,'quiz');assert.deepEqual(q.choices,source.get(q.id).choices);assert.ok(Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.choices.length);assert.ok(q.reference.includes(`Question ${item.number}`));assert.ok(q.slideEvidence.length || item.assignmentPage);
    for(const evidence of q.slideEvidence){assert.ok(evidence.slides.length&&evidence.evidence);assert.ok(evidence.slides.every(n=>Number.isInteger(n)&&n>0));}
    if(q.quizSource.wording==='original')assert.equal(q.prompt,source.get(q.id).prompt);
  }
 });
 test('ambiguous keys and missing support never become scored quiz questions',()=>{
- for(const id of ['Q8-008','Q8-012','Q8-015','Q9-006','Q9-025','Q10-004','Q10-009','Q10-022','Q11-004','Q11-014','Q11-029']){
+ for(const id of ['Q9-006','Q9-025','Q11-004','Q11-014','Q11-029']){
   const item=quizCatalog.find(q=>q.id===id);assert.ok(item.reason);assert.notEqual(item.status,'slide-supported');assert.ok(!quizQuestions.some(q=>q.id===id));
  }
  assert.ok(quizCatalog.find(q=>q.id==='Q11-004').prompt.includes('decks'));
- assert.match(quizCatalog.find(q=>q.id==='Q8-008').reason,/False/);
+ for(const [id,answer] of [['Q8-008','False'],['Q8-012','Word size']]){
+  assert.equal(quizRecall.find(q=>q.id===id).answer,answer);
+  assert.ok(!bank.has(id));
+ }
+});
+test('every Chapter 8 Canvas item is available, with assigned answer keys and ungraded wording exceptions',()=>{
+ const scored=quizQuestions.filter(q=>q.chapter===8), cards=quizRecall.filter(q=>q.chapter===8);
+ assert.equal(scored.length,23);
+ assert.equal(cards.length,12);
+ assert.equal(new Set([...scored,...cards].map(q=>q.id)).size,35);
+ for(const [id,answer] of [['Q8-005','False'],['Q8-015','twenty to thirty']]){
+   assert.equal(bank.get(id).choices[bank.get(id).answer],answer);
+   assert.match(bank.get(id).reference,/Canvas assignment/);
+ }
+ assert.match(cards.find(q=>q.id==='Q8-027').answer,/variable-width/);
+});
+test('Chapter 10 makes all Canvas items available and preserves the grading notes as self-checks',()=>{
+ const scored=quizQuestions.filter(q=>q.chapter===10),cards=quizRecall.filter(q=>q.chapter===10);
+ assert.equal(scored.length,17);
+ assert.equal(cards.length,19);
+ assert.equal(new Set([...scored,...cards].map(q=>q.id)).size,36);
+ for(const [id,answer] of [['Q10-010','False'],['Q10-022','Page'],['Q10-027','Data streaming'],['Q10-028','OpenGL']]){
+   assert.equal(bank.get(id).choices[bank.get(id).answer],answer);
+ }
+ const card=id=>cards.find(q=>q.id===id);
+ assert.match(card('Q10-014').answer,/2 \(two/);
+ assert.match(card('Q10-016').answer,/Inexpensive Disks.*Independent Disks/);
+ assert.match(card('Q10-033').answer,/983\.04 GB.*915\.53 GiB/);
 });
 test('two missing formula images are explicitly restored from the original PDF, with original text retained',()=>{
  for(const id of ['Q10-024','Q10-025']){const q=quizQuestions.find(q=>q.id===id);assert.equal(q.quizSource.wording,'formula-transcribed');assert.equal(q.quizSource.originalPrompt,source.get(id).prompt);assert.match(q.prompt,/rotations per second/);assert.match(q.reference,/PDF, page 6/);}
@@ -51,9 +78,9 @@ test('quiz grading is deferred for mocks and recommendations/similar questions s
  const session=createSession([missed]);const match=similarQuestion(missed,quizQuestions,session);if(match)assert.equal(match.question.origin,'quiz');
 });
 test('recall preserves original fill-in/written prompts and shows model answers only after reveal',()=>{
- for(const q of quizRecall.filter(q=>q.chapter!==12)){assert.equal(q.prompt,source.get(q.id).prompt);assert.equal(typeof q.answer,'string');assert.ok(q.reference&&q.slideEvidence.length);assert.ok(!quizQuestions.some(i=>i.id===q.id));}
+ for(const q of quizRecall.filter(q=>q.chapter!==12)){assert.equal(q.prompt,source.get(q.id).prompt);assert.equal(typeof q.answer,'string');assert.ok(q.reference&&(q.slideEvidence?.length||q.assignmentPage));assert.ok(!quizQuestions.some(i=>i.id===q.id));}
  const q=quizRecall[0],hidden=renderQuizRecall(q,0,quizRecall.length),open=renderQuizRecall(q,0,quizRecall.length,{open:true});assert.ok(!hidden.includes(q.answer));assert.ok(open.includes(q.answer));assert.match(open,/not graded/);
- const library=renderQuizzes(quizCatalog,quizQuestions,quizRecall,freshProgress());assert.match(library,/85 questions ready/);assert.match(library,/64 original fill-in/);assert.match(library,/32 items held/);assert.ok(library.includes('data-action="quiz-practice"'));assert.ok(!library.includes('0 / 3 pts'));
+ const library=renderQuizzes(quizCatalog,quizQuestions,quizRecall,freshProgress());assert.match(library,/91 questions ready/);assert.match(library,/71 original ungraded recall/);assert.match(library,/19 items held/);assert.ok(library.includes('data-action="quiz-practice"'));assert.ok(!library.includes('0 / 3 pts'));
 });
 test('admitted quiz prompts and model explanations do not require an unseen resource',()=>{
  const pointers=/\b(?:slides?|textbooks?|diagram|drawing)\b|\b(?:the|this) (?:course|chapter|device table)\b/i;

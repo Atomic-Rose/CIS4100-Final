@@ -9,19 +9,22 @@ const legacyCatalog=quizItems.map(item=>{
 });
 export const quizCatalog = [...legacyCatalog, ...chapter12Quiz];
 export const quizChapterNumbers = [...new Set(quizCatalog.map(item => item.chapter))];
-export const isSupportedQuizItem = item => item.status === 'slide-supported' || item.status === 'reference-supported';
+export const isSupportedQuizItem = item => ['slide-supported','reference-supported','assignment-supported'].includes(item.status);
 
 function reference(item){
+ if (item.status === 'assignment-supported') {
+   return `Quiz ${item.chapter} · Question ${item.number} · Canvas assignment, PDF page ${item.assignmentPage}`;
+ }
  if (item.status === 'reference-supported') {
    return `Quiz ${item.chapter} · Question ${item.number} · Independently checked study answer`;
  }
  return `Quiz ${item.chapter} · Question ${item.number} (${item.file}) · ${item.slideEvidence.map(e=>`Chapter ${e.chapter}, ${e.slides.length===1?'slide':'slides'} ${e.slides.join(', ')}`).join(' · ')}${item.restoration?` · ${item.restoration}`:''}`;
 }
-export const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&['true-false','multiple-choice'].includes(item.format)).map(item=>({
+export const quizQuestions=quizCatalog.filter(item=>isSupportedQuizItem(item)&&!item.recallOnly&&['true-false','multiple-choice'].includes(item.format)).map(item=>({
  id:item.id,chapter:item.chapter,topic:item.topic,type:item.format,prompt:item.restoredPrompt||item.prompt,choices:item.choices,
  answer:typeof item.answer==='boolean'?Number(!item.answer):item.answer,explanation:item.explanation,
  reference:reference(item),concept:`quiz-${item.chapter}-${item.topic.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
  origin:'quiz',quizSource:{file:item.file,question:item.number,chapter:item.chapter,format:item.format,wording:item.restoration?'formula-transcribed':'original',originalPrompt:item.prompt},
  slideEvidence:item.slideEvidence ?? [],whyNot:{},whyNotCheck:[],
 }));
-export const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&['written','fill-in'].includes(item.format)).map(item=>({...item,reference:reference(item)}));
+export const quizRecall=quizCatalog.filter(item=>isSupportedQuizItem(item)&&(item.recallOnly||['written','fill-in'].includes(item.format))).map(item=>({...item,reference:reference(item)}));
