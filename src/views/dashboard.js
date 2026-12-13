@@ -23,6 +23,21 @@ function renderSqlModes(chapters, questions, progress, { prefs = {}, missed = 0,
     <div class="actions modes-foot">${action('Write SQL drills (ungraded)', 'quizzes', 'link')}${action('Reset progress', 'reset', 'ghost')}</div></section>`;
 }
 
+// CIS 3050 fill-in focus: four steps from easiest to exam-like, all built from the fill-in questions only.
+function renderFillFocus({ total = 0, correct = 0, review = 0, unseen = 0, chapters = [], choicesDone = 0 } = {}) {
+  if (!total) return '';
+  const step = (n, act, title, note, count) => `<li><button type="button" class="card mode-tile fill-step" data-action="${act}"><span class="step-num mono" aria-hidden="true">${n}</span><span class="count-chip mono chip-plain">${count}</span><strong><span class="visually-hidden">Step ${n}: </span>${title}</strong><span class="muted small">${note}</span></button></li>`;
+  return `<section class="card fill-focus" aria-labelledby="fill-title"><div class="block-head"><h2 id="fill-title">Fill-in-the-blank focus</h2>
+      <span class="muted small">${plural(total, 'question')} · chapters ${chapters.join(', ')}</span></div>
+    <p class="muted small">Work down the steps: see the answers, pick them from choices, then type them. ${correct + review ? `Typed so far: <strong>${correct} right</strong>${review ? ` · <span class="review-text strong">${review} to review</span>` : ''} · ${unseen} not tried.` : 'Nothing typed yet.'}</p>
+    <ol class="plain mode-tiles fill-steps">
+      ${step(1, 'fill-flashcards', 'Flashcards', 'See each answer and rate yourself. Misses come first next time.', plural(total, 'card'))}
+      ${step(2, 'fill-choices', 'Multiple choice', `Pick the right word from four. ${choicesDone ? `${choicesDone} of ${total} right so far.` : 'Doesn’t change your fill-in score.'}`, total)}
+      ${step(3, 'fill-practice', 'Type it', 'Practice typing each answer, checked as you go. Misses come first.', review ? `${review} to review` : total)}
+      ${step(4, 'fill-test', 'Fill-in test', 'Every fill-in from every chapter, typed. Answers at the end.', total)}
+    </ol></section>`;
+}
+
 export function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false, extraPractice = false, sqlModes = null } = {}) {
   const total = counts(questions, progress), plan = todayPlan(chapters, questions, progress, 10, examAt, now), active = progress.active;
   const exam = examCountdown(prefs.examDate, now), st = streak(questions, progress, now), week = weekDays(questions, progress, now), gained = correctThisWeek(questions, progress, now);
@@ -39,7 +54,7 @@ export function renderLibrary(chapters, questions, progress, { prefs = {}, now =
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${sql ? renderSqlModes(chapters, questions, progress, { prefs, ...sqlModes }) : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
+      ${sql ? renderSqlModes(chapters, questions, progress, { prefs, ...sqlModes }) + renderFillFocus(sqlModes?.fill) : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', sql ? Math.min(20, questions.length) : 20, 'chip-plain', sql ? 'Objective mock' : 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>

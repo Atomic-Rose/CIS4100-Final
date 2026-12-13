@@ -3,6 +3,8 @@
 // A fill-in question is stored as two internal choices: 0 = an accepted answer (shown as the key), 1 = not accepted.
 // The typed text is graded into that pick, so scoring, saving and review work the same as for choice questions.
 import { sqlBankData } from './oracle-sql-bank.js';
+import { fillDistractors } from './fill-choices.js';
+import { normalizeFill } from '../logic/fill.js';
 
 export const sqlTables = sqlBankData.tables;
 export const sqlChapters = Object.entries(sqlBankData.chapters)
@@ -34,3 +36,22 @@ function toAppQuestion(q) {
 export const sqlQuestions = sqlBankData.questions.map(toAppQuestion);
 // Ungraded short recall from the earlier bank is retired; the Write SQL drills stay as a separate mode.
 export const sqlRecall = [];
+
+// Fill-in focus: the typed questions, and each one again as a four-option "choices" warm-up.
+// The warm-up copies have their own ids, so practising with choices never changes a fill-in's own score.
+export const sqlFillQuestions = sqlQuestions.filter(q => q.type === 'fill');
+export const fillChoiceId = id => `${id}-choices`;
+export function fillWrongAnswers(q, fills = sqlFillQuestions) {
+  const norm = text => normalizeFill(text, q.caseSensitive);
+  const taken = new Set(q.accept.map(norm)), out = [];
+  const add = text => { const n = norm(text); if (n && !taken.has(n)) { taken.add(n); out.push(String(text)); } };
+  for (const text of fillDistractors[q.id] ?? []) add(text);
+  // No hand-picked list: borrow other fill-in answers, same chapter first.
+  const borrow = [...fills.filter(f => f.chapter === q.chapter), ...fills.filter(f => f.chapter !== q.chapter)];
+  for (const f of borrow) if (out.length < 3 && f.id !== q.id) add(f.choices[0]);
+  return out.slice(0, 3);
+}
+export const sqlFillChoiceQuestions = sqlFillQuestions.map(q => ({
+  ...q, id: fillChoiceId(q.id), fillOf: q.id, type: 'multiple-choice', topic: 'Fill-in · choices',
+  choices: [q.choices[0], ...fillWrongAnswers(q)], answer: 0, lockOrder: false,
+}));

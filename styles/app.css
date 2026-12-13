@@ -664,7 +664,14 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 .mode-tile:hover{border-color:var(--border-strong)}
 .mode-tile .count-chip{width:auto;height:auto;min-width:32px;padding:2px 8px;border-radius:999px;font-size:.75rem}
 .modes-foot{justify-content:space-between}
-@media (max-width:900px){.mode-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sql-modes{padding:18px}}
+.fill-focus{display:flex;flex-direction:column;gap:12px;padding:22px 24px}
+.fill-focus>p{margin:0}
+.fill-steps>li{display:flex}
+.fill-step{position:relative;width:100%;padding-top:14px}
+.fill-step .step-num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:999px;background:var(--accent);color:var(--on-accent,#fff);font-size:.8rem;font-weight:700}
+.fill-step .count-chip{position:absolute;top:14px;right:14px}
+.flashcard-also{margin:0}
+@media (max-width:900px){.mode-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sql-modes,.fill-focus{padding:18px}}
 @media (max-width:720px){
   /* Keep the table in view while answering: it sticks under the progress rail and scrolls inside itself. */
   .data-table[open]{position:sticky;top:65px;z-index:3;box-shadow:var(--shadow)}

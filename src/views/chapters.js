@@ -62,14 +62,16 @@ export function renderChapterKey(chapter, scored, recall) {
   </div>`;
 }
 
+// round.deck (optional) replaces the chapter heading and back button, e.g. for the fill-in deck on Today.
 export function renderFlashcards(chapter, round) {
   const card = round.cards[round.index];
   const nextLabel = round.index === round.cards.length - 1 ? 'Finish round' : 'Next card';
+  const deck = round.deck ?? { eyebrow: `Chapter ${chapter.number} · ${chapter.title}`, back: ['Back to chapter', 'chapter', chapter.number] };
   return `<div class="page flashcards">
-    <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
-      <h1 tabindex="-1">${card ? (round.adaptive ? 'Adaptive flashcards' : 'Flashcards') : 'Flashcard round complete'}</h1>
+    <header class="page-head"><div><p class="eyebrow">${escape(deck.eyebrow)}</p>
+      <h1 tabindex="-1">${card ? (deck.title ?? (round.adaptive ? 'Adaptive flashcards' : 'Flashcards')) : 'Flashcard round complete'}</h1>
       ${card && round.adaptive ? '<p class="muted small">Rate each answer. Cards you miss come first next time.</p>' : ''}</div>
-      ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
+      ${action(deck.back[0], deck.back[1], 'outline', deck.back[2] ?? '')}</header>
     ${card ? `<div class="flashcard-deck">
       <nav class="flashcard-nav" aria-label="Flashcard navigation">
         <button class="button outline flashcard-arrow flashcard-prev" type="button" data-action="flash-move" data-value="-1" aria-label="Previous card" title="Previous card" aria-keyshortcuts="ArrowLeft"${round.index===0 ? ' disabled' : ''}>${icon('arrow', 20)}</button>
@@ -86,6 +88,7 @@ export function renderFlashcards(chapter, round) {
           ${round.revealed ? `<section class="flashcard-face flashcard-back" aria-labelledby="flashcard-answer">
             <p class="eyebrow">${escape(card.answerLabel)}</p>
             <h2 id="flashcard-answer" class="flashcard-answer-text" tabindex="-1">${escape(card.answerText)}</h2>
+            ${card.alsoAccepted?.length ? `<p class="muted small flashcard-also">Also accepted: ${card.alsoAccepted.map(escape).join(' · ')}</p>` : ''}
             <details class="flashcard-details">
               <summary><span class="when-closed">Show explanation</span><span class="when-open">Hide explanation</span>${icon('chevron', 16)}</summary>
               <p class="flashcard-explanation">${escape(card.explanation)}</p>
