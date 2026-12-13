@@ -8,7 +8,7 @@ export const freshProgress = () => ({ active: null, archivedSessions: [], latest
 function validItem(item, q, mock) {
   return q && Array.isArray(item.order) && item.order.length === q.choices.length && new Set(item.order).size === item.order.length &&
     item.order.every(c => Number.isInteger(c) && c >= 0 && c < q.choices.length) &&
-    !(q.type === 'true-false' && item.order.join() !== '0,1') &&
+    !((q.type === 'true-false' || q.type === 'fill') && item.order.join() !== '0,1') &&
     ['checked','skipped','flag','recorded'].every(k => typeof item[k] === 'boolean') && (item.shown === undefined || typeof item.shown === 'boolean') &&
     !(item.checked && item.skipped) && !(!mock && item.checked && item.draft !== null) &&
     (item.checked ? item.order.includes(item.pick) : item.pick === null) &&

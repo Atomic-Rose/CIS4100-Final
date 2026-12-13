@@ -12,6 +12,7 @@ Open the hosted version at the repository's static site root, or run `npm run de
 | Supplementary questions and choices | `src/data/questions.js` and `src/data/questions-expanded.js`. Existing overrides are in `src/data/question-revisions.js`. |
 | A past quiz answer or explanation | `src/data/quiz-review.js` for Chapters 8–11 and `src/data/quiz-chapter-12.js` for Chapter 12. Prompts and choices in `src/data/quiz-items.js` are generated from the earlier course exports. |
 | A supplementary explanation or why a choice is wrong | `src/data/question-revisions.js` and the chapter files in `src/data/rationales/`. |
+| CIS 3050 scored questions and tables | `src/data/CIS3050_QUESTION_BANK_v2.json`, then `npm run build`. The build checks every answer letter and `accept` list and regenerates `src/data/oracle-sql-bank.js`. The ungraded Write SQL drills are in `src/data/sql-writing.js`. |
 | Layout, colors, and type | `styles/app.css` and `styles/tokens.css`. |
 | Quiz and results markup or keyboard and pointer interactions | `src/views/session.js` and `src/ui/study-controls.js`. Other screens live in their corresponding files under `src/views/`. |
 | Scoring, selection, and saved progress | `src/logic/session.js` and `src/logic/storage.js`. `src/main.js` connects these rules to the screens and study actions. |
