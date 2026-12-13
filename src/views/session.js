@@ -29,7 +29,7 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
   const right = bank && !session.mock ? session.items.filter(i => i.checked && i.pick === bank.get(i.id).answer).length : null;
   const milestone = follow || total < 4 ? '' : session.index === total - 1 ? 'Last question' : session.index === Math.floor(total / 2) ? 'Halfway there' : '';
   const note = milestone ? `<p class="rail-note">${milestone}${right !== null && done ? ` · ${right} of ${done} correct so far` : ''}</p>` : '';
-  const keys = question.type === 'true-false' ? 'T or F' : 'A–D', typeLabel = fill ? 'Fill in the blank' : question.type === 'true-false' ? 'True / False' : 'Single answer';
+  const keys = question.type === 'true-false' ? 'T or F' : 'A–D', typeLabel = fill ? 'Fill in the blank' : question.fillOf ? 'Fill-in · choices' : question.type === 'true-false' ? 'True / False' : 'Single answer';
   const quizSource = question.quizSource;
   const quizLabel = quizSource?.wording === 'fill-in-adapted' ? 'Adapted fill-in' : 'Original quiz';
   const hint = !feedback && prefs.keyHints !== false ? `<p class="key-hint muted small">${fill ? `Type your answer, then press Enter to ${session.mock ? 'save' : 'check'}.` : `Press ${keys} (or 1–${item.order.length}) to choose, Enter to ${session.mock ? 'save' : 'check'}.`}</p>` : '';

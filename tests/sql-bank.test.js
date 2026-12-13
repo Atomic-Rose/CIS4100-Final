@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sqlQuestions, sqlChapters, sqlTables } from '../src/data/oracle-sql.js';
+import { sqlQuestions, sqlChapters, sqlTables, sqlFillQuestions, sqlFillChoiceQuestions, fillWrongAnswers } from '../src/data/oracle-sql.js';
+import { fillDistractors } from '../src/data/fill-choices.js';
 import { gradeFill, normalizeFill, stillMissed } from '../src/logic/fill.js';
 import { createSession, setDraft, confirmCurrent, score } from '../src/logic/session.js';
 import { promptBlocks, renderPrompt } from '../src/views/question-parts.js';
@@ -75,4 +76,23 @@ test('prompt SQL blocks render as code with line breaks; prose blocks stay prose
   // A one-block prompt that starts with a keyword is still the question heading.
   assert.match(renderPrompt('DELETE is an example of ______ commands.'), /^<h1 tabindex="-1">DELETE is an example/);
   assert.match(renderPrompt(byId('SQL3050v2-3-10').prompt), /<pre class="prompt-sql"><code>UPDATE Product\nSET Unit_Price = 775\nWHERE Product_ID = 7<\/code><\/pre>/);
+});
+
+test('every fill-in has a four-option choices copy whose wrong answers are never accepted', () => {
+  assert.equal(sqlFillQuestions.length, 31);
+  assert.equal(sqlFillChoiceQuestions.length, sqlFillQuestions.length);
+  assert.deepEqual(Object.keys(fillDistractors).sort(), sqlFillQuestions.map(q => q.id).sort());
+  for (const q of sqlFillQuestions) {
+    const copy = sqlFillChoiceQuestions.find(c => c.fillOf === q.id);
+    assert.equal(copy.id, `${q.id}-choices`);
+    assert.equal(copy.type, 'multiple-choice');
+    assert.equal(copy.choices[copy.answer], q.choices[0]);
+    // The hand-picked list is used as written: nothing was dropped as a duplicate or an accepted answer.
+    assert.deepEqual(copy.choices.slice(1), fillDistractors[q.id], q.id);
+    for (const wrong of copy.choices.slice(1)) assert.equal(gradeFill(q, wrong), false, `${q.id}: "${wrong}" would be accepted`);
+  }
+  // Without a hand-picked list, wrong answers are borrowed from other fill-ins and still never accepted.
+  const q = sqlFillQuestions.find(f => f.id === 'SQL3050v2-7-14'), borrowed = fillWrongAnswers({ ...q, id: 'no-list' });
+  assert.equal(borrowed.length, 3);
+  assert.ok(borrowed.every(text => gradeFill(q, text) === false));
 });

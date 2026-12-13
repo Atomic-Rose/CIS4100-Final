@@ -733,7 +733,14 @@ dialog .lesson-actions{display:flex;justify-content:flex-end;gap:10px;margin-top
 .mode-tile:hover{border-color:var(--border-strong)}
 .mode-tile .count-chip{width:auto;height:auto;min-width:32px;padding:2px 8px;border-radius:999px;font-size:.75rem}
 .modes-foot{justify-content:space-between}
-@media (max-width:900px){.mode-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sql-modes{padding:18px}}
+.fill-focus{display:flex;flex-direction:column;gap:12px;padding:22px 24px}
+.fill-focus>p{margin:0}
+.fill-steps>li{display:flex}
+.fill-step{position:relative;width:100%;padding-top:14px}
+.fill-step .step-num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:999px;background:var(--accent);color:var(--on-accent,#fff);font-size:.8rem;font-weight:700}
+.fill-step .count-chip{position:absolute;top:14px;right:14px}
+.flashcard-also{margin:0}
+@media (max-width:900px){.mode-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sql-modes,.fill-focus{padding:18px}}
 @media (max-width:720px){
   /* Keep the table in view while answering: it sticks under the progress rail and scrolls inside itself. */
   .data-table[open]{position:sticky;top:65px;z-index:3;box-shadow:var(--shadow)}
@@ -11115,6 +11122,21 @@ function renderSqlModes(chapters, questions, progress, { prefs = {}, missed = 0,
     <div class="actions modes-foot">${action('Write SQL drills (ungraded)', 'quizzes', 'link')}${action('Reset progress', 'reset', 'ghost')}</div></section>`;
 }
 
+// CIS 3050 fill-in focus: four steps from easiest to exam-like, all built from the fill-in questions only.
+function renderFillFocus({ total = 0, correct = 0, review = 0, unseen = 0, chapters = [], choicesDone = 0 } = {}) {
+  if (!total) return '';
+  const step = (n, act, title, note, count) => `<li><button type="button" class="card mode-tile fill-step" data-action="${act}"><span class="step-num mono" aria-hidden="true">${n}</span><span class="count-chip mono chip-plain">${count}</span><strong><span class="visually-hidden">Step ${n}: </span>${title}</strong><span class="muted small">${note}</span></button></li>`;
+  return `<section class="card fill-focus" aria-labelledby="fill-title"><div class="block-head"><h2 id="fill-title">Fill-in-the-blank focus</h2>
+      <span class="muted small">${plural(total, 'question')} · chapters ${chapters.join(', ')}</span></div>
+    <p class="muted small">Work down the steps: see the answers, pick them from choices, then type them. ${correct + review ? `Typed so far: <strong>${correct} right</strong>${review ? ` · <span class="review-text strong">${review} to review</span>` : ''} · ${unseen} not tried.` : 'Nothing typed yet.'}</p>
+    <ol class="plain mode-tiles fill-steps">
+      ${step(1, 'fill-flashcards', 'Flashcards', 'See each answer and rate yourself. Misses come first next time.', plural(total, 'card'))}
+      ${step(2, 'fill-choices', 'Multiple choice', `Pick the right word from four. ${choicesDone ? `${choicesDone} of ${total} right so far.` : 'Doesn’t change your fill-in score.'}`, total)}
+      ${step(3, 'fill-practice', 'Type it', 'Practice typing each answer, checked as you go. Misses come first.', review ? `${review} to review` : total)}
+      ${step(4, 'fill-test', 'Fill-in test', 'Every fill-in from every chapter, typed. Answers at the end.', total)}
+    </ol></section>`;
+}
+
 function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false, extraPractice = false, sqlModes = null } = {}) {
   const total = counts(questions, progress), plan = todayPlan(chapters, questions, progress, 10, examAt, now), active = progress.active;
   const exam = examCountdown(prefs.examDate, now), st = streak(questions, progress, now), week = weekDays(questions, progress, now), gained = correctThisWeek(questions, progress, now);
@@ -11131,7 +11153,7 @@ function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.n
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${sql ? renderSqlModes(chapters, questions, progress, { prefs, ...sqlModes }) : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
+      ${sql ? renderSqlModes(chapters, questions, progress, { prefs, ...sqlModes }) + renderFillFocus(sqlModes?.fill) : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', sql ? Math.min(20, questions.length) : 20, 'chip-plain', sql ? 'Objective mock' : 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>
@@ -11232,14 +11254,16 @@ function renderChapterKey(chapter, scored, recall) {
   </div>`;
 }
 
+// round.deck (optional) replaces the chapter heading and back button, e.g. for the fill-in deck on Today.
 function renderFlashcards(chapter, round) {
   const card = round.cards[round.index];
   const nextLabel = round.index === round.cards.length - 1 ? 'Finish round' : 'Next card';
+  const deck = round.deck ?? { eyebrow: `Chapter ${chapter.number} · ${chapter.title}`, back: ['Back to chapter', 'chapter', chapter.number] };
   return `<div class="page flashcards">
-    <header class="page-head"><div><p class="eyebrow">Chapter ${chapter.number} · ${escape(chapter.title)}</p>
-      <h1 tabindex="-1">${card ? (round.adaptive ? 'Adaptive flashcards' : 'Flashcards') : 'Flashcard round complete'}</h1>
+    <header class="page-head"><div><p class="eyebrow">${escape(deck.eyebrow)}</p>
+      <h1 tabindex="-1">${card ? (deck.title ?? (round.adaptive ? 'Adaptive flashcards' : 'Flashcards')) : 'Flashcard round complete'}</h1>
       ${card && round.adaptive ? '<p class="muted small">Rate each answer. Cards you miss come first next time.</p>' : ''}</div>
-      ${action('Back to chapter', 'chapter', 'outline', chapter.number)}</header>
+      ${action(deck.back[0], deck.back[1], 'outline', deck.back[2] ?? '')}</header>
     ${card ? `<div class="flashcard-deck">
       <nav class="flashcard-nav" aria-label="Flashcard navigation">
         <button class="button outline flashcard-arrow flashcard-prev" type="button" data-action="flash-move" data-value="-1" aria-label="Previous card" title="Previous card" aria-keyshortcuts="ArrowLeft"${round.index===0 ? ' disabled' : ''}>${icon('arrow', 20)}</button>
@@ -11256,6 +11280,7 @@ function renderFlashcards(chapter, round) {
           ${round.revealed ? `<section class="flashcard-face flashcard-back" aria-labelledby="flashcard-answer">
             <p class="eyebrow">${escape(card.answerLabel)}</p>
             <h2 id="flashcard-answer" class="flashcard-answer-text" tabindex="-1">${escape(card.answerText)}</h2>
+            ${card.alsoAccepted?.length ? `<p class="muted small flashcard-also">Also accepted: ${card.alsoAccepted.map(escape).join(' · ')}</p>` : ''}
             <details class="flashcard-details">
               <summary><span class="when-closed">Show explanation</span><span class="when-open">Hide explanation</span>${icon('chevron', 16)}</summary>
               <p class="flashcard-explanation">${escape(card.explanation)}</p>
@@ -11325,9 +11350,7 @@ const answerKeyNote = note => note ? `<aside class="answer-key-note" aria-label=
 function renderFill(question, item, { feedback = false, locked = false, mock = false } = {}) {
   const typed = item.typed ?? '';
   const right = feedback && item.pick === question.answer;
-  // List only answers that grade differently from the key (skip case, spacing and "and"/comma variants).
-  const seen = new Set([normalizeFill(question.choices[0], question.caseSensitive)]);
-  const others = question.accept.filter(a => { const n = normalizeFill(a, question.caseSensitive); return !seen.has(n) && seen.add(n); });
+  const others = otherAccepted(question);
   const result = feedback ? `<div class="fill-result ${right ? 'is-right' : 'is-wrong'}">
       <p><span class="answer-status">${icon(right ? 'check' : 'close', 15)}${right ? item.override ? 'Marked correct by you' : 'Correct' : 'Incorrect'}</span></p>
       <dl class="answer-comparison"><div><dt>Your answer</dt><dd>${typed ? escape(typed) : '<span class="muted">No answer</span>'}</dd></div><div><dt>Correct answer</dt><dd>${escape(question.choices[0])}</dd></div></dl>
@@ -11339,7 +11362,13 @@ function renderFill(question, item, { feedback = false, locked = false, mock = f
     ${result}</div>`;
 }
 
-return {isSqlBlock,promptBlocks,renderPrompt,promptLine,renderDataTable,originBadge,answerKeyNote,renderFill};
+// Accepted answers that grade differently from the key (skips case, spacing and "and"/comma variants).
+function otherAccepted(question) {
+  const seen = new Set([normalizeFill(question.choices[0], question.caseSensitive)]);
+  return question.accept.filter(a => { const n = normalizeFill(a, question.caseSensitive); return !seen.has(n) && seen.add(n); });
+}
+
+return {isSqlBlock,promptBlocks,renderPrompt,promptLine,renderDataTable,originBadge,answerKeyNote,renderFill,otherAccepted};
 })();
 __modules["src/views/session.js"] = (() => {
 const { escape, action, plural, icon, mark, bar, ring, address } = __modules["src/views/components.js"];
@@ -11373,7 +11402,7 @@ function renderQuiz(session, question, { bank = null, similar = null, fresh = fa
   const right = bank && !session.mock ? session.items.filter(i => i.checked && i.pick === bank.get(i.id).answer).length : null;
   const milestone = follow || total < 4 ? '' : session.index === total - 1 ? 'Last question' : session.index === Math.floor(total / 2) ? 'Halfway there' : '';
   const note = milestone ? `<p class="rail-note">${milestone}${right !== null && done ? ` · ${right} of ${done} correct so far` : ''}</p>` : '';
-  const keys = question.type === 'true-false' ? 'T or F' : 'A–D', typeLabel = fill ? 'Fill in the blank' : question.type === 'true-false' ? 'True / False' : 'Single answer';
+  const keys = question.type === 'true-false' ? 'T or F' : 'A–D', typeLabel = fill ? 'Fill in the blank' : question.fillOf ? 'Fill-in · choices' : question.type === 'true-false' ? 'True / False' : 'Single answer';
   const quizSource = question.quizSource;
   const quizLabel = quizSource?.wording === 'fill-in-adapted' ? 'Adapted fill-in' : 'Original quiz';
   const hint = !feedback && prefs.keyHints !== false ? `<p class="key-hint muted small">${fill ? `Type your answer, then press Enter to ${session.mock ? 'save' : 'check'}.` : `Press ${keys} (or 1–${item.order.length}) to choose, Enter to ${session.mock ? 'save' : 'check'}.`}</p>` : '';
@@ -15741,12 +15770,55 @@ const sqlBankData = {
 
 return {sqlBankData};
 })();
+__modules["src/data/fill-choices.js"] = (() => {
+// Wrong answers for the fill-in-the-blank "choices" warm-up: every fill-in question also appears as a
+// four-option multiple-choice question so you can recognise the word before you have to type it.
+// Each list holds three plausible mistakes (common traps first). None may match an accepted answer;
+// tests/sql-bank.test.js checks that. A fill-in without an entry here borrows answers from other fill-ins.
+const fillDistractors = {
+  'SQL3050v2-1-23': ['DML', 'DDL', 'DCL'],
+  'SQL3050v2-2-10': ['ALTER', 'CHANGE', 'UPDATE'],
+  'SQL3050v2-5-01': ['_', '*', '?'],
+  'SQL3050v2-5-02': ['%', '*', '?'],
+  'SQL3050v2-5-20': ['=', 'IN', 'BETWEEN'],
+  'SQL3050v2-6-01': ['Character', 'Date', 'Conversion'],
+  'SQL3050v2-6-02': ['ROUND', 'TRUNC', 'SIGN'],
+  'SQL3050v2-6-03': ['-131.8', '131', '132'],
+  'SQL3050v2-6-04': ['15', '243', '8'],
+  'SQL3050v2-6-05': ['I Am In CIS-3050 Class.', 'I AM IN CIS-3050 CLASS.', 'i am in cis-3050 class.'],
+  'SQL3050v2-6-06': ['WORLD', 'World', 'wORLD'],
+  'SQL3050v2-6-07': ['LAST_DAY', 'ADD_MONTHS', 'NEXT_DAY'],
+  'SQL3050v2-6-08': ['04/01/2023', '04/31/2023', '05/10/2023'],
+  'SQL3050v2-6-09': ['first, last', 'sum, count', 'upper, lower'],
+  'SQL3050v2-6-10': ['DUMMY', 'SYSDATE', 'USER_TABLES'],
+  'SQL3050v2-6-11': ['5', '7', '2'],
+  'SQL3050v2-6-12': ['10', '29', '123'],
+  'SQL3050v2-6-13': ['70', '14', '4'],
+  'SQL3050v2-6-14': ['aggregate', 'conversion', 'character'],
+  'SQL3050v2-6-15': ['Numeric', 'Date', 'Conversion'],
+  'SQL3050v2-7-11': ['WHERE, FROM', 'WHERE, GROUP BY', 'FROM, INTO'],
+  'SQL3050v2-7-12': ['sort the rows', 'count the rows', 'filter out NULLs'],
+  'SQL3050v2-7-13': ['alias', 'index', 'operator'],
+  'SQL3050v2-7-14': ['SUM', 'MAX', 'AVG'],
+  'SQL3050v2-7-15': ['GROUP BY', 'SORT BY', 'DISTINCT'],
+  'SQL3050v2-7-16': ['UPDATE', 'INSERT', 'DELETE'],
+  'SQL3050v2-7-17': ['only the first column’s unique values', 'every duplicate row', 'a count of each value'],
+  'SQL3050v2-7-18': ['COUNT', 'AVG', 'TOTAL'],
+  'SQL3050v2-7-19': ['MEAN', 'SUM', 'COUNT'],
+  'SQL3050v2-7-20': ['table', 'WHERE clause', 'ORDER BY clause'],
+  'SQL3050v2-7-30': ['label', 'index', 'constraint'],
+};
+
+return {fillDistractors};
+})();
 __modules["src/data/oracle-sql.js"] = (() => {
 // CIS 3050 scored bank, loaded from CIS3050_QUESTION_BANK_v2.json (via the generated oracle-sql-bank.js).
 // The app grades by choice index into the original choices, so shuffled options never change grading.
 // A fill-in question is stored as two internal choices: 0 = an accepted answer (shown as the key), 1 = not accepted.
 // The typed text is graded into that pick, so scoring, saving and review work the same as for choice questions.
 const { sqlBankData } = __modules["src/data/oracle-sql-bank.js"];
+const { fillDistractors } = __modules["src/data/fill-choices.js"];
+const { normalizeFill } = __modules["src/logic/fill.js"];
 
 const sqlTables = sqlBankData.tables;
 const sqlChapters = Object.entries(sqlBankData.chapters)
@@ -15779,7 +15851,26 @@ const sqlQuestions = sqlBankData.questions.map(toAppQuestion);
 // Ungraded short recall from the earlier bank is retired; the Write SQL drills stay as a separate mode.
 const sqlRecall = [];
 
-return {sqlTables,sqlChapters,formatLabels,originLabels,sqlQuestions,sqlRecall};
+// Fill-in focus: the typed questions, and each one again as a four-option "choices" warm-up.
+// The warm-up copies have their own ids, so practising with choices never changes a fill-in's own score.
+const sqlFillQuestions = sqlQuestions.filter(q => q.type === 'fill');
+const fillChoiceId = id => `${id}-choices`;
+function fillWrongAnswers(q, fills = sqlFillQuestions) {
+  const norm = text => normalizeFill(text, q.caseSensitive);
+  const taken = new Set(q.accept.map(norm)), out = [];
+  const add = text => { const n = norm(text); if (n && !taken.has(n)) { taken.add(n); out.push(String(text)); } };
+  for (const text of fillDistractors[q.id] ?? []) add(text);
+  // No hand-picked list: borrow other fill-in answers, same chapter first.
+  const borrow = [...fills.filter(f => f.chapter === q.chapter), ...fills.filter(f => f.chapter !== q.chapter)];
+  for (const f of borrow) if (out.length < 3 && f.id !== q.id) add(f.choices[0]);
+  return out.slice(0, 3);
+}
+const sqlFillChoiceQuestions = sqlFillQuestions.map(q => ({
+  ...q, id: fillChoiceId(q.id), fillOf: q.id, type: 'multiple-choice', topic: 'Fill-in · choices',
+  choices: [q.choices[0], ...fillWrongAnswers(q)], answer: 0, lockOrder: false,
+}));
+
+return {sqlTables,sqlChapters,formatLabels,originLabels,sqlQuestions,sqlRecall,sqlFillQuestions,fillChoiceId,fillWrongAnswers,sqlFillChoiceQuestions};
 })();
 __modules["src/data/sql-writing.js"] = (() => {
 function drill(number, topic, tables, prompt, answer, explanation, result, source) {
@@ -15915,7 +16006,8 @@ const { renderSettings } = __modules["src/views/settings.js"];
 const { todayPlan, pickPlan, snapshot, examAt } = __modules["src/logic/dashboard.js"];
 const { isFinals: isComputerFinal, isFinalsSession: isComputerSession, parkArchiveSession, scopeProgress: scopeComputerProgress, resetFinalsProgress } = __modules["src/logic/finals.js"];
 const { courses, selectedCourseKey } = __modules["src/data/courses.js"];
-const { sqlChapters, sqlQuestions, sqlRecall } = __modules["src/data/oracle-sql.js"];
+const { sqlChapters, sqlQuestions, sqlRecall, sqlFillQuestions, sqlFillChoiceQuestions } = __modules["src/data/oracle-sql.js"];
+const { otherAccepted } = __modules["src/views/question-parts.js"];
 const { practiceSqlFiles } = __modules["src/data/sql-practice-schema.js"];
 const { sqlWriting } = __modules["src/data/sql-writing.js"];
 const { courseStorage } = __modules["src/logic/course-storage.js"];
@@ -15936,7 +16028,9 @@ const quizQuestions = sql ? [] : cisQuizQuestions;
 const quizRecall = sql ? sqlRecall : cisQuizRecall;
 const quizCatalog = sql ? [] : cisQuizCatalog;
 const quizChapterNumbers = sql ? chapters.map(ch => ch.number) : cisQuizChapterNumbers;
-const bank = new Map((sql ? allQuestions : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
+// CIS 3050 also knows the fill-in "choices" warm-up copies; they are never part of readiness or review.
+const fillQuestions = sql ? sqlFillQuestions : [], fillChoiceQuestions = sql ? sqlFillChoiceQuestions : [];
+const bank = new Map((sql ? [...allQuestions, ...fillChoiceQuestions] : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
 const isFinals = q => sql ? q && bank.has(q.id) : isComputerFinal(q);
 const isFinalsSession = (session, index) => sql
   ? !!session?.items.length && session.items.every(item => index.has(item.id))
@@ -15967,8 +16061,7 @@ let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Numbe
 const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number));
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
 const sessionSource = session => session.studySource ?? (isQuizSession(session) ? 'quiz' : 'extra');
-const sessionPool = session => sessionSource(session) === 'quiz' ? quizQuestions
-  : sessionSource(session) === 'assignments' ? assignmentQuestions : allQuestions;
+const sessionPool = session => ({ quiz: quizQuestions, assignments: assignmentQuestions, fill: fillQuestions, 'fill-choices': fillChoiceQuestions })[sessionSource(session)] ?? allQuestions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
 const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
@@ -15979,6 +16072,22 @@ const answeredIds = () => new Set(Object.entries(progress.latest).filter(([,r]) 
 // CIS 3050 study modes.
 const missedPool = () => questions.filter(q => stillMissed(progress.attempts?.[q.id]));
 const pickedChapters = () => (Array.isArray(prefs.sqlChapters) ? prefs.sqlChapters : []).filter(n => chapters.some(c => c.number === n));
+// Fill-in focus: questions you still miss first, then ones not tried yet, then the rest (each group shuffled).
+// For the choices warm-up, a miss on either the typed question or its choices copy counts.
+function missesFirst(pool) {
+  const missed = q => stillMissed(progress.attempts?.[q.id]) || (q.fillOf && stillMissed(progress.attempts?.[q.fillOf]));
+  const tried = q => progress.latest[q.id]?.status === 'answered';
+  const mixed = shuffle(pool);
+  return [...mixed.filter(missed), ...mixed.filter(q => !missed(q) && !tried(q)), ...mixed.filter(q => !missed(q) && tried(q))];
+}
+function fillStats() {
+  const latest = q => progress.latest[q.id];
+  const correct = fillQuestions.filter(q => latest(q)?.status === 'answered' && latest(q).correct).length;
+  const review = fillQuestions.filter(q => stillMissed(progress.attempts?.[q.id]) || latest(q)?.status === 'answered' && !latest(q).correct).length;
+  return { total: fillQuestions.length, correct, review, unseen: fillQuestions.length - correct - review,
+    chapters: [...new Set(fillQuestions.map(q => q.chapter))].sort((a, b) => a - b),
+    choicesDone: fillChoiceQuestions.filter(q => latest(q)?.status === 'answered' && latest(q).correct).length };
+}
 let fillSaveTimer = null;
 // Typing in a fill-in box grades the text into the item's internal pick (0 accepted, 1 not) so Check/Save work as usual.
 function fillInput(value) {
@@ -16069,11 +16178,11 @@ const chapterRecall = () => quizRecall.filter(q => q.chapter === currentChapter)
 function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
-  const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
+  const wrap=html=>renderShell(screen==='flashcards'&&flashRound?.deck?'today':shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
   const extraPractice = !sql && questions === allQuestions;
   if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice,
-    sqlModes:sql?{missed:missedPool().length,professor:questions.filter(q=>q.bankOrigin==='instructor').length,table:questions.filter(q=>q.chapter===8).length,picked:pickedChapters()}:null}));
+    sqlModes:sql?{missed:missedPool().length,professor:questions.filter(q=>q.bankOrigin==='instructor').length,table:questions.filter(q=>q.chapter===8).length,picked:pickedChapters(),fill:fillStats()}:null}));
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
@@ -16117,8 +16226,8 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
-function startFlashRound(cards, adaptive, review = false) {
-  flashRound = { cards, adaptive, index:0, revealed:false, marked:new Set(), rated:new Set(), review };
+function startFlashRound(cards, adaptive, review = false, deck = null) {
+  flashRound = { cards, adaptive, index:0, revealed:false, marked:new Set(), rated:new Set(), review, deck };
   show('flashcards');
 }
 function moveFlashcard(offset) {
@@ -16139,6 +16248,7 @@ function start(pool, settings={}) {
   const session=createSession(pool,{seen:answeredIds(),...settings});
   if(!session) { say('No questions match this selection yet. Choose a different topic or complete a session first.'); return; }
   if(!sql) session.studySource = settings.studySource ?? (questions === assignmentQuestions ? 'assignments' : 'extra');
+  else if(settings.studySource) session.studySource = settings.studySource;
   for(const item of session.items)item.flag=progress.flags.includes(item.id);
   const begin=()=>{
     // Start the optional clock when the session actually opens, after replacement confirmation.
@@ -16369,6 +16479,19 @@ function onAction(action, value, button) {
       startFlashRound(cards, adaptive);
       break;
     }
+    case 'fill-flashcards': {
+      if (!sql || !fillQuestions.length) break;
+      if (s?.mock) { say('Submit or end your mock before opening flashcards.'); break; }
+      // Cards rated wrong come first, then unrated, then ones you got right; typed misses count as wrong too.
+      const priority = q => flashRatings.get(q.id) === false || stillMissed(progress.attempts?.[q.id]) ? 0 : flashRatings.has(q.id) ? 2 : 1;
+      const cards = shuffle(fillQuestions).sort((a, b) => priority(a) - priority(b))
+        .map(q => ({ ...q, answerText: q.choices[0], answerLabel: 'Answer', alsoAccepted: otherAccepted(q) }));
+      startFlashRound(cards, true, false, { eyebrow: 'Fill-in-the-blank focus · Step 1', title: 'Fill-in flashcards', back: ['Back to Today', 'library'] });
+      break;
+    }
+    case 'fill-choices':start(missesFirst(fillChoiceQuestions),{...options(),ordered:true,studySource:'fill-choices',label:'Fill-in · multiple choice'});break;
+    case 'fill-practice':start(missesFirst(fillQuestions),{...options(),ordered:true,studySource:'fill',label:'Fill-in · type it'});break;
+    case 'fill-test':start(shuffle(fillQuestions),{mock:true,ordered:true,size:fillQuestions.length,studySource:'fill',label:'Fill-in test'});break;
     case 'flash-reveal':
       if (screen==='flashcards' && flashRound.cards[flashRound.index]) {
         flashRound.revealed = true;
@@ -16400,7 +16523,7 @@ function onAction(action, value, button) {
     case 'flash-review':
       if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
         const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
-        startFlashRound(cards, flashRound.adaptive, true);
+        startFlashRound(cards, flashRound.adaptive, true, flashRound.deck);
       }
       break;
     case 'history-list':show('history');break;

@@ -191,6 +191,60 @@ test('Oracle study modes: chapters, professor, read the table, mixed exam and mi
  assert.match(app.notice.textContent,/No missed questions/);
 });
 
+test('fill-in focus: flashcards, choices warm-up, typed practice with misses first, and a typed test', () => {
+ const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
+ const state = () => JSON.parse(app.values.get('smartprep-cis3050-v2'));
+ const fills = sqlQuestions.filter(q=>q.type==='fill');
+ app.click('library');
+ assert.match(app.root.innerHTML,/Fill-in-the-blank focus/);
+ assert.match(app.root.innerHTML,/31 questions · chapters 1, 2, 5, 6, 7/);
+ // Step 1: flashcards of fill-ins only, with the accepted variants on the back.
+ app.click('fill-flashcards');
+ assert.match(app.root.innerHTML,/Fill-in flashcards/);
+ assert.match(app.root.innerHTML,/1 of 31/);
+ assert.match(app.root.innerHTML,/data-action="library"[^>]*>Back to Today/);
+ app.click('flash-reveal');
+ assert.match(app.root.innerHTML,/id="flashcard-answer"/);
+ app.click('flash-rate','review');
+ assert.equal(Object.values(JSON.parse(app.values.get('smartprep-cis3050-v2.flash-ratings'))).filter(v=>v===false).length,1);
+ // Step 2: choices copies have four options and do not touch the typed question's score.
+ app.click('library');
+ app.click('fill-choices');
+ let s = state().active;
+ assert.equal(s.label,'Fill-in · multiple choice');
+ assert.equal(s.items.length,10);
+ assert.ok(s.items.every(i=>i.id.endsWith('-choices') && i.order.length===4));
+ assert.match(app.root.innerHTML,/Fill-in · choices/);
+ const first = s.items[0].id;
+ app.click('pick',1); app.click('next');
+ assert.equal(state().latest[first].correct,false);
+ assert.equal(state().latest[first.replace(/-choices$/,'')],undefined);
+ app.click('exit');
+ // Step 3: typed practice puts a typed miss first.
+ const missed = fills.find(q=>q.id==='SQL3050v2-6-11');
+ app.click('fill-practice'); app.confirm();
+ s = state().active;
+ assert.ok(s.items.every(i=>fills.some(q=>q.id===i.id)));
+ app.click('exit');
+ app.click('retry-one',missed.id); app.confirm(); app.type('5'); app.click('next'); app.click('exit');
+ app.click('fill-practice'); app.confirm();
+ assert.equal(state().active.items[0].id,missed.id);
+ app.click('exit');
+ app.click('fill-choices'); app.confirm();
+ const front = state().active.items.slice(0,2).map(i=>i.id).sort();
+ assert.deepEqual(front,[first,`${missed.id}-choices`].sort());
+ app.click('exit');
+ // Step 4: the test is every fill-in, typed, answers at the end.
+ app.click('fill-test'); app.confirm();
+ s = state().active;
+ assert.equal(s.mock,true);
+ assert.equal(s.items.length,31);
+ assert.deepEqual(s.items.map(i=>i.id).sort(),fills.map(q=>q.id).sort());
+ app.click('exit');
+ app.click('library');
+ assert.match(app.root.innerHTML,/1 to review/);
+});
+
 test('Oracle mock results let a typed answer be accepted with I was right', () => {
  const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
  const state = () => JSON.parse(app.values.get('smartprep-cis3050-v2'));

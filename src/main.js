@@ -18,7 +18,8 @@ import { renderSettings } from './views/settings.js';
 import { todayPlan, pickPlan, snapshot, examAt } from './logic/dashboard.js';
 import { isFinals as isComputerFinal, isFinalsSession as isComputerSession, parkArchiveSession, scopeProgress as scopeComputerProgress, resetFinalsProgress } from './logic/finals.js';
 import { courses, selectedCourseKey } from './data/courses.js';
-import { sqlChapters, sqlQuestions, sqlRecall } from './data/oracle-sql.js';
+import { sqlChapters, sqlQuestions, sqlRecall, sqlFillQuestions, sqlFillChoiceQuestions } from './data/oracle-sql.js';
+import { otherAccepted } from './views/question-parts.js';
 import { practiceSqlFiles } from './data/sql-practice-schema.js';
 import { sqlWriting } from './data/sql-writing.js';
 import { courseStorage } from './logic/course-storage.js';
@@ -39,7 +40,9 @@ const quizQuestions = sql ? [] : cisQuizQuestions;
 const quizRecall = sql ? sqlRecall : cisQuizRecall;
 const quizCatalog = sql ? [] : cisQuizCatalog;
 const quizChapterNumbers = sql ? chapters.map(ch => ch.number) : cisQuizChapterNumbers;
-const bank = new Map((sql ? allQuestions : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
+// CIS 3050 also knows the fill-in "choices" warm-up copies; they are never part of readiness or review.
+const fillQuestions = sql ? sqlFillQuestions : [], fillChoiceQuestions = sql ? sqlFillChoiceQuestions : [];
+const bank = new Map((sql ? [...allQuestions, ...fillChoiceQuestions] : [...allQuestions, ...archiveQuestions]).map(q => [q.id, q]));
 const isFinals = q => sql ? q && bank.has(q.id) : isComputerFinal(q);
 const isFinalsSession = (session, index) => sql
   ? !!session?.items.length && session.items.every(item => index.has(item.id))
@@ -70,8 +73,7 @@ let quizChapter = quizChapterNumbers.includes(Number(prefs.quizChapter)) ? Numbe
 const quizChapters = chapters.filter(ch=>quizChapterNumbers.includes(ch.number));
 const isQuizSession = session => !!session?.items?.length && session.items.every(i=>bank.get(i.id)?.origin==='quiz');
 const sessionSource = session => session.studySource ?? (isQuizSession(session) ? 'quiz' : 'extra');
-const sessionPool = session => sessionSource(session) === 'quiz' ? quizQuestions
-  : sessionSource(session) === 'assignments' ? assignmentQuestions : allQuestions;
+const sessionPool = session => ({ quiz: quizQuestions, assignments: assignmentQuestions, fill: fillQuestions, 'fill-choices': fillChoiceQuestions })[sessionSource(session)] ?? allQuestions;
 const scopedQuiz = () => quizQuestions.filter(q=>!quizChapter||q.chapter===quizChapter);
 const scopedRecall = () => sql ? sqlWriting : quizRecall.filter(q=>!quizChapter||q.chapter===quizChapter);
 const recallItem = () => scopedRecall().find(q=>q.id===prefs.quizCard?.id) || scopedRecall()[0];
@@ -82,6 +84,22 @@ const answeredIds = () => new Set(Object.entries(progress.latest).filter(([,r]) 
 // CIS 3050 study modes.
 const missedPool = () => questions.filter(q => stillMissed(progress.attempts?.[q.id]));
 const pickedChapters = () => (Array.isArray(prefs.sqlChapters) ? prefs.sqlChapters : []).filter(n => chapters.some(c => c.number === n));
+// Fill-in focus: questions you still miss first, then ones not tried yet, then the rest (each group shuffled).
+// For the choices warm-up, a miss on either the typed question or its choices copy counts.
+function missesFirst(pool) {
+  const missed = q => stillMissed(progress.attempts?.[q.id]) || (q.fillOf && stillMissed(progress.attempts?.[q.fillOf]));
+  const tried = q => progress.latest[q.id]?.status === 'answered';
+  const mixed = shuffle(pool);
+  return [...mixed.filter(missed), ...mixed.filter(q => !missed(q) && !tried(q)), ...mixed.filter(q => !missed(q) && tried(q))];
+}
+function fillStats() {
+  const latest = q => progress.latest[q.id];
+  const correct = fillQuestions.filter(q => latest(q)?.status === 'answered' && latest(q).correct).length;
+  const review = fillQuestions.filter(q => stillMissed(progress.attempts?.[q.id]) || latest(q)?.status === 'answered' && !latest(q).correct).length;
+  return { total: fillQuestions.length, correct, review, unseen: fillQuestions.length - correct - review,
+    chapters: [...new Set(fillQuestions.map(q => q.chapter))].sort((a, b) => a - b),
+    choicesDone: fillChoiceQuestions.filter(q => latest(q)?.status === 'answered' && latest(q).correct).length };
+}
 let fillSaveTimer = null;
 // Typing in a fill-in box grades the text into the item's internal pick (0 accepted, 1 not) so Check/Save work as usual.
 function fillInput(value) {
@@ -172,11 +190,11 @@ const chapterRecall = () => quizRecall.filter(q => q.chapter === currentChapter)
 function render(focus='heading', { showMissPrompt = false } = {}) {
   document.body.dataset.screen=screen;
   const scoped=scopeProgress(progress,bank), session=progress.active;
-  const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
+  const wrap=html=>renderShell(screen==='flashcards'&&flashRound?.deck?'today':shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
   const extraPractice = !sql && questions === allQuestions;
   if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice,
-    sqlModes:sql?{missed:missedPool().length,professor:questions.filter(q=>q.bankOrigin==='instructor').length,table:questions.filter(q=>q.chapter===8).length,picked:pickedChapters()}:null}));
+    sqlModes:sql?{missed:missedPool().length,professor:questions.filter(q=>q.bankOrigin==='instructor').length,table:questions.filter(q=>q.chapter===8).length,picked:pickedChapters(),fill:fillStats()}:null}));
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
@@ -220,8 +238,8 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   tick();
 }
 function show(target) { screen=target; notice.hidden=true; render(); }
-function startFlashRound(cards, adaptive, review = false) {
-  flashRound = { cards, adaptive, index:0, revealed:false, marked:new Set(), rated:new Set(), review };
+function startFlashRound(cards, adaptive, review = false, deck = null) {
+  flashRound = { cards, adaptive, index:0, revealed:false, marked:new Set(), rated:new Set(), review, deck };
   show('flashcards');
 }
 function moveFlashcard(offset) {
@@ -242,6 +260,7 @@ function start(pool, settings={}) {
   const session=createSession(pool,{seen:answeredIds(),...settings});
   if(!session) { say('No questions match this selection yet. Choose a different topic or complete a session first.'); return; }
   if(!sql) session.studySource = settings.studySource ?? (questions === assignmentQuestions ? 'assignments' : 'extra');
+  else if(settings.studySource) session.studySource = settings.studySource;
   for(const item of session.items)item.flag=progress.flags.includes(item.id);
   const begin=()=>{
     // Start the optional clock when the session actually opens, after replacement confirmation.
@@ -472,6 +491,19 @@ function onAction(action, value, button) {
       startFlashRound(cards, adaptive);
       break;
     }
+    case 'fill-flashcards': {
+      if (!sql || !fillQuestions.length) break;
+      if (s?.mock) { say('Submit or end your mock before opening flashcards.'); break; }
+      // Cards rated wrong come first, then unrated, then ones you got right; typed misses count as wrong too.
+      const priority = q => flashRatings.get(q.id) === false || stillMissed(progress.attempts?.[q.id]) ? 0 : flashRatings.has(q.id) ? 2 : 1;
+      const cards = shuffle(fillQuestions).sort((a, b) => priority(a) - priority(b))
+        .map(q => ({ ...q, answerText: q.choices[0], answerLabel: 'Answer', alsoAccepted: otherAccepted(q) }));
+      startFlashRound(cards, true, false, { eyebrow: 'Fill-in-the-blank focus · Step 1', title: 'Fill-in flashcards', back: ['Back to Today', 'library'] });
+      break;
+    }
+    case 'fill-choices':start(missesFirst(fillChoiceQuestions),{...options(),ordered:true,studySource:'fill-choices',label:'Fill-in · multiple choice'});break;
+    case 'fill-practice':start(missesFirst(fillQuestions),{...options(),ordered:true,studySource:'fill',label:'Fill-in · type it'});break;
+    case 'fill-test':start(shuffle(fillQuestions),{mock:true,ordered:true,size:fillQuestions.length,studySource:'fill',label:'Fill-in test'});break;
     case 'flash-reveal':
       if (screen==='flashcards' && flashRound.cards[flashRound.index]) {
         flashRound.revealed = true;
@@ -503,7 +535,7 @@ function onAction(action, value, button) {
     case 'flash-review':
       if (screen==='flashcards' && flashRound.index===flashRound.cards.length && flashRound.marked.size) {
         const cards = flashRound.cards.filter((_, index) => flashRound.marked.has(index));
-        startFlashRound(cards, flashRound.adaptive, true);
+        startFlashRound(cards, flashRound.adaptive, true, flashRound.deck);
       }
       break;
     case 'history-list':show('history');break;

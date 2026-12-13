@@ -41,9 +41,7 @@ export const answerKeyNote = note => note ? `<aside class="answer-key-note" aria
 export function renderFill(question, item, { feedback = false, locked = false, mock = false } = {}) {
   const typed = item.typed ?? '';
   const right = feedback && item.pick === question.answer;
-  // List only answers that grade differently from the key (skip case, spacing and "and"/comma variants).
-  const seen = new Set([normalizeFill(question.choices[0], question.caseSensitive)]);
-  const others = question.accept.filter(a => { const n = normalizeFill(a, question.caseSensitive); return !seen.has(n) && seen.add(n); });
+  const others = otherAccepted(question);
   const result = feedback ? `<div class="fill-result ${right ? 'is-right' : 'is-wrong'}">
       <p><span class="answer-status">${icon(right ? 'check' : 'close', 15)}${right ? item.override ? 'Marked correct by you' : 'Correct' : 'Incorrect'}</span></p>
       <dl class="answer-comparison"><div><dt>Your answer</dt><dd>${typed ? escape(typed) : '<span class="muted">No answer</span>'}</dd></div><div><dt>Correct answer</dt><dd>${escape(question.choices[0])}</dd></div></dl>
@@ -53,4 +51,10 @@ export function renderFill(question, item, { feedback = false, locked = false, m
   return `<div class="fill-answer"><label for="fill-answer" class="fill-label">Your answer${question.caseSensitive ? ' <span class="muted small">(capitalization counts)</span>' : ''}</label>
     <input id="fill-answer" class="fill-input mono" type="text" value="${escape(typed)}" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"${locked ? ' readonly aria-readonly="true"' : ''}>
     ${result}</div>`;
+}
+
+// Accepted answers that grade differently from the key (skips case, spacing and "and"/comma variants).
+export function otherAccepted(question) {
+  const seen = new Set([normalizeFill(question.choices[0], question.caseSensitive)]);
+  return question.accept.filter(a => { const n = normalizeFill(a, question.caseSensitive); return !seen.has(n) && seen.add(n); });
 }

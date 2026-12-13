@@ -1,0 +1,37 @@
+// Wrong answers for the fill-in-the-blank "choices" warm-up: every fill-in question also appears as a
+// four-option multiple-choice question so you can recognise the word before you have to type it.
+// Each list holds three plausible mistakes (common traps first). None may match an accepted answer;
+// tests/sql-bank.test.js checks that. A fill-in without an entry here borrows answers from other fill-ins.
+export const fillDistractors = {
+  'SQL3050v2-1-23': ['DML', 'DDL', 'DCL'],
+  'SQL3050v2-2-10': ['ALTER', 'CHANGE', 'UPDATE'],
+  'SQL3050v2-5-01': ['_', '*', '?'],
+  'SQL3050v2-5-02': ['%', '*', '?'],
+  'SQL3050v2-5-20': ['=', 'IN', 'BETWEEN'],
+  'SQL3050v2-6-01': ['Character', 'Date', 'Conversion'],
+  'SQL3050v2-6-02': ['ROUND', 'TRUNC', 'SIGN'],
+  'SQL3050v2-6-03': ['-131.8', '131', '132'],
+  'SQL3050v2-6-04': ['15', '243', '8'],
+  'SQL3050v2-6-05': ['I Am In CIS-3050 Class.', 'I AM IN CIS-3050 CLASS.', 'i am in cis-3050 class.'],
+  'SQL3050v2-6-06': ['WORLD', 'World', 'wORLD'],
+  'SQL3050v2-6-07': ['LAST_DAY', 'ADD_MONTHS', 'NEXT_DAY'],
+  'SQL3050v2-6-08': ['04/01/2023', '04/31/2023', '05/10/2023'],
+  'SQL3050v2-6-09': ['first, last', 'sum, count', 'upper, lower'],
+  'SQL3050v2-6-10': ['DUMMY', 'SYSDATE', 'USER_TABLES'],
+  'SQL3050v2-6-11': ['5', '7', '2'],
+  'SQL3050v2-6-12': ['10', '29', '123'],
+  'SQL3050v2-6-13': ['70', '14', '4'],
+  'SQL3050v2-6-14': ['aggregate', 'conversion', 'character'],
+  'SQL3050v2-6-15': ['Numeric', 'Date', 'Conversion'],
+  'SQL3050v2-7-11': ['WHERE, FROM', 'WHERE, GROUP BY', 'FROM, INTO'],
+  'SQL3050v2-7-12': ['sort the rows', 'count the rows', 'filter out NULLs'],
+  'SQL3050v2-7-13': ['alias', 'index', 'operator'],
+  'SQL3050v2-7-14': ['SUM', 'MAX', 'AVG'],
+  'SQL3050v2-7-15': ['GROUP BY', 'SORT BY', 'DISTINCT'],
+  'SQL3050v2-7-16': ['UPDATE', 'INSERT', 'DELETE'],
+  'SQL3050v2-7-17': ['only the first column’s unique values', 'every duplicate row', 'a count of each value'],
+  'SQL3050v2-7-18': ['COUNT', 'AVG', 'TOTAL'],
+  'SQL3050v2-7-19': ['MEAN', 'SUM', 'COUNT'],
+  'SQL3050v2-7-20': ['table', 'WHERE clause', 'ORDER BY clause'],
+  'SQL3050v2-7-30': ['label', 'index', 'constraint'],
+};
