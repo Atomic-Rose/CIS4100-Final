@@ -15,6 +15,12 @@ export function bindStudyControls({
   banner.addEventListener('click', dispatchClick);
 
   document.addEventListener('keydown', event => {
+    // Enter in the fill-in box checks (practice) or saves (mock) the typed answer.
+    if (event.key === 'Enter' && !dialog.open && event.target?.id === 'fill-answer' && getScreen() === 'quiz') {
+      event.preventDefault();
+      step('next');
+      return;
+    }
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         event.repeat || event.target.closest('input,select,textarea,[contenteditable]')) return;
 
@@ -39,8 +45,9 @@ export function bindStudyControls({
     const session = getSession();
     const item = currentItem(session);
     const key = event.key.toLowerCase();
-    const keys = bank.get(item.id).type === 'true-false' ? 'tf' : 'abcd';
-    const position = /^[1-4]$/.test(key) ? Number(key) - 1 : keys.indexOf(key);
+    const type = bank.get(item.id).type, keys = type === 'true-false' ? 'tf' : 'abcd';
+    // Fill-in answers are typed; letter and number keys must never select its internal choices.
+    const position = type === 'fill' ? -1 : /^[1-4]$/.test(key) ? Number(key) - 1 : keys.indexOf(key);
     if (position >= 0 && position < item.order.length) {
       event.preventDefault();
       pick(item.order[position]);

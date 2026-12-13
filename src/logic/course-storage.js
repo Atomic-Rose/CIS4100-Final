@@ -3,7 +3,9 @@ import { key, backupPrefix } from './storage.js';
 // Keep the existing CIS 4100 namespace and adapt the same backup and recovery
 // routines to an independent namespace for CIS 3050.
 export function courseStorage(courseId, readStorage = () => globalThis.localStorage) {
-  const prefix = courseId === 'cis3050' ? 'smartprep-cis3050-v1' : key;
+  // v2: the CIS 3050 bank was replaced by the v2 question bank (new IDs), so it starts a fresh save.
+  // The v1 save is left untouched in the browser.
+  const prefix = courseId === 'cis3050' ? 'smartprep-cis3050-v2' : key;
   const mapKey = name => prefix + name.slice(key.length);
   return {
     get length() { return readStorage().length; },

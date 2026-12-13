@@ -9,7 +9,21 @@ function recentList(progress, now, scoreOf) {
 }
 
 // Today as a study desk: the next session on the left with three ways to switch, and this week on the right.
-export function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false, extraPractice = false } = {}) {
+// CIS 3050 study modes: one card with a chapter picker (each with its score bar) and the other four ways to study.
+function renderSqlModes(chapters, questions, progress, { prefs = {}, missed = 0, professor = 0, table = 0, picked = [] } = {}) {
+  const cards = chapterCards(chapters, questions, progress), length = prefs.length ?? 10;
+  const lengths = [5, 10, 20, 30, 'all'].map(v => `<option value="${v}"${String(v) === String(length) ? ' selected' : ''}>${v === 'all' ? 'All' : v}</option>`).join('');
+  const mode = (act, title, note, count) => `<button type="button" class="card mode-tile" data-action="${act}"><span class="count-chip mono chip-plain">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
+  return `<section class="card sql-modes" aria-labelledby="modes-title"><div class="block-head"><h2 id="modes-title">Study modes</h2>
+      <label class="length-pick muted small">Questions per session <select id="length" data-pref>${lengths}</select></label></div>
+    <fieldset class="chapter-pick"><legend class="strong">By chapter <span class="muted small">· pick one or more</span></legend>
+      <ul class="plain chapter-checks">${cards.map(c => `<li><label class="chapter-check"><input type="checkbox" name="sql-chapter" value="${c.number}"${picked.includes(c.number) ? ' checked' : ''}><span class="mono muted">${c.number}</span><span class="line-title"><strong>${escape(c.title)}</strong><span class="muted small">${summary(c)}</span></span>${bar(c)}<span class="pct">${c.correct + c.review ? `${c.readiness}%` : 'New'}</span></label></li>`).join('')}</ul>
+      <div class="actions">${action(picked.length ? `Practice ${picked.length === 1 ? 'chapter' : 'chapters'} ${picked.join(', ')}` : 'Practice selected chapters', 'sql-chapters', 'primary')}</div></fieldset>
+    <div class="mode-tiles">${mode('sql-professor', 'Professor’s questions', 'Word for word from your assignments', professor)}${mode('sql-table', 'Read the table', 'Predict what a query returns', table)}${mode('sql-exam', 'Mixed exam', '50 random questions · answers at the end', Math.min(50, questions.length))}${mode('sql-missed', 'Missed questions', 'Until right twice in a row', missed)}</div>
+    <div class="actions modes-foot">${action('Write SQL drills (ungraded)', 'quizzes', 'link')}${action('Reset progress', 'reset', 'ghost')}</div></section>`;
+}
+
+export function renderLibrary(chapters, questions, progress, { prefs = {}, now = Date.now(), examAt = null, quizCount = 0, sql = false, extraPractice = false, sqlModes = null } = {}) {
   const total = counts(questions, progress), plan = todayPlan(chapters, questions, progress, 10, examAt, now), active = progress.active;
   const exam = examCountdown(prefs.examDate, now), st = streak(questions, progress, now), week = weekDays(questions, progress, now), gained = correctThisWeek(questions, progress, now);
   const answered = total.correct + total.review, cards = chapterCards(chapters, questions, progress);
@@ -25,7 +39,7 @@ export function renderLibrary(chapters, questions, progress, { prefs = {}, now =
   const tile = (act, count, tone, title, note) => `<button type="button" class="card desk-tile" data-action="${act}"><span class="count-chip mono ${tone}">${count}</span><strong>${title}</strong><span class="muted small">${note}</span></button>`;
   const studiedDays = week.filter(d => d.studied).length;
   return `<div class="page desk"><div class="desk-main"><h1 tabindex="-1">${greeting}</h1>${session}
-      ${sql ? `<section class="card quiz-entry"><div><strong>Oracle query drills</strong><p class="muted small">Draft a query using sample data, then self-check against a model answer.</p></div>${action('Write SQL','quizzes','outline')}${action('Mixed practice','mixed','outline')}</section>` : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
+      ${sql ? renderSqlModes(chapters, questions, progress, { prefs, ...sqlModes }) : quizCount?`<section class="card quiz-entry"><div><strong>${extraPractice?'Extra practice':'Assignment practice'}</strong><p class="muted small">${extraPractice?'Includes the assignment questions and additional study questions.':`Chapter 7 assignment practice and ${quizCount} questions from the Chapter 8–12 quizzes.`}</p></div><div class="actions">${action('Sources & recall','quizzes','link')}${studyPoolAction(extraPractice)}</div></section>`:''}
       <div class="desk-tiles">${(() => { const sum = reviewSummary(questions, progress, now, examAt), any = sum.learning + sum.getting + sum.solid; return tile('review-list', sum.due || (any ? 'Up to date' : 'All clear'), sum.due ? 'chip-review' : 'chip-plain', 'Smart review', sum.due ? `${plural(sum.due, 'question')} due now` : any ? 'Nothing due right now' : 'Nothing to fix yet'); })()}${tile('chapters', chapters.length, 'chip-accent', 'Pick a chapter', weakest ? `Weakest: ${escape(weakest.topic)}` : 'Or a single topic')}${tile('mock', sql ? Math.min(20, questions.length) : 20, 'chip-plain', sql ? 'Objective mock' : 'Mock test', 'Answers at the end')}</div></div>
     <aside class="card desk-side" aria-label="This week">
       <section class="side-block" aria-labelledby="week-title"><h2 id="week-title">This week${st.days >= 2 ? ` · ${st.days}-day streak` : ''}</h2>

@@ -1,17 +1,19 @@
 import { escape, action, plural, icon, mark, bar, ring, address } from './components.js';
 import { counts } from '../logic/dashboard.js';
 import { reviewState } from '../logic/review.js';
+import { renderPrompt, promptLine, renderDataTable, originBadge, answerKeyNote, renderFill } from './question-parts.js';
 
 function segment(item, bank, { mock, current }) {
   const q = bank.get(item.id), state = mock ? item.checked || item.draft !== null ? 'saved' : item.skipped ? 'skip' : '' :
     item.checked ? item.pick === q.answer ? 'ok' : 'bad' : item.skipped ? 'skip' : '';
   return `<li class="seg ${state}${current ? ' current' : ''}${item.flag ? ' flagged' : ''}"></li>`;
 }
-export function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {}, showMissPrompt = false } = {}) {
+export function renderQuiz(session, question, { bank = null, similar = null, fresh = false, animateFeedback = false, whyOpen = false, prefs = {}, showMissPrompt = false, tableOpen = true } = {}) {
   const follow = session.followUp, item = follow || session.items[session.index], feedback = item.checked && (!session.mock || follow);
   const selected = follow ? item.draft ?? item.pick : session.draft ?? item.draft ?? item.pick, last = session.index === session.items.length - 1;
   const wrong = feedback && item.pick !== question.answer, celebrate = prefs.celebrate !== false;
-  const choices = item.order.map((choice, position) => {
+  const fill = question.type === 'fill', bankQuestion = !!question.bankOrigin;
+  const choices = fill ? '' : item.order.map((choice, position) => {
     const correct = feedback && choice === question.answer, mine = feedback && choice === item.pick, bad = mine && !correct;
     const badge = question.type === 'true-false' ? question.choices[choice][0] : 'ABCD'[position];
     const why = bad && question.whyNot?.[choice];
@@ -27,10 +29,10 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
   const right = bank && !session.mock ? session.items.filter(i => i.checked && i.pick === bank.get(i.id).answer).length : null;
   const milestone = follow || total < 4 ? '' : session.index === total - 1 ? 'Last question' : session.index === Math.floor(total / 2) ? 'Halfway there' : '';
   const note = milestone ? `<p class="rail-note">${milestone}${right !== null && done ? ` · ${right} of ${done} correct so far` : ''}</p>` : '';
-  const keys = question.type === 'true-false' ? 'T or F' : 'A–D';
+  const keys = question.type === 'true-false' ? 'T or F' : 'A–D', typeLabel = fill ? 'Fill in the blank' : question.type === 'true-false' ? 'True / False' : 'Single answer';
   const quizSource = question.quizSource;
   const quizLabel = quizSource?.wording === 'fill-in-adapted' ? 'Adapted fill-in' : 'Original quiz';
-  const hint = !feedback && prefs.keyHints !== false ? `<p class="key-hint muted small">Press ${keys} (or 1–${item.order.length}) to choose, Enter to ${session.mock ? 'save' : 'check'}.</p>` : '';
+  const hint = !feedback && prefs.keyHints !== false ? `<p class="key-hint muted small">${fill ? `Type your answer, then press Enter to ${session.mock ? 'save' : 'check'}.` : `Press ${keys} (or 1–${item.order.length}) to choose, Enter to ${session.mock ? 'save' : 'check'}.`}</p>` : '';
   // Optional confidence: a correct answer marked "Guess" counts in the score but not toward making the question solid.
   const confidence = !feedback && !session.mock ? `<div class="confidence" role="group" aria-label="How sure are you? Optional"><span class="muted small">How sure?</span>${[['sure', 'Sure'], ['unsure', 'Unsure'], ['guess', 'Guess']].map(([v, l]) => `<button type="button" class="conf-chip" data-action="conf" data-value="${v}" aria-pressed="${item.conf === v}">${l}</button>`).join('')}</div>` : '';
   const isRepeat = follow?.kind === 'repeat', repeatQueued = !follow && (session.repeats || []).some(r => r.id === item.id && !r.done);
@@ -38,8 +40,9 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
       <button type="button" class="why-toggle" data-action="why" aria-expanded="${whyOpen}" aria-controls="why-panel">Answer explanation${icon('chevron', 16)}</button>
       <div class="why-body" id="why-panel" tabindex="-1" aria-labelledby="why-heading"${whyOpen ? '' : ' hidden'}>
         <h2 id="why-heading">Why this answer is correct</h2>
-        ${wrong ? `<dl class="answer-comparison"><div><dt>Your answer</dt><dd>${escape(question.choices[item.pick])}</dd></div><div><dt>Correct answer</dt><dd>${escape(question.choices[question.answer])}</dd></div></dl>` : ''}
-        <p class="explanation-text">${escape(question.explanation)}</p>
+        ${wrong && !fill ? `<dl class="answer-comparison"><div><dt>Your answer</dt><dd>${escape(question.choices[item.pick])}</dd></div><div><dt>Correct answer</dt><dd>${escape(question.choices[question.answer])}</dd></div></dl>` : ''}
+        ${!wrong && !fill && bankQuestion ? `<p><strong>Correct answer</strong> · ${escape(question.choices[question.answer])}</p>` : ''}
+        <p class="explanation-text">${escape(question.explanation)}</p>${answerKeyNote(question.note)}
         <p class="mono muted small">Source · Chapter ${question.chapter} · ${escape(question.reference)}</p>
         ${repeatQueued ? '<p class="muted small">You’ll see this question again before the session ends.</p>' : ''}
         ${wrong && similar && !follow ? action('Try a similar one', 'similar', 'outline') : ''}
@@ -83,8 +86,9 @@ export function renderQuiz(session, question, { bank = null, similar = null, fre
       <button type="button" class="icon-button" data-action="exit" aria-label="Save and exit">${icon('close', 20)}</button>${strip}<span class="count mono">${session.index + 1} of ${total}</span>
       ${follow ? '<span class="rail-spacer"></span>' : `<button type="button" class="button ghost flag-button" data-action="flag" aria-pressed="${item.flag}">${icon('flag', 18, item.flag ? 'fill="currentColor"' : '')}${item.flag ? 'Flagged' : 'Flag'}</button>`}</div>${note}</header>
     <div class="lesson-main">${follow && !isRepeat ? `<p class="follow-note">Similar question · not part of this session’s score. Your place is saved at question ${session.index + 1}.</p>` : ''}
-      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${quizSource ? `<span class="chip mono">${quizLabel} · Question ${quizSource.question}${quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}<span class="chip mono">Chapter ${question.chapter} · ${escape(question.topic)}</span><span class="chip mono">${question.type === 'true-false' ? 'True / False' : 'Single answer'}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
-      <h1 tabindex="-1">${escape(question.prompt)}</h1><ul class="plain choices" aria-label="Answers">${choices}</ul>${confidence}${hint}${explanation}</div>${nav}</div>
+      <div class="lesson-body"><div class="question-meta"><p class="chips">${isRepeat ? '<span class="chip retry-chip">Retry · Doesn’t affect your score</span>' : ''}${quizSource ? `<span class="chip mono">${quizLabel} · Question ${quizSource.question}${quizSource.wording==='formula-transcribed'?' · formula restored':''}</span>` : ''}${originBadge(question)}<span class="chip mono">Chapter ${question.chapter}${bankQuestion ? '' : ` · ${escape(question.topic)}`}</span><span class="chip mono">${typeLabel}</span>${session.mock && !follow ? '<span class="chip mono">Mock</span>' : ''}<span id="timer" class="chip mono timer" role="timer" aria-label="Time remaining"></span></p><button type="button" class="button ghost sound-button" data-action="sound" aria-label="Quiz sound" aria-pressed="${prefs.sound === true}">${prefs.sound === true ? 'Sound on' : 'Sound off'}</button></div>
+      ${renderDataTable(question.dataTable, { open: tableOpen })}
+      ${bankQuestion ? `<div class="prompt">${renderPrompt(question.prompt)}</div>` : `<h1 tabindex="-1">${escape(question.prompt)}</h1>`}${fill ? renderFill(question, item, { feedback, locked: feedback && !session.mock, mock: session.mock }) : `<ul class="plain choices" aria-label="Answers">${choices}</ul>`}${confidence}${hint}${explanation}</div>${nav}</div>
     ${bottom}</section>`;
 }
 
@@ -143,8 +147,10 @@ export function renderResults(result, recommendation, label = 'Session complete'
       ${touched.map(ch => { const c = counts(questions.filter(q => q.chapter === ch.number), progress), b = before?.chapters?.[ch.number] ?? c.correct;
         return `<div class="change-row"><div class="hero-line small"><strong>Ch ${ch.number} · ${escape(ch.title)}</strong><span class="mono muted">${Math.round(b / c.total * 100)}% → ${c.readiness}%</span></div><span class="bar" aria-hidden="true"><span class="bar-correct" style="width:${(Math.min(b, c.correct) / c.total * 100).toFixed(1)}%"></span><span class="bar-gain" style="width:${(Math.max(0, c.correct - b) / c.total * 100).toFixed(1)}%"></span></span></div>`; }).join('')}
       <p class="muted small">${before ? 'Lighter segment = gained this session.' : 'Current readiness for the chapters in this session.'}</p></section>` : '';
-  const review = result.entries.map(({ question: q, pick, correct, status }, n) => `<li><details${!correct && pick !== null && missed.length <= 3 ? ' open' : ''}><summary><span class="verdict-dot ${correct ? 'ok' : pick === null ? 'none' : 'bad'}" aria-hidden="true">${correct ? icon('check', 15) : pick === null ? '' : icon('close', 15)}</span><span class="review-head"><span class="mono muted small">Q${n + 1} · Ch ${q.chapter} · ${escape(q.topic)} · ${correct ? 'Correct' : pick === null ? status === 'skipped' ? 'Skipped' : 'Unanswered' : 'Incorrect'}</span><strong>${escape(q.prompt)}</strong></span></summary>
-      <div class="review-body"><dl class="answer-comparison">${pick !== null && !correct ? `<div><dt>Your answer</dt><dd>${escape(q.choices[pick])}</dd></div>` : ''}<div><dt>Correct answer</dt><dd>${escape(q.choices[q.answer])}</dd></div></dl>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}<p>${escape(q.explanation)}</p><p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
+  const canOverride = !!session && progress?.history?.includes(session);
+  const yours = (q, pick, typed) => q.type === 'fill' ? (typed ? escape(typed) : '<span class="muted">No answer</span>') : escape(q.choices[pick]);
+  const review = result.entries.map(({ question: q, pick, typed, override, correct, status }, n) => `<li><details${!correct && pick !== null && missed.length <= 3 ? ' open' : ''}><summary><span class="verdict-dot ${correct ? 'ok' : pick === null ? 'none' : 'bad'}" aria-hidden="true">${correct ? icon('check', 15) : pick === null ? '' : icon('close', 15)}</span><span class="review-head"><span class="mono muted small">Q${n + 1} · Ch ${q.chapter} · ${escape(q.topic)} · ${correct ? 'Correct' : pick === null ? status === 'skipped' ? 'Skipped' : 'Unanswered' : 'Incorrect'}</span><strong>${escape(promptLine(q.prompt))}</strong></span></summary>
+      <div class="review-body"><dl class="answer-comparison">${pick !== null && (!correct || q.type === 'fill') ? `<div><dt>Your answer${override ? ' · marked correct by you' : ''}</dt><dd>${yours(q, pick, typed)}</dd></div>` : ''}<div><dt>Correct answer</dt><dd>${escape(q.choices[q.answer])}</dd></div></dl>${!correct && pick !== null && q.whyNot?.[pick] ? `<p class="why-not">${escape(q.whyNot[pick])}</p>` : ''}${q.type === 'fill' && pick !== null && !correct && canOverride ? `<div class="actions">${action('I was right', 'fill-override', 'outline', q.id)}</div>` : ''}<p>${escape(q.explanation)}</p>${answerKeyNote(q.note)}<p class="mono muted small">Chapter ${q.chapter} · ${escape(q.reference)}</p></div></details></li>`).join('');
   return `<div class="page results">
       <header class="results-header"><h1 tabindex="-1">Session results</h1>${action(resultsBackLabels[backAction], backAction, 'outline')}</header>
       <section class="card score-card" aria-labelledby="score-title">${scoreRing}<div class="score-text"><p class="eyebrow">${escape(label)}</p><h2 id="score-title" class="score-heading">${result.correct} of ${result.total} correct</h2>

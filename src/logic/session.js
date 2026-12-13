@@ -29,6 +29,11 @@ export function balancedSample(pool, size, random = Math.random, seen = new Set(
   }
   return shuffle(chosen, random);
 }
+// True/False, fill-in and choices that refer to other letters ("Both A and B") keep their original order.
+export function choiceOrder(q, random = Math.random) {
+  const order = q.choices.map((_, i) => i);
+  return q.type === 'true-false' || q.type === 'fill' || q.lockOrder ? order : shuffle(order, random);
+}
 export function createSession(pool, { label = 'Practice', mock = false, size = pool.length, seed = `${Date.now()}-${Math.random()}`, minutes = 0, ordered = false, seen = new Set() } = {}) {
   const random = seededRandom(seed);
   const selected = ordered ? [...new Map(pool.map(q => [q.id, q])).values()].slice(0, size) : balancedSample(pool, size, random, mock ? new Set() : seen);
@@ -36,7 +41,7 @@ export function createSession(pool, { label = 'Practice', mock = false, size = p
   const started = Date.now();
   return { id: `${started}-${Math.random().toString(36).slice(2)}`, label, mock, seed: String(seed), started,
     deadline: minutes > 0 ? started + minutes * 60000 : null, index: 0, draft: null,
-    items: selected.map(q => ({ id: q.id, order: q.type === 'true-false' ? [0, 1] : shuffle(q.choices.map((_, i) => i), random),
+    items: selected.map(q => ({ id: q.id, order: choiceOrder(q, random),
       pick: null, draft: null, checked: false, skipped: false, flag: false, recorded: false, shown: false })) };
 }
 // A follow-up ("Try a similar one") temporarily replaces the current item without moving the session.
@@ -45,6 +50,11 @@ export function setDraft(session, pick) {
   const item = currentItem(session), follow = !!session.followUp;
   if (item.checked && (follow || !session.mock) || !item.order.includes(pick)) return false;
   item.draft = pick; if (!follow) session.draft = pick; return true;
+}
+export function clearDraft(session) {
+  const item = currentItem(session), follow = !!session.followUp;
+  if (item.checked && (follow || !session.mock)) return false;
+  item.draft = null; if (!follow) session.draft = null; return true;
 }
 export function confirmCurrent(session) {
   const follow = !!session.followUp, item = currentItem(session), pick = follow ? item.draft : session.draft ?? item.draft;
@@ -59,7 +69,7 @@ export function navigate(session, index) {
 export function score(session, bank) {
   const entries = session.items.map(item => {
     const question = bank.get(item.id), pick = item.checked ? item.pick : null;
-    return { question, pick, correct: pick === question.answer, status: pick !== null ? 'answered' : item.skipped ? 'skipped' : 'unanswered', shown: item.shown !== false || pick !== null };
+    return { question, pick, typed: item.typed, override: item.override === true, correct: pick === question.answer, status: pick !== null ? 'answered' : item.skipped ? 'skipped' : 'unanswered', shown: item.shown !== false || pick !== null };
   });
   return { entries, correct: entries.filter(e => e.correct).length, unanswered: entries.filter(e => e.pick === null).length,
     skipped: entries.filter(e => e.status === 'skipped').length, total: entries.length };
@@ -90,7 +100,7 @@ export function similarQuestion(question, questions, session, answered = new Set
 }
 export function startFollowUp(session, question, random = Math.random, kind = 'similar') {
   if (session.mock || session.followUp) return false;
-  session.followUp = { id: question.id, order: question.type === 'true-false' ? [0, 1] : shuffle(question.choices.map((_, i) => i), random),
+  session.followUp = { id: question.id, order: choiceOrder(question, random),
     pick: null, draft: null, checked: false, skipped: false, flag: false, recorded: false, shown: true, from: session.index, kind };
   if (kind === 'repeat') { const r = (session.repeats || []).find(r => r.id === question.id && !r.done); if (r) r.done = true; }
   return true;
@@ -111,6 +121,8 @@ export function recordItem(progress, session, item, bank, final = false) {
   const attempt = { at: outcome.at, correct };
   if (['sure', 'unsure', 'guess'].includes(item.conf)) attempt.conf = item.conf;
   if (!correct) attempt.pick = item.pick; // lets the miss sheet show what you chose and why it was wrong
+  if (!correct && typeof item.typed === 'string') attempt.typed = item.typed.slice(0, 200);
+  item.at = outcome.at;
   const list = ((progress.attempts ??= {})[item.id] ??= []);
   list.push(attempt); if (list.length > 30) list.splice(0, list.length - 30);
   item.recorded = true;
@@ -169,4 +181,20 @@ export function cramPool(pool, latest) {
   const groups = [[], [], []];
   for (const q of pool) groups[latest[q.id] ? latest[q.id].correct ? 2 : 0 : 1].push(q);
   return groups.flatMap(group => shuffle(group));
+}
+// "I was right": accept a typed fill-in answer that the accepted list missed. Fixes the item and the
+// recorded outcome (first, latest, attempt history and retry count) for that one answer.
+export function acceptFill(progress, session, item, bank) {
+  const q = bank.get(item?.id);
+  if (q?.type !== 'fill' || !item.checked || item.pick === q.answer) return false;
+  item.pick = q.answer; item.override = true;
+  if (item.recorded && Number.isFinite(item.at)) {
+    const attempt = progress.attempts?.[item.id]?.find(a => a.at === item.at && !a.correct);
+    if (attempt) { attempt.correct = true; delete attempt.pick; delete attempt.typed; }
+    for (const field of ['first', 'latest']) if (progress[field][item.id]?.at === item.at) progress[field][item.id].correct = true;
+    if (progress.first[item.id]?.at !== item.at) progress.retries.correct++;
+  }
+  if (session && session.missStreak) session.missStreak--;
+  for (const r of session?.repeats || []) if (r.id === item.id && !r.done && session.followUp?.id !== item.id) r.done = true;
+  return true;
 }

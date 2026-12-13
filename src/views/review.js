@@ -1,5 +1,6 @@
 import { escape, action, plural, icon } from './components.js';
 import { reviewStates, reviewSummary, dueList, weakConcepts } from '../logic/review.js';
+import { promptLine, answerKeyNote } from './question-parts.js';
 
 const stageWords = { learning: 'Learning', getting: 'Getting there', solid: 'Solid', known: 'Known', unseen: 'Unseen' };
 const whenDue = (due, now) => { const d = Math.round((new Date(due).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
@@ -13,7 +14,7 @@ export function renderReview(questions, progress, { now = Date.now(), examAt = n
   const upcoming = questions.filter(q => { const s = states.get(q.id); return s.due !== null && !s.isDue && !troubleIds.has(q.id); }).sort((a, b) => states.get(a.id).due - states.get(b.id).due);
   const tracked = sum.learning + sum.getting + sum.solid, missedEver = tracked > 0;
   const row = (q, extra = '') => { const s = states.get(q.id); return `<li class="rv-row"><span class="stage-pill pill-${s.stage}">${stageWords[s.stage]}</span>
-      <span class="rv-main"><span class="rv-q">${escape(q.prompt)}</span><span class="rv-meta muted small">Ch ${q.chapter} · ${escape(q.topic)}${s.lapses ? ` · missed ${s.lapses}×` : ''}${extra}</span></span>
+      <span class="rv-main"><span class="rv-q">${escape(promptLine(q.prompt))}</span><span class="rv-meta muted small">Ch ${q.chapter} · ${escape(q.topic)}${s.lapses ? ` · missed ${s.lapses}×` : ''}${extra}</span></span>
       ${action('Retry', 'retry-one', 'outline small-btn', q.id, `aria-label="Retry: ${escape(q.prompt.slice(0, 60))}"`)}</li>`; };
   const pct = n => tracked ? `${(n / tracked * 100).toFixed(1)}%` : '0%';
   const overview = missedEver ? `<section class="card rv-overview" aria-label="Where your misses stand">
@@ -40,7 +41,7 @@ export function renderMissSheet(chapters, questions, progress, { now = Date.now(
   const groups = [...Map.groupBy(missed, q => q.chapter)].sort((a, b) => a[0] - b[0]);
   return `<div class="page miss-sheet"><header class="sheet-head"><div><p class="eyebrow">${escape(course.code)} · final review</p><h1 tabindex="-1">Miss sheet</h1><p class="muted">${plural(missed.length, 'question')} you have missed and not yet made solid · ${new Date(now).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
       <div class="actions no-print">${action('Print', 'print-now', 'primary')}${action('Back to Review', 'review-list', 'outline')}</div></header>
-    ${missed.length ? groups.map(([ch, qs]) => `<section class="sheet-chapter"><h2>Chapter ${ch} · ${escape(chapters.find(c => c.number === ch)?.title || '')}</h2><ol class="sheet-list">${qs.map(q => { const w = lastWrong(q); return `<li><p class="sheet-meta mono">${q.id} · ${escape(q.topic)} · missed ${states.get(q.id).lapses}×</p><p class="sheet-q">${escape(q.prompt)}</p>
-        <p><strong>Answer:</strong> ${escape(q.choices[q.answer])}</p>${w ? `<p><strong>You chose:</strong> ${escape(q.choices[w.pick])}${q.whyNot?.[w.pick] ? ` — ${escape(q.whyNot[w.pick])}` : ''}</p>` : ''}<p class="sheet-why">${escape(q.explanation)}</p><p class="sheet-ref mono">${escape(q.reference)}</p></li>`; }).join('')}</ol></section>`).join('')
+    ${missed.length ? groups.map(([ch, qs]) => `<section class="sheet-chapter"><h2>Chapter ${ch} · ${escape(chapters.find(c => c.number === ch)?.title || '')}</h2><ol class="sheet-list">${qs.map(q => { const w = lastWrong(q); return `<li><p class="sheet-meta mono">${q.id} · ${escape(q.topic)} · missed ${states.get(q.id).lapses}×</p><p class="sheet-q">${escape(q.prompt)}</p>${q.dataTable ? `<p class="muted small">Uses the ${escape(q.dataTable.name)} table.</p>` : ''}
+        <p><strong>Answer:</strong> ${escape(q.choices[q.answer])}</p>${w ? `<p><strong>You chose:</strong> ${escape(q.type === 'fill' ? w.typed ?? 'an answer that was not accepted' : q.choices[w.pick])}${q.whyNot?.[w.pick] ? ` — ${escape(q.whyNot[w.pick])}` : ''}</p>` : ''}<p class="sheet-why">${escape(q.explanation)}</p>${answerKeyNote(q.note)}<p class="sheet-ref mono">${escape(q.reference)}</p></li>`; }).join('')}</ol></section>`).join('')
       : '<p class="card empty-card">No misses to print yet.</p>'}</div>`;
 }

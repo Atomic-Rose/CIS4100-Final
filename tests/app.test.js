@@ -40,7 +40,9 @@ function harness(saved=null,{blocked=false,prefs=null,AudioContext,seedValues}={
  };
  const switchCourse = value => rootEvents.change({target:{id:'course-selector',value}});
  const draftSql = value => rootEvents.input({target:{id:'quiz-recall-draft',value}});
- return {root,warning,notice,dialog,controls,values,intervals,click,key,importFile,switchCourse,draftSql,reloads:()=>reloads,confirm:()=>dialog.close('confirm'),cancel:()=>dialog.close('cancel'),state:()=>JSON.parse(values.get('smartprep-finals-v1'))};
+ const type = value => rootEvents.input({target:{id:'fill-answer',value}});
+ const check = (name,value,checked=true) => rootEvents.change({target:{name,value:String(value),checked}});
+ return {root,type,check,warning,notice,dialog,controls,values,intervals,click,key,importFile,switchCourse,draftSql,reloads:()=>reloads,confirm:()=>dialog.close('confirm'),cancel:()=>dialog.close('cancel'),state:()=>JSON.parse(values.get('smartprep-finals-v1'))};
 }
 
 test('Write SQL hides solutions until reveal and preserves drafts and both course saves', () => {
@@ -54,10 +56,10 @@ test('Write SQL hides solutions until reveal and preserves drafts and both cours
  const sql = harness(null, {seedValues:values});
  sql.click('mixed');
  sql.click('exit');
- const saveKeys = ['smartprep-finals-v1','smartprep-cis3050-v1'];
+ const saveKeys = ['smartprep-finals-v1','smartprep-cis3050-v2'];
  const saves = saveKeys.map(key => values.get(key));
  assert.ok(saves.every(Boolean));
- assert.match(sql.root.innerHTML, />Write SQL</);
+ assert.match(sql.root.innerHTML, />Write SQL drills \(ungraded\)</);
  sql.click('quizzes');
  assert.match(sql.root.innerHTML, /9 ungraded exercises/);
  sql.click('quiz-recall');
@@ -78,37 +80,134 @@ test('Write SQL hides solutions until reveal and preserves drafts and both cours
  assert.deepEqual(saveKeys.map(key => values.get(key)),saves);
 });
 
-test('Oracle chapter practice grades both objective formats and keeps short recall ungraded', () => {
+test('Oracle chapter practice grades multiple choice, True/False and typed fill-in answers', () => {
  const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
- const pool = sqlQuestions.filter(q=>q.chapter===2);
- const recall = sqlRecall.filter(q=>q.chapter===2);
- app.click('chapter',2);
+ const pool = sqlQuestions.filter(q=>q.chapter===1);
+ assert.deepEqual([...new Set(pool.map(q=>q.type))].sort(),['fill','multiple-choice','true-false']);
+ app.click('chapter',1);
  assert.match(app.root.innerHTML,new RegExp(`Practice all · ${pool.length} questions`));
- app.click('chapter-practice-all',2);
- const state = () => JSON.parse(app.values.get('smartprep-cis3050-v1'));
+ app.click('chapter-practice-all',1);
+ const state = () => JSON.parse(app.values.get('smartprep-cis3050-v2'));
  const session = state().active;
  assert.deepEqual(session.items.map(item=>item.id).sort(),pool.map(q=>q.id).sort());
  for (const item of session.items) {
    const q = pool.find(q=>q.id===item.id);
-   assert.ok(app.root.innerHTML.includes(escape(q.prompt)));
-   app.key(q.type==='true-false' ? q.choices[q.answer][0] : String(item.order.indexOf(q.answer)+1));
+   assert.ok(app.root.innerHTML.includes(escape(q.prompt.split('\n\n')[0])));
+   if (q.type==='fill') {
+     assert.match(app.root.innerHTML,/id="fill-answer"/);
+     app.key('a'); // letter keys never pick a fill-in's internal choice
+     assert.equal(JSON.parse(app.values.get('smartprep-cis3050-v2')).active.draft ?? null,null);
+     app.type(`  ${q.accept.at(-1).toUpperCase()}. `);
+   } else app.key(q.type==='true-false' ? q.choices[q.answer][0] : String(item.order.indexOf(q.answer)+1));
    app.key('Enter');
-   assert.equal(state().latest[q.id].correct,true);
+   assert.equal(state().latest[q.id].correct,true,q.id);
+   assert.match(app.root.innerHTML,/Correct answer/);
    if (item!==session.items.at(-1)) app.click('next');
  }
+ // Locked options and True/False keep their source order; graded by original index, not displayed letter.
+ for (const item of state().active.items) {
+   const q = pool.find(q=>q.id===item.id);
+   if (q.lockOrder || q.type!=='multiple-choice') assert.deepEqual(item.order,q.choices.map((_,i)=>i),q.id);
+ }
+});
+
+test('Oracle fill-in grading, I was right, answer-key notes, tables and badges', () => {
+ const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
+ const state = () => JSON.parse(app.values.get('smartprep-cis3050-v2'));
+ // A wrong typed answer is marked incorrect, then "I was right" fixes the saved outcome and history.
+ app.click('retry-one','SQL3050v2-1-23');
+ assert.match(app.root.innerHTML,/badge-converted">Converted</);
+ app.type('transaction ctrl lang');
+ app.click('next');
+ assert.equal(state().latest['SQL3050v2-1-23'].correct,false);
+ assert.match(app.root.innerHTML,/Incorrect/);
+ assert.match(app.root.innerHTML,/data-action="fill-override"/);
+ app.click('fill-override','SQL3050v2-1-23');
+ assert.equal(state().latest['SQL3050v2-1-23'].correct,true);
+ assert.equal(state().first['SQL3050v2-1-23'].correct,true);
+ assert.deepEqual(state().attempts['SQL3050v2-1-23'].map(a=>a.correct),[true]);
+ assert.match(app.root.innerHTML,/Marked correct by you/);
+ assert.doesNotMatch(app.root.innerHTML,/data-action="fill-override"/);
+ // Case-sensitive fill: INITCAP output must keep its capitalization.
+ app.click('retry-one','SQL3050v2-6-05'); app.confirm();
+ app.type('i am in cis-3050 class.');
+ app.click('next');
+ assert.equal(state().latest['SQL3050v2-6-05'].correct,false);
+ app.click('retry-one','SQL3050v2-6-05'); app.confirm();
+ app.type('I Am In Cis-3050 Class');
+ app.click('next');
+ assert.equal(state().latest['SQL3050v2-6-05'].correct,true);
+ // Answer-key note shows only after answering.
+ app.click('retry-one','SQL3050v2-3-14'); app.confirm();
+ assert.doesNotMatch(app.root.innerHTML,/Answer-key note/);
+ const noted = sqlQuestions.find(q=>q.id==='SQL3050v2-3-14');
+ app.click('pick',noted.answer); app.click('next');
+ assert.match(app.root.innerHTML,/<aside class="answer-key-note"[^>]*><h3>Answer-key note<\/h3>/);
+ assert.match(app.root.innerHTML,/Home Assignment 10-2, #8/);
+ // Table questions show the table above the question with NULL in gray italics.
+ app.click('retry-one','SQL3050v2-8-28'); app.confirm();
+ assert.match(app.root.innerHTML,/<details class="data-table card" open>/);
+ assert.match(app.root.innerHTML,/<td class="null-cell">NULL<\/td>/);
+ assert.match(app.root.innerHTML,/<pre class="prompt-sql"><code>SELECT stud_name FROM student WHERE stud_email IS NULL;<\/code><\/pre>/);
+ assert.match(app.root.innerHTML,/badge-table">Table</);
+ assert.ok(app.root.innerHTML.indexOf('data-table') < app.root.innerHTML.indexOf('<h1'));
+});
+
+test('Oracle study modes: chapters, professor, read the table, mixed exam and missed questions', () => {
+ const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
+ const state = () => JSON.parse(app.values.get('smartprep-cis3050-v2'));
+ const bankOf = id => sqlQuestions.find(q=>q.id===id);
+ assert.match(app.root.innerHTML,/Study modes/);
+ assert.equal((app.root.innerHTML.match(/name="sql-chapter"/g)||[]).length,8);
+ assert.match(app.root.innerHTML,/Reset progress/);
+ app.click('sql-chapters');
+ assert.match(app.notice.textContent,/Pick at least one chapter/);
+ app.check('sql-chapter',2); app.check('sql-chapter',5);
+ app.click('sql-chapters');
+ assert.ok(state().active.items.every(i=>[2,5].includes(bankOf(i.id).chapter)));
+ assert.equal(state().active.label,'Chapters 2, 5');
  app.click('exit');
- const saved = app.values.get('smartprep-cis3050-v1');
- app.click('chapter',2);
- app.click('chapter-flashcards',2);
- const shortItem = recall.find(q=>q.format==='abbreviation');
- assert.ok(shortItem);
- for(let i=0;i<pool.length+recall.indexOf(shortItem);i++) app.click('flash-move',1);
- assert.ok(app.root.innerHTML.includes(escape(shortItem.prompt)));
- assert.doesNotMatch(app.root.innerHTML,/Model response · Ungraded recall/);
- app.click('flash-reveal');
- assert.match(app.root.innerHTML,/Model response · Ungraded recall/);
- assert.ok(app.root.innerHTML.includes(escape(shortItem.answer)));
- assert.equal(app.values.get('smartprep-cis3050-v1'),saved);
+ app.click('sql-professor'); app.confirm();
+ assert.ok(state().active.items.every(i=>bankOf(i.id).bankOrigin==='instructor'));
+ app.click('exit');
+ app.click('sql-table'); app.confirm();
+ assert.ok(state().active.items.every(i=>bankOf(i.id).chapter===8));
+ app.click('exit');
+ app.click('sql-exam'); app.confirm();
+ assert.equal(state().active.items.length,50);
+ assert.equal(state().active.mock,true);
+ app.click('exit');
+ app.click('sql-missed');
+ assert.match(app.notice.textContent,/No missed questions/);
+ // Miss one question; it stays in Missed until answered correctly twice in a row.
+ const q = sqlQuestions.find(q=>q.id==='SQL3050v2-4-01');
+ const answer = correct => { app.click('retry-one',q.id); app.confirm(); app.click('pick',correct?q.answer:(q.answer+1)%4); app.click('next'); app.click('exit'); };
+ answer(false); answer(true);
+ app.click('sql-missed'); app.confirm();
+ assert.deepEqual(state().active.items.map(i=>i.id),[q.id]);
+ app.click('exit');
+ answer(true);
+ app.click('sql-missed'); app.confirm();
+ assert.match(app.notice.textContent,/No missed questions/);
+});
+
+test('Oracle mock results let a typed answer be accepted with I was right', () => {
+ const app = harness(null,{seedValues:new Map([['smartprep-course','cis3050']])});
+ const state = () => JSON.parse(app.values.get('smartprep-cis3050-v2'));
+ app.click('sql-exam');
+ const s = state().active;
+ const fillIndex = s.items.findIndex(i=>sqlQuestions.find(q=>q.id===i.id).type==='fill');
+ assert.ok(fillIndex>=0);
+ app.click('goto',fillIndex);
+ app.type('definitely not it');
+ app.click('submit'); app.confirm();
+ const id = s.items[fillIndex].id;
+ assert.equal(state().latest[id].correct,false);
+ assert.match(app.root.innerHTML,/definitely not it/);
+ const before = Number(app.root.innerHTML.match(/(\d+) of 50 correct/)[1]);
+ app.click('fill-override',id);
+ assert.equal(state().latest[id].correct,true);
+ assert.equal(Number(app.root.innerHTML.match(/(\d+) of 50 correct/)[1]),before+1);
 });
 
 test('courses resume independent sessions and isolate mixed practice, review, backups and reset', async () => {
@@ -120,7 +219,7 @@ test('courses resume independent sessions and isolate mixed practice, review, ba
  const values = new Map([
   ['smartprep-finals-v1',coSave],
   ['smartprep-finals-v1.backup-100','{}'],
-  ['smartprep-cis3050-v1.backup-200','{}'],
+  ['smartprep-cis3050-v2.backup-200','{}'],
  ]);
  const open = () => harness(null,{seedValues:values});
  let app = open();
@@ -139,8 +238,8 @@ test('courses resume independent sessions and isolate mixed practice, review, ba
  await app.importFile(JSON.parse(coSave));
  assert.match(app.notice.textContent,/different course/);
  app.click('mixed');
- const sqlState = () => JSON.parse(values.get('smartprep-cis3050-v1'));
- assert.ok(sqlState().active.items.every(i => i.id.startsWith('SQL3050-')));
+ const sqlState = () => JSON.parse(values.get('smartprep-cis3050-v2'));
+ assert.ok(sqlState().active.items.every(i => i.id.startsWith('SQL3050v2-')));
  const q = sqlQuestions.find(q => q.id === sqlState().active.items[0].id);
  app.click('pick',(q.answer+1)%q.choices.length);
  app.click('next');
@@ -788,6 +887,6 @@ test('adaptive flashcards repeat misses and prioritize saved ratings without cha
  sql.click('flash-reveal');
  sql.click('flash-rate', 'review');
  const [firstSql] = sqlQuestions.filter(q => q.chapter === 1);
- assert.deepEqual(JSON.parse(values.get('smartprep-cis3050-v1.flash-ratings')), {[firstSql.id]:false});
+ assert.deepEqual(JSON.parse(values.get('smartprep-cis3050-v2.flash-ratings')), {[firstSql.id]:false});
  assert.equal(values.get(ratingsKey), savedRatings);
 });

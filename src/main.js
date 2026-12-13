@@ -5,7 +5,8 @@ import { questions as finalsQuestions } from './data/questions.js';
 import { archiveQuestions } from './data/archive.js';
 import { quizCatalog as cisQuizCatalog, quizQuestions as cisQuizQuestions, quizRecall as cisQuizRecall, quizChapterNumbers as cisQuizChapterNumbers } from './data/quiz-bank.js';
 import { renderQuizzes, renderQuizRecall, renderSqlRecallLibrary } from './views/quizzes.js';
-import { createSession, confirmCurrent, setDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat } from './logic/session.js';
+import { createSession, confirmCurrent, setDraft, clearDraft, navigate, score, recommend, recordItem, finishSession, currentItem, similarQuestion, startFollowUp, endFollowUp, queueRepeat, nextRepeat, acceptFill, shuffle } from './logic/session.js';
+import { gradeFill, stillMissed } from './logic/fill.js';
 import { dueList, reviewSummary, weakDrillPool, stagesFor } from './logic/review.js';
 import { loadProgress, saveProgress, freshProgress, validateProgress, importLegacy, listBackups, adoptUnreadable, key } from './logic/storage.js';
 import { renderStart, renderShell } from './views/shell.js';
@@ -78,6 +79,22 @@ prefs.examDate = course.examDate; // fixed by the course, not a user setting
 prefs.examTime = course.examTime;
 const parkedArchive = !sql && parkArchiveSession(progress, bank);
 const answeredIds = () => new Set(Object.entries(progress.latest).filter(([,r]) => r.status === 'answered').map(([id]) => id));
+// CIS 3050 study modes.
+const missedPool = () => questions.filter(q => stillMissed(progress.attempts?.[q.id]));
+const pickedChapters = () => (Array.isArray(prefs.sqlChapters) ? prefs.sqlChapters : []).filter(n => chapters.some(c => c.number === n));
+let fillSaveTimer = null;
+// Typing in a fill-in box grades the text into the item's internal pick (0 accepted, 1 not) so Check/Save work as usual.
+function fillInput(value) {
+  const s = progress.active; if (screen !== 'quiz' || !s) return;
+  const item = currentItem(s), q = bank.get(item.id);
+  if (q?.type !== 'fill' || item.checked && (s.followUp || !s.mock)) return;
+  item.typed = String(value).slice(0, 200);
+  const graded = gradeFill(q, item.typed);
+  if (graded === null) clearDraft(s); else setDraft(s, graded ? q.answer : 1);
+  const next = root.querySelector('[data-action="next"]'); if (next && !s.mock) next.disabled = graded === null;
+  if (!s.followUp) updateCurrentStatus();
+  clearTimeout(fillSaveTimer); fillSaveTimer = setTimeout(save, 400);
+}
 
 function savedAgo() {
   if (!lastSavedAt) return 'nothing changed yet this visit';
@@ -158,7 +175,8 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   const wrap=html=>renderShell(shellFor[screen],html,{reviewCount:reviewSummary(questions,scoped,Date.now(),examAt(course.examDate)).due,theme:prefs.theme||'system',course});
   if(screen==='start') root.innerHTML=renderStart(scoped,chapters,questions,{theme:prefs.theme||'system',course});
   const extraPractice = !sql && questions === allQuestions;
-  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice}));
+  if(screen==='library') root.innerHTML=wrap(renderLibrary(chapters,questions,scoped,{prefs,examAt:examAt(course.examDate),quizCount:quizQuestions.length,sql,extraPractice,
+    sqlModes:sql?{missed:missedPool().length,professor:questions.filter(q=>q.bankOrigin==='instructor').length,table:questions.filter(q=>q.chapter===8).length,picked:pickedChapters()}:null}));
   if(screen==='chapters') root.innerHTML=wrap(renderChapters(chapters,questions,scoped,{quizCount:quizQuestions.length,sql,extraPractice}));
   if(screen==='quizzes') root.innerHTML=sql ? wrap(renderSqlRecallLibrary(sqlWriting)) : renderQuizzes(quizCatalog,quizQuestions,quizRecall,scoped,quizChapter);
   if(screen==='quiz-recall') { const item=recallItem(), pool=scopedRecall(); root.innerHTML=renderQuizRecall(item,pool.indexOf(item),pool.length,prefs.quizCard?.id===item.id?prefs.quizCard:{}, {sql}); }
@@ -184,8 +202,10 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
     const item=currentItem(session), q=bank.get(item.id), questionKey=`${session.id}:${session.index}:${session.followUp?.id||''}`;
     const similar=!session.mock&&!session.followUp&&item.checked&&item.pick!==q.answer?similarQuestion(q,sessionPool(session),session,answeredIds()):null;
     const fresh=questionKey!==lastQuestionKey; if(fresh||!item.checked) whyOpen=false;
-    if(focus==='feedback' && item.pick!==q.answer) whyOpen=true;
-    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt});lastQuestionKey=questionKey;
+    if(focus==='feedback' && (sql || item.pick!==q.answer)) whyOpen=true;
+    root.innerHTML=renderQuiz(session,q,{bank,similar,fresh,animateFeedback:focus==='feedback',whyOpen,prefs,showMissPrompt,tableOpen:prefs.tableOpen!==false});lastQuestionKey=questionKey;
+    // On a mouse/keyboard device, put the cursor in a fresh fill-in box (phones keep the table visible instead).
+    if(focus==='heading' && q.type==='fill' && !item.checked && globalThis.matchMedia?.('(pointer: fine)').matches) root.querySelector('#fill-answer')?.focus({preventScroll:true});
   }
   if(screen==='results') {
     const quiz=sessionSource(resultSession)==='quiz', pool=sessionPool(resultSession);
@@ -195,6 +215,7 @@ function render(focus='heading', { showMissPrompt = false } = {}) {
   if(focus==='feedback') { root.querySelector('.feedback')?.focus({preventScroll:true}); }
   else if(focus==='none') {}
   else if(/^[[#]/.test(focus)) { root.querySelector(focus)?.focus(); }
+  else if(screen==='quiz' && document.activeElement?.id==='fill-answer') window.scrollTo(0,0);
   else { window.scrollTo(0,0); root.querySelector('h1')?.focus({preventScroll:true}); }
   tick();
 }
@@ -354,12 +375,15 @@ async function importProgress(file,legacy) {
   } catch(error) {say(`Import rejected; current progress was kept. ${error.message}`,{duration:10000});}
 }
 root.addEventListener('input',event=>{
+  if (event.target.id === 'fill-answer') { fillInput(event.target.value); return; }
   if (event.target.id !== 'quiz-recall-draft') return;
   const {id} = recallItem(), draft = event.target.value.slice(0,4000);
   prefs.quizCard = {id, open:prefs.quizCard?.open === true, draft};
   if (sql) (prefs.sqlDrafts ??= {})[id] = draft;
   savePrefs();
 });
+// Remember whether the data table above a question is collapsed (toggle events do not bubble, so capture).
+root.addEventListener('toggle',event=>{ if(event.target?.classList?.contains('data-table')){ prefs.tableOpen=event.target.open; savePrefs(); } },true);
 root.addEventListener('change',event=>{
   const target=event.target;
   if (target.id === 'course-selector') {
@@ -373,6 +397,12 @@ root.addEventListener('change',event=>{
     return;
   }
   if(target.id==='import-progress'||target.id==='import-legacy') importProgress(target.files[0],target.id==='import-legacy');
+  if(target.name==='sql-chapter') {
+    const n=Number(target.value), picked=new Set(pickedChapters());
+    if(target.checked) picked.add(n); else picked.delete(n);
+    prefs.sqlChapters=[...picked].sort((a,b)=>a-b); savePrefs();
+    const go=root.querySelector('[data-action="sql-chapters"]'); if(go) go.textContent=prefs.sqlChapters.length?`Practice ${prefs.sqlChapters.length===1?'chapter':'chapters'} ${prefs.sqlChapters.join(', ')}`:'Practice selected chapters';
+  }
   if(target.dataset&&'pref' in target.dataset) {
     const name={length:'length','mock-length':'mockLength',minutes:'minutes'}[target.id];
     if(name){prefs[name]=target.value==='all'?'all':Number(target.value);savePrefs();say('Default saved.');}
@@ -525,6 +555,31 @@ function onAction(action, value, button) {
     case 'similar':{const item=s.items[s.index],match=similarQuestion(bank.get(item.id),sessionPool(s),s,answeredIds());if(match&&startFollowUp(s,match.question)){save();render();}break;}
     case 'leave-follow':endFollowUp(s,bank);save();render();break;
     case 'pick':pick(Number(value));break;
+    case 'fill-override': {
+      if (screen==='quiz' && s) {
+        const item=currentItem(s);
+        if (item.id===value && acceptFill(progress,s,item,bank)) { save(); render('feedback'); say('Marked correct. Your score and review history were updated.'); }
+      } else if (screen==='results' && resultSession) {
+        const item=resultSession.items.find(i=>i.id===value);
+        if (item && acceptFill(progress,null,item,bank)) { save(); result=score(resultSession,bank); recommendation=recommend(result.entries,sessionPool(resultSession),answeredIds()); render('none'); say('Marked correct. Your score and review history were updated.'); }
+      }
+      break;
+    }
+    case 'sql-chapters': {
+      const picked=pickedChapters();
+      if (!picked.length) { say('Pick at least one chapter first.'); break; }
+      start(questions.filter(q=>picked.includes(q.chapter)),{...options(),label:picked.length===1?`Chapter ${picked[0]} practice`:`Chapters ${picked.join(', ')}`});
+      break;
+    }
+    case 'sql-professor':start(questions.filter(q=>q.bankOrigin==='instructor'),{...options(),label:'Professor’s questions'});break;
+    case 'sql-table':start(questions.filter(q=>q.chapter===8),{...options(),label:'Read the table'});break;
+    case 'sql-exam':start(shuffle(questions),{label:'Mixed exam',mock:true,ordered:true,size:Math.min(50,questions.length)});break;
+    case 'sql-missed': {
+      const pool=missedPool();
+      if (!pool.length) { say('No missed questions right now. A question you get wrong stays here until you answer it correctly twice in a row.'); break; }
+      start(pool,{label:'Missed questions',size:pool.length});
+      break;
+    }
     case 'flag':{const item=s.items[s.index];item.flag=!item.flag;progress.flags=progress.flags.filter(id=>id!==item.id);if(item.flag)progress.flags.push(item.id);save();render('[data-action="flag"]');break;}
     case 'next-unanswered':case 'next-flagged':{
       if(s.mock)confirmCurrent(s);
